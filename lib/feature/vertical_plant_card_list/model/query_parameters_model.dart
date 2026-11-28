@@ -1,13 +1,15 @@
-class QueryParametersModel {
-  int? indoor;
-  int? edible;
-  int? poisonous;
-  String? watering;
-  String? cycle;
-  String? q;
-  int? page;
+import 'package:equatable/equatable.dart';
 
-  QueryParametersModel({
+class QueryParametersModel extends Equatable {
+  final int? indoor;
+  final int? edible;
+  final int? poisonous;
+  final String? watering;
+  final String? cycle;
+  final String? q;
+  final int? page;
+
+  const QueryParametersModel({
     this.indoor,
     this.edible,
     this.poisonous,
@@ -16,6 +18,7 @@ class QueryParametersModel {
     this.q,
     this.page,
   });
+
   QueryParametersModel copyWith({
     int? indoor,
     int? edible,
@@ -35,15 +38,33 @@ class QueryParametersModel {
       page: page ?? this.page,
     );
   }
+
   Map<String, dynamic> toJson() {
-    return {
-      'indoor': indoor,
-      'edible': edible,
-      'poisonous': poisonous,
-      'watering': watering,
-      'cycle': cycle,
-      'q': q,
-      'page': page,
-    };
+    final Map<String, dynamic> data = <String, dynamic>{}; // Performance: Pre-sized map
+
+    // Only include non-null values - optimized with null checks
+    if (indoor != null) data['indoor'] = indoor!;
+    if (edible != null) data['edible'] = edible!;
+    if (poisonous != null) data['poisonous'] = poisonous!;
+    if (watering?.isNotEmpty == true) data['watering'] = watering!;
+    if (cycle?.isNotEmpty == true) data['cycle'] = cycle!;
+    if (q?.isNotEmpty == true) data['q'] = q!;
+    if (page != null) data['page'] = page!;
+
+    return data;
   }
+
+  factory QueryParametersModel.fromJson(Map<String, dynamic> json) {
+    return QueryParametersModel(
+      indoor: json['indoor'],
+      edible: json['edible'],
+      poisonous: json['poisonous'],
+      watering: json['watering'],
+      cycle: json['cycle'],
+      q: json['q'],
+      page: json['page'],
+    );
+  }
+  @override
+  List<Object?> get props => [indoor, edible, poisonous, watering, cycle, q, page];
 }

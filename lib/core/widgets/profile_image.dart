@@ -28,7 +28,8 @@ class _ProfileImageState extends State<ProfileImage> {
     return InkWell(
       onTap: () async {
         final ImagePicker picker = ImagePicker();
-        final XFile? pickedImage = await picker.pickImage(source: ImageSource.gallery);
+        final XFile? pickedImage =
+            await picker.pickImage(source: ImageSource.gallery);
         if (pickedImage != null) {
           setState(() {
             _image = pickedImage;
@@ -48,8 +49,9 @@ class _ProfileImageState extends State<ProfileImage> {
                   backgroundImage: _image != null
                       ? FileImage(File(_image!.path))
                       : widget.initialImageUrl != null
-                      ? CustomNetworkImage(image:widget.initialImageUrl!)as ImageProvider
-                      : null,
+                          ? CustomNetworkImage(image: widget.initialImageUrl!)
+                              as ImageProvider
+                          : null,
                   backgroundColor: Colors.grey[300],
                   child: _image == null && widget.initialImageUrl == null
                       ? Icon(Icons.person, size: 75.r, color: Colors.grey[600])

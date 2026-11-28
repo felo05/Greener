@@ -1,12 +1,14 @@
+import 'dart:io';
+
 import 'package:dartz/dartz.dart';
-import 'package:greener/core/errors/api_errors.dart';
+import 'package:flutter/material.dart';
 import 'package:greener/feature/authentication/model/user_model.dart';
 
-abstract class AuthenticationRepository {
-  Future<Either<String,Failure>> authenticateWithGoogle();
+abstract class IAuthenticationRepository {
+  Future<Either<String, String>> authenticateWithGoogle(BuildContext context);
 
-  Future<Failure?> logInWithEmailAndPassword(String email, String password);
+  Future<String?> logInWithEmailAndPassword(String email, String password);
 
-  Future<Failure?> signUpWithEmailAndPassword(
-      {required UserModel user, required String password});
+  Future<String?> signUpWithEmailAndPassword(
+      {required UserModel user, required String password, File? image});
 }

@@ -1,7 +1,60 @@
+import 'package:equatable/equatable.dart';
 import 'package:greener/feature/plant_details/model/plant_guide_model.dart';
 
-class PlantDetailsModel {
-  PlantDetailsModel({
+class PlantDetailsModel extends Equatable {
+  // Production-ready: Make all fields final for immutability
+  final int? id;
+  final String? commonName;
+  final List<String>? scientificName;
+  final List<String>? otherName;
+  final String? family;
+  final List<String>? origin;
+  final String? type;
+  final String? cycle;
+  final List<String>? attracts;
+  final Dimensions? dimensions;
+  final List<String>? propagation;
+  final String? watering;
+  final ValueAndUnitClass? depthWaterRequirement;
+  final ValueAndUnitClass? volumeWaterRequirement;
+  final String? wateringPeriod;
+  final ValueAndUnitClass? wateringGeneralBenchmark;
+  final List<PlantAnatomy>? plantAnatomy;
+  final List<String>? sunlight;
+  final List<String>? pruningMonth;
+  final PruningCount? pruningCount;
+  final bool? seeds;
+  final String? maintenance;
+  final List<String>? soil;
+  final String? growthRate;
+  final bool? droughtTolerant;
+  final bool? saltTolerant;
+  final bool? thorny;
+  final bool? invasive;
+  final bool? tropical;
+  final bool? indoor;
+  final String? careLevel;
+  final List<String>? pestSusceptibility;
+  final bool? flowers;
+  final String? floweringSeason;
+  final String? flowerColor;
+  final bool? cones;
+  final bool? fruits;
+  final bool? edibleFruit;
+  final List<String>? fruitColor;
+  final String? harvestSeason;
+  final bool? leaf;
+  final List<String>? leafColor;
+  final bool? edibleLeaf;
+  final bool? cuisine;
+  final bool? medicinal;
+  final bool? poisonousToHumans;
+  final bool? poisonousToPets;
+  final String? description;
+  final String? defaultImage;
+  final PlantGuideModel? careGuides;
+
+  const PlantDetailsModel({
     this.id,
     this.commonName,
     this.scientificName,
@@ -59,17 +112,23 @@ class PlantDetailsModel {
       id: json['id'],
       commonName: json['common_name'],
       scientificName: json['scientific_name'] != null
-          ? json['scientific_name'].cast<String>()
-          : [],
-      otherName:
-          json['other_name'] != null ? json['other_name'].cast<String>() : [],
+          ? List<String>.from(json['scientific_name'])
+          : null,
+      otherName: json['other_name'] != null
+          ? List<String>.from(json['other_name'])
+          : null,
       family: json['family'],
-      origin: json['origin'] != null ? json['origin'].cast<String>() : [],
+      origin: json['origin'] != null
+          ? List<String>.from(json['origin'])
+          : null,
       type: json['type'],
       cycle: json['cycle'],
-      attracts: json['attracts'] != null ? json['attracts'].cast<String>() : [],
-      propagation:
-          json['propagation'] != null ? json['propagation'].cast<String>() : [],
+      attracts: json['attracts'] != null
+          ? List<String>.from(json['attracts'])
+          : null,
+      propagation: json['propagation'] != null
+          ? List<String>.from(json['propagation'])
+          : null,
       watering: json['watering'],
       depthWaterRequirement: json['depth_water_requirement'] is Map
           ? ValueAndUnitClass.fromJson(json['depth_water_requirement'])
@@ -78,24 +137,27 @@ class PlantDetailsModel {
           ? ValueAndUnitClass.fromJson(json['volume_water_requirement'])
           : null,
       wateringPeriod: json['watering_period'],
-      wateringGeneralBenchmark: json['watering_general_benchmark'] != null
+      wateringGeneralBenchmark: json['watering_general_benchmark'] is Map
           ? ValueAndUnitClass.fromJson(json['watering_general_benchmark'])
           : null,
       plantAnatomy: json['plant_anatomy'] != null
           ? List<PlantAnatomy>.from(
               json['plant_anatomy'].map((x) => PlantAnatomy.fromJson(x)))
-          : [],
-      sunlight: json['sunlight'] != null ? json['sunlight'].cast<String>() : [],
+          : null,
+      sunlight: json['sunlight'] != null
+          ? List<String>.from(json['sunlight'])
+          : null,
       pruningMonth: json['pruning_month'] != null
-          ? json['pruning_month'].cast<String>()
-          : [],
-      pruningCount: json['pruning_count'] != null &&
-              json['pruning_count'] is Map<String, dynamic>
+          ? List<String>.from(json['pruning_month'])
+          : null,
+      pruningCount: json['pruning_count'] is Map<String, dynamic>
           ? PruningCount.fromJson(json['pruning_count'])
-          : PruningCount(amount: 0, interval: ''),
+          : const PruningCount(amount: 0, interval: ''),
       seeds: json['seeds'],
       maintenance: json['maintenance'],
-      soil: json['soil'] != null ? json['soil'].cast<String>() : [],
+      soil: json['soil'] != null
+          ? List<String>.from(json['soil'])
+          : null,
       growthRate: json['growth_rate'],
       droughtTolerant: json['drought_tolerant'],
       saltTolerant: json['salt_tolerant'],
@@ -105,9 +167,9 @@ class PlantDetailsModel {
       indoor: json['indoor'],
       careLevel: json['care_level'],
       pestSusceptibility: json['pest_susceptibility'] != null
-          ? json['pest_susceptibility'].cast<String>()
-          : [],
-      dimensions: json['dimensions'] != null
+          ? List<String>.from(json['pest_susceptibility'])
+          : null,
+      dimensions: json['dimensions'] is Map
           ? Dimensions.fromJson(json['dimensions'])
           : null,
       flowers: json['flowers'],
@@ -116,204 +178,186 @@ class PlantDetailsModel {
       cones: json['cones'],
       fruits: json['fruits'],
       edibleFruit: json['edible_fruit'],
-      fruitColor:
-          json['fruit_color'] != null ? json['fruit_color'].cast<String>() : [],
+      fruitColor: json['fruit_color'] != null
+          ? List<String>.from(json['fruit_color'])
+          : null,
       harvestSeason: json['harvest_season'],
       leaf: json['leaf'],
-      leafColor:
-          json['leaf_color'] != null ? json['leaf_color'].cast<String>() : [],
+      leafColor: json['leaf_color'] != null
+          ? List<String>.from(json['leaf_color'])
+          : null,
       edibleLeaf: json['edible_leaf'],
       cuisine: json['cuisine'],
       medicinal: json['medicinal'],
       poisonousToHumans: json['poisonous_to_humans'],
       poisonousToPets: json['poisonous_to_pets'],
       description: json['description'],
-      defaultImage: json['default_image'] != null
-          ? json['default_image']['original_url']
-          : null,
-      careGuides: null, // Initially null, will be set asynchronously
+      defaultImage: json['default_image']?['original_url'],
+      careGuides: null,
     );
   }
 
-  Future<void> fetchCareGuides(String? guideUrl) async {
-    if (guideUrl != null && guideUrl.isNotEmpty) {
-      careGuides = await PlantGuideModel.fetchPlantGuide(guideUrl);
-    }
-  }
-
-  Map<String, dynamic> toJson() {
-    return{
-      'id': id,
-      'common_name': commonName,
-      'scientific_name': scientificName,
-      'other_name': otherName,
-      'family': family,
-      'origin': origin,
-      'type': type,
-      'cycle': cycle,
-      'attracts': attracts,
-      'propagation': propagation,
-      'watering': watering,
-      'depth_water_requirement': depthWaterRequirement,
-      'volume_water_requirement': volumeWaterRequirement,
-      'watering_period': wateringPeriod,
-      'watering_general_benchmark': wateringGeneralBenchmark,
-      'plant_anatomy': plantAnatomy,
-      'sunlight': sunlight,
-      'pruning_month': pruningMonth,
-      'pruning_count': pruningCount,
-      'seeds': seeds,
-      'maintenance': maintenance,
-      'soil': soil,
-      'growth_rate': growthRate,
-      'drought_tolerant': droughtTolerant,
-      'salt_tolerant': saltTolerant,
-      'thorny': thorny,
-      'invasive': invasive,
-      'tropical': tropical,
-      'indoor': indoor,
-      'care_level': careLevel,
-      'pest_susceptibility': pestSusceptibility,
-      'dimensions': dimensions,
-      'flowers': flowers,
-      'flowering_season': floweringSeason,
-      'flower_color': flowerColor,
-      'cones': cones,
-      'fruits': fruits,
-      'edible_fruit': edibleFruit,
-      'fruit_color': fruitColor,
-      'harvest_season': harvestSeason,
-      'leaf': leaf,
-      'leaf_color': leafColor,
-      'edible_leaf': edibleLeaf,
-      'cuisine': cuisine,
-      'medicinal': medicinal,
-      'poisonous_to_humans': poisonousToHumans,
-      'poisonous_to_pets': poisonousToPets,
-      'description': description,
-      'default_image': defaultImage,
-      'care_guides': careGuides,
-    };
-  }
-
-
-
-  int? id;
-  String? commonName;
-  List<String>? scientificName;
-  List<String>? otherName;
-  String? family;
-  List<String>? origin;
-  String? type;
-  String? cycle;
-  String? watering;
-  Dimensions? dimensions;
-  List<String>? sunlight;
-  List<String>? soil;
-  PlantGuideModel? careGuides;
-  bool? fruits;
-  bool? edibleFruit;
-  List<String>? fruitColor;
-  bool? indoor;
-  bool? thorny;
-  String? harvestSeason;
-  bool? cuisine;
-  bool? medicinal;
-  bool? poisonousToHumans;
-  bool? poisonousToPets;
-  String? description;
-  String? defaultImage;
-  bool? cones;
-  bool? leaf;
-  bool? edibleLeaf;
-  List<String>? leafColor;
-  String? careLevel;
-  bool? flowers;
-  String? floweringSeason;
-  String? flowerColor;
-  bool? invasive;
-  bool? tropical;
-  List<String>? pestSusceptibility;
-  String? wateringPeriod;
-  bool? droughtTolerant;
-  bool? saltTolerant;
-  String? growthRate;
-  ValueAndUnitClass? depthWaterRequirement;
-  ValueAndUnitClass? volumeWaterRequirement;
-  ValueAndUnitClass? wateringGeneralBenchmark;
-  String? maintenance;
-  List<PlantAnatomy>? plantAnatomy;
-  List<String>? pruningMonth;
-  PruningCount? pruningCount;
-  List<String>? attracts;
-  List<String>? propagation;
-  bool? seeds;
-}
-
-class PlantPart {
-  PlantPart({this.part, this.color});
-
-  factory PlantPart.fromJson(dynamic json) {
-    return PlantPart(
-      part: json['part'],
-      color: (json['color'] is List) ? List<String>.from(json['color']) : [],
+  // Production-ready: Method to create new instance with care guides
+  PlantDetailsModel withCareGuides(PlantGuideModel? careGuides) {
+    return PlantDetailsModel(
+      id: id,
+      commonName: commonName,
+      scientificName: scientificName,
+      otherName: otherName,
+      family: family,
+      origin: origin,
+      type: type,
+      cycle: cycle,
+      attracts: attracts,
+      dimensions: dimensions,
+      propagation: propagation,
+      watering: watering,
+      depthWaterRequirement: depthWaterRequirement,
+      volumeWaterRequirement: volumeWaterRequirement,
+      wateringPeriod: wateringPeriod,
+      wateringGeneralBenchmark: wateringGeneralBenchmark,
+      plantAnatomy: plantAnatomy,
+      sunlight: sunlight,
+      pruningMonth: pruningMonth,
+      pruningCount: pruningCount,
+      seeds: seeds,
+      maintenance: maintenance,
+      soil: soil,
+      growthRate: growthRate,
+      droughtTolerant: droughtTolerant,
+      saltTolerant: saltTolerant,
+      thorny: thorny,
+      invasive: invasive,
+      tropical: tropical,
+      indoor: indoor,
+      careLevel: careLevel,
+      pestSusceptibility: pestSusceptibility,
+      flowers: flowers,
+      floweringSeason: floweringSeason,
+      flowerColor: flowerColor,
+      cones: cones,
+      fruits: fruits,
+      edibleFruit: edibleFruit,
+      fruitColor: fruitColor,
+      harvestSeason: harvestSeason,
+      leaf: leaf,
+      leafColor: leafColor,
+      edibleLeaf: edibleLeaf,
+      cuisine: cuisine,
+      medicinal: medicinal,
+      poisonousToHumans: poisonousToHumans,
+      poisonousToPets: poisonousToPets,
+      description: description,
+      defaultImage: defaultImage,
+      careGuides: careGuides,
     );
   }
 
-  String? part;
-  List<String>? color;
+  @override
+  List<Object?> get props => [
+        id,
+        commonName,
+        scientificName,
+        otherName,
+        family,
+        origin,
+        type,
+        cycle,
+        attracts,
+        dimensions,
+        propagation,
+        watering,
+        depthWaterRequirement,
+        volumeWaterRequirement,
+        wateringPeriod,
+        wateringGeneralBenchmark,
+        plantAnatomy,
+        sunlight,
+        pruningMonth,
+        pruningCount,
+        seeds,
+        maintenance,
+        soil,
+        growthRate,
+        droughtTolerant,
+        saltTolerant,
+        thorny,
+        invasive,
+        tropical,
+        indoor,
+        careLevel,
+        pestSusceptibility,
+        flowers,
+        floweringSeason,
+        flowerColor,
+        cones,
+        fruits,
+        edibleFruit,
+        fruitColor,
+        harvestSeason,
+        leaf,
+        leafColor,
+        edibleLeaf,
+        cuisine,
+        medicinal,
+        poisonousToHumans,
+        poisonousToPets,
+        description,
+        defaultImage,
+        careGuides,
+      ];
 }
 
 class ValueAndUnitClass {
-  ValueAndUnitClass({
+  const ValueAndUnitClass({
     this.value,
     this.unit,
   });
 
   factory ValueAndUnitClass.fromJson(dynamic json) {
     return ValueAndUnitClass(
-      value: json['value'],
-      unit: json['unit'],
+      value: json['value']?.toString(),
+      unit: json['unit']?.toString(),
     );
   }
 
-  String? value;
-  String? unit;
+  final String? value;
+  final String? unit;
 }
 
 class Dimensions {
-  String? type;
-  String? unit;
-  num? minValue;
-  num? maxValue;
-
-  Dimensions({this.type, this.unit, this.minValue, this.maxValue});
+  const Dimensions({this.type, this.unit, this.minValue, this.maxValue});
 
   factory Dimensions.fromJson(dynamic json) {
     return Dimensions(
-        type: json['type'],
-        unit: json['unit'],
+        type: json['type']?.toString(),
+        unit: json['unit']?.toString(),
         minValue: json['min_value'],
         maxValue: json['max_value']);
   }
+
+  final String? type;
+  final String? unit;
+  final num? minValue;
+  final num? maxValue;
 }
 
 class PlantAnatomy {
-  PlantAnatomy({this.part, this.color});
+  const PlantAnatomy({this.part, this.color});
 
   factory PlantAnatomy.fromJson(dynamic json) {
     return PlantAnatomy(
-      part: json['part'],
-      color: (json['color'] is List) ? List<String>.from(json['color']) : [],
+      part: json['part']?.toString(),
+      color: (json['color'] is List) ? List<String>.from(json['color']) : null,
     );
   }
 
-  String? part;
-  List<String>? color;
+  final String? part;
+  final List<String>? color;
 }
 
 class PruningCount {
-  PruningCount({
+  const PruningCount({
     this.amount,
     this.interval,
   });
@@ -321,10 +365,10 @@ class PruningCount {
   factory PruningCount.fromJson(dynamic json) {
     return PruningCount(
       amount: json['amount'],
-      interval: json['interval'],
+      interval: json['interval']?.toString(),
     );
   }
 
-  int? amount;
-  String? interval;
+  final int? amount;
+  final String? interval;
 }

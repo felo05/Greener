@@ -3,24 +3,24 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:get/get.dart';
+import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:greener/core/errors/api_errors.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/helpers/hive_helper.dart';
+import '../../../core/interface/i_storage_service.dart';
 import '../../home/main_screen.dart';
 import '../model/user_model.dart';
 
-class AuthenticationRepositoryImplementation
-    implements AuthenticationRepository {
-  static final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
-  static final FirebaseFirestore _fireStore = FirebaseFirestore.instance;
+class AuthenticationRepository implements IAuthenticationRepository {
+  final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
+  final FirebaseFirestore _fireStore = FirebaseFirestore.instance;
+  final IStorageService storageService;
 
+  AuthenticationRepository(this.storageService);
   Future<void> _saveUserLocally(String id, UserModel user) async {
-    HiveHelper.setId(id);
-    HiveHelper.setUser(user);
+    storageService.setId(id);
+    storageService.setUser(user);
   }
 
   Future<String?> _addUserCloud({required UserModel user}) async {
@@ -42,27 +42,31 @@ class AuthenticationRepositoryImplementation
   }
 
   @override
-  Future<Either<String,Failure>> authenticateWithGoogle() async {
+  Future<Either<String, String>> authenticateWithGoogle(
+      BuildContext context) async {
     try {
       final googleSignIn = GoogleSignIn(
         scopes: [
           'email',
           'https://www.googleapis.com/auth/userinfo.profile',
         ],
-        clientId: Platform.isIOS ? 'YOUR_IOS_CLIENT_ID.apps.googleusercontent.com' : null,
-        serverClientId: '77229799225-fvl3m117bv8qnq58qal2n3tsptetqsqg.apps.googleusercontent.com',
+        clientId: Platform.isIOS
+            ? 'YOUR_IOS_CLIENT_ID.apps.googleusercontent.com'
+            : null,
+        serverClientId:
+            '77229799225-fvl3m117bv8qnq58qal2n3tsptetqsqg.apps.googleusercontent.com',
       );
 
       await googleSignIn.signOut();
       final googleUser = await googleSignIn.signIn();
 
       if (googleUser == null) {
-        return const Right(ServerFailure('Sign-in cancelled by user'));
+        return const Right('Sign-in cancelled by user');
       }
 
       final googleAuth = await googleUser.authentication;
       if (googleAuth.idToken == null) {
-        return const Right(ServerFailure('No ID token received from Google'));
+        return const Right('No ID token received from Google');
       }
 
       final credential = GoogleAuthProvider.credential(
@@ -70,11 +74,12 @@ class AuthenticationRepositoryImplementation
         idToken: googleAuth.idToken,
       );
 
-      final userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
+      final userCredential =
+          await FirebaseAuth.instance.signInWithCredential(credential);
       final user = userCredential.user;
 
       if (user == null) {
-        return const Right(ServerFailure('authentication failed'));
+        return const Right('authentication failed');
       }
 
       if (!userCredential.additionalUserInfo!.isNewUser) {
@@ -84,12 +89,12 @@ class AuthenticationRepositoryImplementation
             .get();
 
         if (!doc.exists) {
-          return const Right(ServerFailure('User document not found'));
+          return const Right('User document not found');
         }
 
         final userData = doc.data();
         if (userData == null) {
-          return const Right(ServerFailure('User data is null'));
+          return const Right('User data is null');
         }
 
         final userModel = UserModel.fromJson(userData);
@@ -97,7 +102,7 @@ class AuthenticationRepositoryImplementation
 
         final garden = userData["garden"] as List<dynamic>?;
         if (garden != null && garden.isNotEmpty) {
-           _getNotificationData(garden);
+          _getNotificationData(garden);
         }
       } else {
         final newUser = UserModel(
@@ -114,16 +119,16 @@ class AuthenticationRepositoryImplementation
         await _saveUserLocally(user.uid, newUser);
       }
 
-      Get.offAll(() => const MainScreen());
-      return Left(user.displayName??"");
+      Navigator.pushReplacement(
+          context, MaterialPageRoute(builder: (context) => const MainScreen()));
+      return Left(user.displayName ?? "");
     } catch (e) {
-      return Right(ServerFailure('Authentication error: ${e.toString()}'));
+      return Right('Authentication error: ${e.toString()}');
     }
   }
 
-
   @override
-  Future<Failure?> logInWithEmailAndPassword(
+  Future<String?> logInWithEmailAndPassword(
       String email, String password) async {
     try {
       UserCredential credential = await _firebaseAuth
@@ -138,7 +143,7 @@ class AuthenticationRepositoryImplementation
         _getNotificationData(garden);
       }
     } catch (e) {
-      return ServerFailure(e.toString());
+      return e.toString();
     }
     return null;
   }
@@ -148,12 +153,12 @@ class AuthenticationRepositoryImplementation
       final response =
           (await _fireStore.collection('plant').doc(id.toString()).get())
               .data()?["notification"];
-      HiveHelper.addNotificationData(response);
+      storageService.addNotificationData(response);
     }
   }
 
   @override
-  Future<Failure?> signUpWithEmailAndPassword(
+  Future<String?> signUpWithEmailAndPassword(
       {required String password, required UserModel user, File? image}) async {
     try {
       UserCredential userCredential =
@@ -163,19 +168,21 @@ class AuthenticationRepositoryImplementation
       );
       if (image != null) {
         String fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
-      await Supabase.instance.client.storage
-          .from('greener')
-          .upload(fileName, image);
-      user.image = Supabase.instance.client.storage
-          .from('greener')
-          .getPublicUrl(fileName);
+        await Supabase.instance.client.storage
+            .from('greener')
+            .upload(fileName, image);
+        user.image = Supabase.instance.client.storage
+            .from('greener')
+            .getPublicUrl(fileName);
       }
-      await _fireStore.collection('users').doc(userCredential.user?.uid).set(user.toJson());
+      await _fireStore
+          .collection('users')
+          .doc(userCredential.user?.uid)
+          .set(user.toJson());
       await _addUserCloud(user: user);
-      await _saveUserLocally(userCredential.user!.uid,
-          user);
+      await _saveUserLocally(userCredential.user!.uid, user);
     } catch (e) {
-      return ServerFailure(e.toString());
+      return e.toString();
     }
     return null;
   }

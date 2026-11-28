@@ -3,12 +3,15 @@ import 'package:greener/feature/vertical_plant_card_list/model/query_parameters_
 class CategoriesModel {
   final String name;
   final String image;
-  QueryParametersModel queryParameters;
+  final QueryParametersModel queryParameters;
 
-  CategoriesModel(
-      {required this.name, required this.image, required this.queryParameters});
+  const CategoriesModel({
+    required this.name,
+    required this.image,
+    required this.queryParameters
+  });
 
-  static List<CategoriesModel> categoriesInHome = [
+  static const List<CategoriesModel> categoriesInHome = [
     CategoriesModel(
         name: "Edible Plants",
         image:

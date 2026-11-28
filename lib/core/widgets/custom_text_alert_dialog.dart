@@ -1,36 +1,42 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:greener/core/widgets/custom_text.dart';
 
-class CustomTextAlertDialog  {
+class CustomTextAlertDialog {
+  final BuildContext context;
   final String title;
   final String content;
   final String buttonText;
   final void Function()? onPressed;
 
-   CustomTextAlertDialog({
+  CustomTextAlertDialog(
+    this.context, {
     required this.title,
     required this.content,
-    required this.buttonText, this.onPressed,
-
-  }){
-     Get.defaultDialog(
-      title: title,
-      content: CustomText(text:content),
-      actions: [
-        TextButton(
-          onPressed: () {
-            Get.back();
-          },
-          child: const CustomText(text:"Close"),
-        ),
-        onPressed != null ? TextButton(
-          onPressed: () =>onPressed,
-          child: CustomText(text:buttonText),
-        ):const SizedBox.shrink(),
-      ],
-     );
-   }
-
-
+    required this.buttonText,
+    this.onPressed,
+  }) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: CustomText(text: title),
+          content: CustomText(text: content),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              child: const CustomText(text: "Close"),
+            ),
+            onPressed != null
+                ? TextButton(
+                    onPressed: onPressed,
+                    child: CustomText(text: buttonText),
+                  )
+                : const SizedBox.shrink(),
+          ],
+        );
+      },
+    );
+  }
 }

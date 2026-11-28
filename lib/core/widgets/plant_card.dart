@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/route_manager.dart';
 import 'package:greener/core/constants/kcolors.dart';
 
-import '../../feature/favorite/cubit/favorite_cubit.dart';
 import '../../feature/home/model/plant_model.dart';
-import '../../feature/plant_details/plant_details_screen.dart';
+import '../../feature/plant_details/view/screen/plant_details_screen.dart';
 import 'custom_network_image.dart';
 import 'favorite_icon.dart';
+import 'my_garden_icon.dart';
 
 class PlantCard extends StatelessWidget {
   const PlantCard({
@@ -22,17 +20,19 @@ class PlantCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        Get.to(() =>
-            PlantDetailsScreen(
-              plantData: plantData,
-            ));
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PlantDetailsScreen(plantData: plantData),
+          ),
+        );
       },
       child: Card(
         color: whitenColor,
         elevation: 4,
         margin: EdgeInsets.all(8.0.r),
         shape:
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -51,9 +51,12 @@ class PlantCard extends StatelessWidget {
                     Positioned(
                       top: 5,
                       right: 5,
-                      child: BlocProvider(
-                        create: (context) => FavoriteCubit(),
-                        child: FavoriteIcon(plantData: plantData),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          MyGardenIcon(plantData: plantData),
+                          FavoriteIcon(plantData: plantData),
+                        ],
                       ),
                     ),
                   ],

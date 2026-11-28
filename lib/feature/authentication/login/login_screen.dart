@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
 import 'package:greener/core/constants/kcolors.dart';
 import 'package:greener/core/widgets/custom_text_snack_bar.dart';
 import 'package:greener/core/widgets/loading_indicator.dart';
-import 'package:greener/feature/authentication/repository/authentication_repository_implementation.dart';
 import 'package:greener/feature/authentication/signup/signup_screen.dart';
 import 'package:greener/feature/home/main_screen.dart';
 
+import '../../../core/di/service_locator.dart';
 import '../../../core/widgets/custom_text.dart';
 import '../../../core/widgets/custom_text_field.dart';
+import '../repository/authentication_repository.dart';
 import '../reset_password/reset_password_screen.dart';
 import '../widgets/authentication_header.dart';
 import 'cubit/login_cubit.dart';
@@ -53,8 +53,7 @@ class LoginScreen extends StatelessWidget {
                               inputType: TextInputType.emailAddress,
                               controller: emailController,
                               validator: (inputText) {
-                                if (!(inputText!.isEmail ||
-                                    inputText.isPhoneNumber)) {
+                                if (inputText!.isEmpty) {
                                   return "Invalid email or phone";
                                 }
                                 return null;
@@ -66,7 +65,8 @@ class LoginScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 20),
                             BlocProvider(
-                              create: (context) => LoginCubit(),
+                              create: (context) =>
+                                  LoginCubit(sl<IAuthenticationRepository>()),
                               child: CustomTextField(
                                 currentFocusNode: passFocusNode,
                                 text: "Password",
@@ -99,7 +99,11 @@ class LoginScreen extends StatelessWidget {
                                   padding: const EdgeInsets.only(top: 10),
                                   child: GestureDetector(
                                     onTap: () {
-                                      Get.to(() => const ResetPasswordScreen());
+                                      Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                              builder: (context) =>
+                                                  const ResetPasswordScreen()));
                                     },
                                     child: const CustomText(
                                       text: "Forgot password?",
@@ -116,14 +120,19 @@ class LoginScreen extends StatelessWidget {
                       ),
                     ),
                     BlocProvider(
-                      create: (context) => LoginCubit(),
+                      create: (context) =>
+                          LoginCubit(sl<IAuthenticationRepository>()),
                       child: BlocConsumer<LoginCubit, LoginState>(
                         listener: (context, state) {
                           if (state is LoginErrorState) {
-                            CustomTextSnackBar(message: state.message);
+                            CustomTextSnackBar(
+                                context: context, message: state.message);
                           }
                           if (state is LoginSuccessState) {
-                            Get.offAll(() => const MainScreen());
+                            Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (context) => const MainScreen()));
                             emailController.dispose();
                             passController.dispose();
                           }
@@ -167,16 +176,21 @@ class LoginScreen extends StatelessWidget {
                     Center(
                       child: InkWell(
                         onTap: () async {
-                          (await AuthenticationRepositoryImplementation()
-                                  .authenticateWithGoogle())
+                          (await sl<IAuthenticationRepository>()
+                                  .authenticateWithGoogle(context))
                               .fold((name) {
                             CustomTextSnackBar(
+                                context: context,
                                 message:
                                     "You have logged in successfully${name.isEmpty ? null : " as $name"}");
-                            Get.offAll(() => const MainScreen());
+                            Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (context) => const MainScreen()));
                           }, (fail) {
                             CustomTextSnackBar(
-                              message: fail.errorMessage,
+                              context: context,
+                              message: fail,
                             );
                           });
                         },
@@ -195,7 +209,11 @@ class LoginScreen extends StatelessWidget {
                         ),
                         GestureDetector(
                           onTap: () {
-                            Get.offAll(() => const SignupScreen());
+                            Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (context) =>
+                                         const SignupScreen()));
                           },
                           child: const CustomText(
                             text: "Sign up",

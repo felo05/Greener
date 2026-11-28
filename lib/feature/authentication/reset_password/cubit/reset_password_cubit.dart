@@ -9,7 +9,7 @@ class ResetPasswordCubit extends Cubit<ResetPasswordState> {
   void resetPassword(String email) async {
     emit(ResetPasswordLoadingState());
     try {
-       await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
       emit(ResetPasswordSuccessState());
     } catch (e) {
       emit(ResetPasswordErrorState(e.toString()));

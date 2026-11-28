@@ -1,6 +1,4 @@
-import 'package:greener/feature/my_garden/repository/my_garden_repository_implementation.dart';
 
-import '../../favorite/repository/favorite_repository_implementation.dart';
 
 class PlantModel {
   PlantModel({
@@ -12,11 +10,13 @@ class PlantModel {
     return PlantModel(
       data: (json['data'] != null)
           ? List<PlantData>.from(
-        json['data']
-            .where((x) => x["sunlight"] is List) // Filter items where sunlight is a list
-            .map((x) => PlantData.fromJson(x)) // Map remaining items to PlantData
-            .toList(),
-      )
+              json['data']
+                  .where((x) => x["sunlight"]
+                      is List) // Filter items where sunlight is a list
+                  .map((x) =>
+                      PlantData.fromJson(x)) // Map remaining items to PlantData
+                  .toList(),
+            )
           : [],
       total: json['total'],
     );
@@ -37,16 +37,12 @@ class PlantData {
       this.sunlight,
       this.notification,
       this.defaultImage,
-      required this.inFavorite,
-      required this.inMyGarden});
+      this.inFavorite,
+      this.inMyGarden});
 
   factory PlantData.fromJson(dynamic json) {
     return PlantData(
       id: json['id'],
-      inFavorite:
-          FavoriteRepositoryImplementation.favoriteIds.contains(json['id']),
-      inMyGarden:
-          MyGardenRepositoryImplementation.myGardenIds.contains(json['id']),
       commonName: json['common_name'],
       scientificName: json['scientific_name'] != null
           ? json['scientific_name'].cast<String>()
@@ -61,6 +57,8 @@ class PlantData {
               ? json['default_image']
               : json['default_image']["original_url"]
           : null,
+      inFavorite: null, // Set in ViewModel
+      inMyGarden: null, // Set in ViewModel
     );
   }
 
@@ -81,8 +79,8 @@ class PlantData {
   }
 
   int? id;
-  bool inFavorite;
-  bool inMyGarden;
+  bool? inFavorite;
+  bool? inMyGarden;
   String? commonName;
   List<String>? scientificName;
   List<String>? otherName;

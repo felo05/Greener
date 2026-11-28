@@ -70,7 +70,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '77229799225',
     projectId: 'greener-61483',
     storageBucket: 'greener-61483.firebasestorage.app',
-    iosClientId: '77229799225-aeofeg6n7261btl2c379nbpojgka1cgr.apps.googleusercontent.com',
+    iosClientId:
+        '77229799225-aeofeg6n7261btl2c379nbpojgka1cgr.apps.googleusercontent.com',
     iosBundleId: 'com.example.greener',
   );
 }

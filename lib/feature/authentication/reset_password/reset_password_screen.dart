@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get/get.dart';
 import 'package:greener/core/constants/kcolors.dart';
 import 'package:greener/core/widgets/back_appbar.dart';
 import 'package:greener/core/widgets/custom_text_field.dart';
@@ -32,7 +31,7 @@ class ResetPasswordScreen extends StatelessWidget {
                 child: CustomTextField(
                   text: "Email",
                   validator: (inputText) {
-                    return inputText!.isEmail ? null : "Enter a valid email";
+                    return inputText!.isNotEmpty ? null : "Enter a valid email";
                   },
                   isPassword: false,
                   controller: emailController,
@@ -49,11 +48,14 @@ class ResetPasswordScreen extends StatelessWidget {
               BlocConsumer<ResetPasswordCubit, ResetPasswordState>(
                 listener: (context, state) {
                   if (state is ResetPasswordSuccessState) {
-                    Get.back();
+                    Navigator.pop(context);
                     emailController.dispose();
-                    CustomTextSnackBar(message: "Check your email to reset password");
+                    CustomTextSnackBar(
+                        context: context,
+                        message: "Check your email to reset password");
                   } else if (state is ResetPasswordErrorState) {
-                    CustomTextSnackBar(message: state.message);
+                    CustomTextSnackBar(
+                        context: context, message: state.message);
                   }
                 },
                 builder: (context, state) {

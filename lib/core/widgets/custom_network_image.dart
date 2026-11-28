@@ -20,11 +20,13 @@ class CustomNetworkImage extends StatelessWidget {
   Widget build(BuildContext context) {
     return CachedNetworkImage(
       imageUrl: image,
-      width: width??double.infinity,
+      width: width ?? double.infinity,
       height: height?.h,
       fit: fit ?? BoxFit.contain,
-      placeholder: (context, url) =>
-          const Center(child: CircularProgressIndicator(color: baseColor,)),
+      placeholder: (context, url) => const Center(
+          child: CircularProgressIndicator(
+        color: baseColor,
+      )),
       errorWidget: (context, url, error) =>
           const Center(child: Icon(Icons.error)),
     );

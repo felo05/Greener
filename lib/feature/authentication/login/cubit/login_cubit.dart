@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:greener/feature/authentication/repository/authentication_repository_implementation.dart';
+
+import '../../repository/authentication_repository.dart';
 
 part 'login_state.dart';
 
 class LoginCubit extends Cubit<LoginState> {
-  LoginCubit() : super(LoginInitial());
-
+  LoginCubit(this._authenticationRepository) : super(LoginInitial());
+  final IAuthenticationRepository _authenticationRepository;
   loginWithEmailAndPassword({required String email, required String password}) {
     emit(LoginLoadingState());
-    AuthenticationRepositoryImplementation()
+    _authenticationRepository
         .logInWithEmailAndPassword(email, password)
         .then((value) {
       if (value == null) {
         emit(LoginSuccessState());
       } else {
-        emit(LoginErrorState(value.errorMessage));
+        emit(LoginErrorState(value));
       }
     });
   }

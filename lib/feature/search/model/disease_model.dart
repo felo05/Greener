@@ -37,7 +37,7 @@ class DiseaseData {
     return DiseaseData(
       commonName: json['common_name'],
       hosts: json['host'] != null ? json['host'].cast<String>() : [],
-      scientificName: json['scientific_name'] ,
+      scientificName: json['scientific_name'],
       otherName:
           json['other_name'] != null ? json['other_name'].cast<String>() : [],
       family: json['family'],

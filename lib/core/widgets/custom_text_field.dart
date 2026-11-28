@@ -65,7 +65,9 @@ class CustomTextFieldState extends State<CustomTextField> {
         controller: widget.controller,
         onChanged: (val) {
           setState(() {
-            _activeBorderColor = val.isNotEmpty ? const Color(0xff5AC268) : const Color(0xffEBEDEC);
+            _activeBorderColor = val.isNotEmpty
+                ? const Color(0xff5AC268)
+                : const Color(0xffEBEDEC);
           });
         },
         decoration: InputDecoration(
@@ -87,7 +89,8 @@ class CustomTextFieldState extends State<CustomTextField> {
             color: Colors.black54,
             fontFamily: "Poppins",
           ),
-          prefixIcon: widget.prefixIcon != null ? Icon(widget.prefixIcon) : null,
+          prefixIcon:
+              widget.prefixIcon != null ? Icon(widget.prefixIcon) : null,
           enabledBorder: _buildBorder(_activeBorderColor),
           focusedBorder: _buildBorder(const Color(0xff5AC268)),
           errorBorder: _buildBorder(Colors.red),
@@ -95,20 +98,26 @@ class CustomTextFieldState extends State<CustomTextField> {
           disabledBorder: _buildBorder(_activeBorderColor),
           suffixIcon: widget.isPassword
               ? IconButton(
-            icon: Icon(!_obscureText ? CupertinoIcons.eye : CupertinoIcons.eye_slash),
-            onPressed: () {
-              setState(() {
-                _obscureText = !_obscureText;
-              });
-            },
-          )
-              : widget.clearIcon?IconButton(
-            icon: Icon(widget.controller!.text.isNotEmpty ? Icons.highlight_remove_rounded : null),
-            onPressed: () {
-              widget.controller!.clear();
-              widget.onClear!();
-            },
-          ):null,
+                  icon: Icon(!_obscureText
+                      ? CupertinoIcons.eye
+                      : CupertinoIcons.eye_slash),
+                  onPressed: () {
+                    setState(() {
+                      _obscureText = !_obscureText;
+                    });
+                  },
+                )
+              : widget.clearIcon
+                  ? IconButton(
+                      icon: Icon(widget.controller!.text.isNotEmpty
+                          ? Icons.highlight_remove_rounded
+                          : null),
+                      onPressed: () {
+                        widget.controller!.clear();
+                        widget.onClear!();
+                      },
+                    )
+                  : null,
         ),
       ),
     );

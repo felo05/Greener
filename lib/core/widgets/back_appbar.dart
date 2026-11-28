@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/route_manager.dart';
 
 import 'custom_text.dart';
 
@@ -31,7 +30,7 @@ class BackAppBar extends StatelessWidget implements PreferredSizeWidget {
             if (onPressBack != null) {
               onPressBack!();
             } else {
-              Get.back();
+              Navigator.pop(context);
             }
           }),
       title: CustomText(

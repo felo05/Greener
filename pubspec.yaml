@@ -28,12 +28,15 @@ dependencies:
   flutter_gemini:
   cached_network_image:
   cupertino_icons: ^1.0.8
+  flutter_dotenv:
   flutter_svg: ^2.0.16
-  get:
+  smooth_page_indicator:
   timezone:
   flutter_local_notifications:
   flutter_markdown:
   sliding_clipped_nav_bar:
+  get_it:
+  equatable:
 
 dev_dependencies:
   flutter_test:
