@@ -1,31 +1,48 @@
+import 'package:json_annotation/json_annotation.dart';
 
+import '../../../core/pagination/page_info.dart';
+import '../../../core/utils/json.dart';
+import '../../../core/utils/json_converters.dart';
 
-class PlantModel {
+part 'plant_model.g.dart';
+
+class PlantModel implements Paginated {
   PlantModel({
     this.data,
     this.total,
+    this.pageInfo,
+    this.rawItemCount = 0,
   });
 
-  factory PlantModel.fromJson(dynamic json) {
+  /// Accepts the decoded response body of a species-list request.
+  factory PlantModel.fromJson(Object? data) {
+    final json = asJson(data);
+    final rawData = json?['data'];
     return PlantModel(
-      data: (json['data'] != null)
-          ? List<PlantData>.from(
-              json['data']
-                  .where((x) => x["sunlight"]
-                      is List) // Filter items where sunlight is a list
-                  .map((x) =>
-                      PlantData.fromJson(x)) // Map remaining items to PlantData
-                  .toList(),
-            )
-          : [],
-      total: json['total'],
+      data: (json?.readObjectList('data') ?? const <Json>[])
+          // Items without a sunlight list are placeholders on the free API tier.
+          .where((item) => item['sunlight'] is List)
+          .map(PlantData.fromJson)
+          .toList(),
+      total: json?.readNum('total'),
+      pageInfo: json == null ? null : PageInfo.fromJson(json),
+      rawItemCount: rawData is List ? rawData.length : 0,
     );
   }
 
   List<PlantData>? data;
   num? total;
+
+  @override
+  final PageInfo? pageInfo;
+
+  @override
+  final int rawItemCount;
 }
 
+/// Stored in Firestore `plant` documents via [toJson]; parsed from both the
+/// API (where `default_image` is an object) and Firestore (plain URL).
+@JsonSerializable(fieldRename: FieldRename.snake, converters: lenientConverters)
 class PlantData {
   PlantData(
       {this.id,
@@ -40,53 +57,28 @@ class PlantData {
       this.inFavorite,
       this.inMyGarden});
 
-  factory PlantData.fromJson(dynamic json) {
-    return PlantData(
-      id: json['id'],
-      commonName: json['common_name'],
-      scientificName: json['scientific_name'] != null
-          ? json['scientific_name'].cast<String>()
-          : [],
-      otherName:
-          json['other_name'] != null ? json['other_name'].cast<String>() : [],
-      cycle: json['cycle'],
-      watering: json['watering'],
-      sunlight: json['sunlight'] != null ? json['sunlight'].cast<String>() : [],
-      defaultImage: json['default_image'] != null
-          ? json['default_image'] is String
-              ? json['default_image']
-              : json['default_image']["original_url"]
-          : null,
-      inFavorite: null, // Set in ViewModel
-      inMyGarden: null, // Set in ViewModel
-    );
-  }
+  factory PlantData.fromJson(Json json) => _$PlantDataFromJson(json);
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'common_name': commonName,
-      'scientific_name': scientificName,
-      'other_name': otherName,
-      'cycle': cycle,
-      'watering': watering,
-      'sunlight': sunlight,
-      'default_image': defaultImage,
-      "inMyGarden": inMyGarden,
-      "inFavorite": inFavorite,
-      "notification": notification,
-    };
-  }
+  Map<String, dynamic> toJson() => _$PlantDataToJson(this);
 
   int? id;
+  /// Per-user UI state set by the cubits. Never serialized: Firestore `plant`
+  /// documents are shared by all users, so these must not be stored there.
+  @JsonKey(includeFromJson: false, includeToJson: false)
   bool? inFavorite;
+  @JsonKey(includeFromJson: false, includeToJson: false)
   bool? inMyGarden;
   String? commonName;
+  @JsonKey(fromJson: readStringListOrEmpty)
   List<String>? scientificName;
+  @JsonKey(fromJson: readStringListOrEmpty)
   List<String>? otherName;
   String? cycle;
   String? watering;
+  @JsonKey(fromJson: readStringListOrEmpty)
   List<String>? sunlight;
+  @JsonKey(fromJson: readImageUrl)
   String? defaultImage;
+  @JsonKey(fromJson: readJsonObject)
   Map<String, dynamic>? notification;
 }

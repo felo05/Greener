@@ -45,3 +45,19 @@ class UserModelAdapter extends TypeAdapter<UserModel> {
           runtimeType == other.runtimeType &&
           typeId == other.typeId;
 }
+
+// **************************************************************************
+// JsonSerializableGenerator
+// **************************************************************************
+
+UserModel _$UserModelFromJson(Map<String, dynamic> json) => UserModel(
+      email: const LenientStringConverter().fromJson(json['email']),
+      name: const LenientStringConverter().fromJson(json['name']),
+      image: const LenientStringConverter().fromJson(json['image']),
+    );
+
+Map<String, dynamic> _$UserModelToJson(UserModel instance) => <String, dynamic>{
+      'email': const LenientStringConverter().toJson(instance.email),
+      'name': const LenientStringConverter().toJson(instance.name),
+      'image': const LenientStringConverter().toJson(instance.image),
+    };

@@ -1,8 +1,14 @@
 import 'package:hive/hive.dart';
+import 'package:json_annotation/json_annotation.dart';
+
+import '../../../core/utils/json_converters.dart';
 
 part 'user_model.g.dart';
 
+/// Hive adapter and JSON (Firestore `users` documents) are both generated
+/// into `user_model.g.dart`.
 @HiveType(typeId: 1)
+@JsonSerializable(converters: lenientConverters)
 class UserModel {
   @HiveField(0)
   final String? email;
@@ -15,18 +21,8 @@ class UserModel {
 
   UserModel({this.email, this.name, this.image});
 
-  factory UserModel.fromJson(Map<String, dynamic> json) {
-    return UserModel(
-      email: json['email'],
-      name: json['name'],
-      image: json['image'],
-    );
-  }
-  Map<String, dynamic> toJson() {
-    return {
-      'email': email,
-      'name': name,
-      'image': image,
-    };
-  }
+  factory UserModel.fromJson(Map<String, dynamic> json) =>
+      _$UserModelFromJson(json);
+
+  Map<String, dynamic> toJson() => _$UserModelToJson(this);
 }

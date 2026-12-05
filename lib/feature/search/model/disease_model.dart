@@ -1,26 +1,49 @@
-class DiseaseModel {
+import 'package:json_annotation/json_annotation.dart';
+
+import '../../../core/pagination/page_info.dart';
+import '../../../core/utils/json.dart';
+import '../../../core/utils/json_converters.dart';
+
+part 'disease_model.g.dart';
+
+class DiseaseModel implements Paginated {
   List<DiseaseData>? data;
 
-  DiseaseModel({this.data});
+  @override
+  final PageInfo? pageInfo;
 
-  factory DiseaseModel.fromJson(Map<String, dynamic> json) {
+  DiseaseModel({this.data, this.pageInfo});
+
+  factory DiseaseModel.fromJson(Object? data) {
+    final json = asJson(data) ?? const <String, dynamic>{};
     return DiseaseModel(
-      data: json['data'] != null
-          ? List<DiseaseData>.from(
-              json['data'].map((x) => DiseaseData.fromJson(x)))
-          : [],
+      data: json.readObjectList('data')?.map(DiseaseData.fromJson).toList() ?? [],
+      pageInfo: PageInfo.fromJson(json),
     );
   }
+
+  @override
+  int get rawItemCount => data?.length ?? 0;
 }
 
+@JsonSerializable(
+  createToJson: false,
+  fieldRename: FieldRename.snake,
+  converters: lenientConverters,
+)
 class DiseaseData {
   String? commonName;
   String? scientificName;
+  @JsonKey(fromJson: readStringListOrEmpty)
   List<String>? otherName;
   String? family;
+  @JsonKey(name: 'images', fromJson: readFirstImageUrl)
   String? image;
+  @JsonKey(name: 'solution', fromJson: _subTitles)
   List<SubTitles>? solutions;
+  @JsonKey(name: 'description', fromJson: _subTitles)
   List<SubTitles>? descriptions;
+  @JsonKey(name: 'host', fromJson: readStringListOrEmpty)
   List<String>? hosts;
 
   DiseaseData(
@@ -33,39 +56,19 @@ class DiseaseData {
       this.hosts,
       this.descriptions});
 
-  factory DiseaseData.fromJson(Map<String, dynamic> json) {
-    return DiseaseData(
-      commonName: json['common_name'],
-      hosts: json['host'] != null ? json['host'].cast<String>() : [],
-      scientificName: json['scientific_name'],
-      otherName:
-          json['other_name'] != null ? json['other_name'].cast<String>() : [],
-      family: json['family'],
-      image: json['images'] != null && json['images'].isNotEmpty
-          ? json["images"][0]['original_url']
-          : null,
-      solutions: json['solution'] != null
-          ? List<SubTitles>.from(
-              json['solution'].map((x) => SubTitles.fromJson(x)))
-          : [],
-      descriptions: json['description'] != null
-          ? List<SubTitles>.from(
-              json['description'].map((x) => SubTitles.fromJson(x)))
-          : [],
-    );
-  }
+  factory DiseaseData.fromJson(Json json) => _$DiseaseDataFromJson(json);
+
+  static List<SubTitles> _subTitles(Object? json) =>
+      readNestedList(json, SubTitles.fromJson) ?? <SubTitles>[];
 }
 
+@JsonSerializable(createToJson: false, converters: lenientConverters)
 class SubTitles {
+  @JsonKey(name: 'subtitle')
   String? title;
   String? description;
 
   SubTitles({this.title, this.description});
 
-  factory SubTitles.fromJson(Map<String, dynamic> json) {
-    return SubTitles(
-      title: json['subtitle'],
-      description: json['description'],
-    );
-  }
+  factory SubTitles.fromJson(Json json) => _$SubTitlesFromJson(json);
 }

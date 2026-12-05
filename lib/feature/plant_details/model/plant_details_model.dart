@@ -1,8 +1,18 @@
 import 'package:equatable/equatable.dart';
 import 'package:greener/feature/plant_details/model/plant_guide_model.dart';
+import 'package:json_annotation/json_annotation.dart';
 
+import '../../../core/utils/json.dart';
+import '../../../core/utils/json_converters.dart';
+
+part 'plant_details_model.g.dart';
+
+@JsonSerializable(
+  createToJson: false,
+  fieldRename: FieldRename.snake,
+  converters: lenientConverters,
+)
 class PlantDetailsModel extends Equatable {
-  // Production-ready: Make all fields final for immutability
   final int? id;
   final String? commonName;
   final List<String>? scientificName;
@@ -12,16 +22,22 @@ class PlantDetailsModel extends Equatable {
   final String? type;
   final String? cycle;
   final List<String>? attracts;
+  @JsonKey(fromJson: _dimensions)
   final Dimensions? dimensions;
   final List<String>? propagation;
   final String? watering;
+  @JsonKey(fromJson: _valueAndUnit)
   final ValueAndUnitClass? depthWaterRequirement;
+  @JsonKey(fromJson: _valueAndUnit)
   final ValueAndUnitClass? volumeWaterRequirement;
   final String? wateringPeriod;
+  @JsonKey(fromJson: _valueAndUnit)
   final ValueAndUnitClass? wateringGeneralBenchmark;
+  @JsonKey(fromJson: _anatomy)
   final List<PlantAnatomy>? plantAnatomy;
   final List<String>? sunlight;
   final List<String>? pruningMonth;
+  @JsonKey(fromJson: _pruningCount)
   final PruningCount? pruningCount;
   final bool? seeds;
   final String? maintenance;
@@ -51,7 +67,11 @@ class PlantDetailsModel extends Equatable {
   final bool? poisonousToHumans;
   final bool? poisonousToPets;
   final String? description;
+  @JsonKey(fromJson: _defaultImage)
   final String? defaultImage;
+
+  /// Fetched separately by the repository, never part of the details JSON.
+  @JsonKey(includeFromJson: false, includeToJson: false)
   final PlantGuideModel? careGuides;
 
   const PlantDetailsModel({
@@ -107,95 +127,23 @@ class PlantDetailsModel extends Equatable {
     this.careGuides,
   });
 
-  factory PlantDetailsModel.fromJson(dynamic json) {
-    return PlantDetailsModel(
-      id: json['id'],
-      commonName: json['common_name'],
-      scientificName: json['scientific_name'] != null
-          ? List<String>.from(json['scientific_name'])
-          : null,
-      otherName: json['other_name'] != null
-          ? List<String>.from(json['other_name'])
-          : null,
-      family: json['family'],
-      origin: json['origin'] != null
-          ? List<String>.from(json['origin'])
-          : null,
-      type: json['type'],
-      cycle: json['cycle'],
-      attracts: json['attracts'] != null
-          ? List<String>.from(json['attracts'])
-          : null,
-      propagation: json['propagation'] != null
-          ? List<String>.from(json['propagation'])
-          : null,
-      watering: json['watering'],
-      depthWaterRequirement: json['depth_water_requirement'] is Map
-          ? ValueAndUnitClass.fromJson(json['depth_water_requirement'])
-          : null,
-      volumeWaterRequirement: json['volume_water_requirement'] is Map
-          ? ValueAndUnitClass.fromJson(json['volume_water_requirement'])
-          : null,
-      wateringPeriod: json['watering_period'],
-      wateringGeneralBenchmark: json['watering_general_benchmark'] is Map
-          ? ValueAndUnitClass.fromJson(json['watering_general_benchmark'])
-          : null,
-      plantAnatomy: json['plant_anatomy'] != null
-          ? List<PlantAnatomy>.from(
-              json['plant_anatomy'].map((x) => PlantAnatomy.fromJson(x)))
-          : null,
-      sunlight: json['sunlight'] != null
-          ? List<String>.from(json['sunlight'])
-          : null,
-      pruningMonth: json['pruning_month'] != null
-          ? List<String>.from(json['pruning_month'])
-          : null,
-      pruningCount: json['pruning_count'] is Map<String, dynamic>
-          ? PruningCount.fromJson(json['pruning_count'])
-          : const PruningCount(amount: 0, interval: ''),
-      seeds: json['seeds'],
-      maintenance: json['maintenance'],
-      soil: json['soil'] != null
-          ? List<String>.from(json['soil'])
-          : null,
-      growthRate: json['growth_rate'],
-      droughtTolerant: json['drought_tolerant'],
-      saltTolerant: json['salt_tolerant'],
-      thorny: json['thorny'],
-      invasive: json['invasive'],
-      tropical: json['tropical'],
-      indoor: json['indoor'],
-      careLevel: json['care_level'],
-      pestSusceptibility: json['pest_susceptibility'] != null
-          ? List<String>.from(json['pest_susceptibility'])
-          : null,
-      dimensions: json['dimensions'] is Map
-          ? Dimensions.fromJson(json['dimensions'])
-          : null,
-      flowers: json['flowers'],
-      floweringSeason: json['flowering_season'],
-      flowerColor: json['flower_color'],
-      cones: json['cones'],
-      fruits: json['fruits'],
-      edibleFruit: json['edible_fruit'],
-      fruitColor: json['fruit_color'] != null
-          ? List<String>.from(json['fruit_color'])
-          : null,
-      harvestSeason: json['harvest_season'],
-      leaf: json['leaf'],
-      leafColor: json['leaf_color'] != null
-          ? List<String>.from(json['leaf_color'])
-          : null,
-      edibleLeaf: json['edible_leaf'],
-      cuisine: json['cuisine'],
-      medicinal: json['medicinal'],
-      poisonousToHumans: json['poisonous_to_humans'],
-      poisonousToPets: json['poisonous_to_pets'],
-      description: json['description'],
-      defaultImage: json['default_image']?['original_url'],
-      careGuides: null,
-    );
-  }
+  /// Accepts the decoded response body; anything that isn't a JSON object
+  /// yields an empty model. Parsing is generated (see `.g.dart`) and lenient:
+  /// premium-only placeholder strings become `null`.
+  factory PlantDetailsModel.fromJson(Object? data) =>
+      _$PlantDetailsModelFromJson(asJson(data) ?? const <String, dynamic>{});
+
+  static ValueAndUnitClass? _valueAndUnit(Object? json) =>
+      readNested(json, ValueAndUnitClass.fromJson);
+  static Dimensions? _dimensions(Object? json) =>
+      readNested(json, Dimensions.fromJson);
+  static List<PlantAnatomy>? _anatomy(Object? json) =>
+      readNestedList(json, PlantAnatomy.fromJson);
+  static PruningCount _pruningCount(Object? json) =>
+      readNested(json, PruningCount.fromJson) ??
+      const PruningCount(amount: 0, interval: '');
+  static String? _defaultImage(Object? json) =>
+      readJsonObject(json)?.readString('original_url');
 
   // Production-ready: Method to create new instance with care guides
   PlantDetailsModel withCareGuides(PlantGuideModel? careGuides) {
@@ -308,33 +256,29 @@ class PlantDetailsModel extends Equatable {
       ];
 }
 
+@JsonSerializable(createToJson: false, converters: lenientConverters)
 class ValueAndUnitClass {
   const ValueAndUnitClass({
     this.value,
     this.unit,
   });
 
-  factory ValueAndUnitClass.fromJson(dynamic json) {
-    return ValueAndUnitClass(
-      value: json['value']?.toString(),
-      unit: json['unit']?.toString(),
-    );
-  }
+  factory ValueAndUnitClass.fromJson(Json json) =>
+      _$ValueAndUnitClassFromJson(json);
 
   final String? value;
   final String? unit;
 }
 
+@JsonSerializable(
+  createToJson: false,
+  fieldRename: FieldRename.snake,
+  converters: lenientConverters,
+)
 class Dimensions {
   const Dimensions({this.type, this.unit, this.minValue, this.maxValue});
 
-  factory Dimensions.fromJson(dynamic json) {
-    return Dimensions(
-        type: json['type']?.toString(),
-        unit: json['unit']?.toString(),
-        minValue: json['min_value'],
-        maxValue: json['max_value']);
-  }
+  factory Dimensions.fromJson(Json json) => _$DimensionsFromJson(json);
 
   final String? type;
   final String? unit;
@@ -342,32 +286,24 @@ class Dimensions {
   final num? maxValue;
 }
 
+@JsonSerializable(createToJson: false, converters: lenientConverters)
 class PlantAnatomy {
   const PlantAnatomy({this.part, this.color});
 
-  factory PlantAnatomy.fromJson(dynamic json) {
-    return PlantAnatomy(
-      part: json['part']?.toString(),
-      color: (json['color'] is List) ? List<String>.from(json['color']) : null,
-    );
-  }
+  factory PlantAnatomy.fromJson(Json json) => _$PlantAnatomyFromJson(json);
 
   final String? part;
   final List<String>? color;
 }
 
+@JsonSerializable(createToJson: false, converters: lenientConverters)
 class PruningCount {
   const PruningCount({
     this.amount,
     this.interval,
   });
 
-  factory PruningCount.fromJson(dynamic json) {
-    return PruningCount(
-      amount: json['amount'],
-      interval: json['interval']?.toString(),
-    );
-  }
+  factory PruningCount.fromJson(Json json) => _$PruningCountFromJson(json);
 
   final int? amount;
   final String? interval;

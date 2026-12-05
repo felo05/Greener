@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../core/utils/json.dart';
+
 class QueryParametersModel extends Equatable {
   final int? indoor;
   final int? edible;
@@ -19,50 +21,58 @@ class QueryParametersModel extends Equatable {
     this.page,
   });
 
+  /// Marks a [copyWith] argument as "not passed", so `null` can mean "clear".
+  static const Object _unset = Object();
+
+  /// Returns a copy with the given fields replaced.
+  ///
+  /// Omitted fields keep their value; passing `null` explicitly clears the
+  /// field, e.g. `copyWith(indoor: null)` removes the indoor filter.
   QueryParametersModel copyWith({
-    int? indoor,
-    int? edible,
-    int? poisonous,
-    String? watering,
-    String? cycle,
-    String? q,
-    int? page,
+    Object? indoor = _unset,
+    Object? edible = _unset,
+    Object? poisonous = _unset,
+    Object? watering = _unset,
+    Object? cycle = _unset,
+    Object? q = _unset,
+    Object? page = _unset,
   }) {
+    T? pick<T>(Object? value, T? current) =>
+        identical(value, _unset) ? current : value as T?;
+
     return QueryParametersModel(
-      indoor: indoor ?? this.indoor,
-      edible: edible ?? this.edible,
-      poisonous: poisonous ?? this.poisonous,
-      watering: watering ?? this.watering,
-      cycle: cycle ?? this.cycle,
-      q: q ?? this.q,
-      page: page ?? this.page,
+      indoor: pick<int>(indoor, this.indoor),
+      edible: pick<int>(edible, this.edible),
+      poisonous: pick<int>(poisonous, this.poisonous),
+      watering: pick<String>(watering, this.watering),
+      cycle: pick<String>(cycle, this.cycle),
+      q: pick<String>(q, this.q),
+      page: pick<int>(page, this.page),
     );
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = <String, dynamic>{}; // Performance: Pre-sized map
-
-    // Only include non-null values - optimized with null checks
-    if (indoor != null) data['indoor'] = indoor!;
-    if (edible != null) data['edible'] = edible!;
-    if (poisonous != null) data['poisonous'] = poisonous!;
-    if (watering?.isNotEmpty == true) data['watering'] = watering!;
-    if (cycle?.isNotEmpty == true) data['cycle'] = cycle!;
-    if (q?.isNotEmpty == true) data['q'] = q!;
-    if (page != null) data['page'] = page!;
-
-    return data;
+    // Only non-null / non-empty values become query parameters.
+    return <String, dynamic>{
+      if (indoor != null) 'indoor': indoor,
+      if (edible != null) 'edible': edible,
+      if (poisonous != null) 'poisonous': poisonous,
+      if (watering?.isNotEmpty ?? false) 'watering': watering,
+      if (cycle?.isNotEmpty ?? false) 'cycle': cycle,
+      if (q?.isNotEmpty ?? false) 'q': q,
+      if (page != null) 'page': page,
+    };
   }
 
   factory QueryParametersModel.fromJson(Map<String, dynamic> json) {
     return QueryParametersModel(
-      indoor: json['indoor'],
-      edible: json['edible'],
-      poisonous: json['poisonous'],
-      watering: json['watering'],
-      cycle: json['cycle'],
-      q: json['q'],
-      page: json['page'],
+      indoor: json.readInt('indoor'),
+      edible: json.readInt('edible'),
+      poisonous: json.readInt('poisonous'),
+      watering: json.readString('watering'),
+      cycle: json.readString('cycle'),
+      q: json.readString('q'),
+      page: json.readInt('page'),
     );
   }
   @override
