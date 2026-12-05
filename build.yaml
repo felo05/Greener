@@ -1,0 +1,11 @@
+# Code generation config (dart run build_runner build --delete-conflicting-outputs)
+targets:
+  $default:
+    builders:
+      json_serializable:
+        # Only model files use @JsonSerializable; skip the rest for speed.
+        generate_for:
+          - lib/**/model/*.dart
+      hive_generator:
+        generate_for:
+          - lib/**/model/*.dart
