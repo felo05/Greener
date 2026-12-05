@@ -1,23 +1,21 @@
 plugins {
     id "com.android.application"
     id 'com.google.gms.google-services'
-    id "kotlin-android"
+    // The Flutter Gradle Plugin must be applied after the Android plugin.
     id "dev.flutter.flutter-gradle-plugin"
 }
 
 android {
     namespace = "com.example.greener"
-    compileSdk = flutter.compileSdkVersion
-    ndkVersion =  "25.1.8937393"
+    // flutter_local_notifications 23 / androidx.core 1.19 need API 37 to compile.
+    // targetSdk (runtime behaviour) stays on Flutter's default.
+    compileSdk = 37
+    ndkVersion = flutter.ndkVersion
 
     compileOptions {
-        sourceCompatibility = "1.8"
-        targetCompatibility = "1.8"
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
         coreLibraryDesugaringEnabled true // Enable desugaring
-    }
-
-    kotlinOptions {
-        jvmTarget = "1.8"
     }
 
     defaultConfig {
@@ -31,20 +29,29 @@ android {
     dependencies {
         implementation ("com.azure:azure-ai-inference:1.0.0-beta.1")
         implementation ("com.fasterxml.jackson.core:jackson-databind:2.17.2")
-        implementation ("com.azure:azure-ai-inference:1.0.0-beta.1")
         coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     }
-    packagingOptions {
-        exclude 'META-INF/INDEX.LIST'
-        exclude 'META-INF/io.netty.versions.properties'
-        exclude 'META-INF/LICENSE.md'
-        exclude 'META-INF/NOTICE.md'
-        exclude 'META-INF/LICENSE-notice.md'
+    packaging {
+        resources {
+            excludes += [
+                'META-INF/INDEX.LIST',
+                'META-INF/io.netty.versions.properties',
+                'META-INF/LICENSE.md',
+                'META-INF/NOTICE.md',
+                'META-INF/LICENSE-notice.md',
+            ]
+        }
     }
     buildTypes {
         release {
             signingConfig = signingConfigs.debug
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
