@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/kcolors.dart';
@@ -6,10 +6,12 @@ import 'package:greener/core/widgets/custom_text.dart';
 import 'package:greener/core/widgets/vertical_card_list.dart';
 import 'package:greener/feature/home/model/plant_model.dart';
 import 'package:greener/feature/vertical_plant_card_list/model/query_parameters_model.dart';
-import 'package:greener/feature/vertical_plant_card_list/repository/vertical_plant_card_list_repository.dart';
+import 'package:greener/feature/vertical_plant_card_list/repository/i_vertical_plant_card_list_repository.dart';
 import 'package:greener/feature/vertical_plant_card_list/viewmodel/vertical_plant_card_list_cubit.dart';
 import '../../../../core/di/service_locator.dart';
+import '../../../../core/pagination/scroll_pagination.dart';
 import '../../../../core/widgets/back_appbar.dart';
+import '../../../../core/widgets/custom_text_snack_bar.dart';
 
 class VerticalPlantCardListScreen extends StatelessWidget {
   const VerticalPlantCardListScreen({
@@ -20,13 +22,16 @@ class VerticalPlantCardListScreen extends StatelessWidget {
   });
 
   final String title;
+
+  /// Optional already-loaded first page; pagination continues from page 2.
   final PlantModel? plants;
   final QueryParametersModel plantsQueryParameters;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => VerticalPlantCardListCubit(sl<VerticalPlantCardListRepository>()),
+      create: (_) =>
+          VerticalPlantCardListCubit(sl<IVerticalPlantCardListRepository>()),
       child: _VerticalPlantCardListContent(
         title: title,
         plants: plants,
@@ -55,20 +60,21 @@ class _VerticalPlantCardListContent extends StatefulWidget {
 class _VerticalPlantCardListContentState
     extends State<_VerticalPlantCardListContent> {
   final ScrollController _scrollController = ScrollController();
-  late VerticalPlantCardListCubit _cubit;
-
-  static const double _paginationThreshold = 0.8;
+  late final VerticalPlantCardListCubit _cubit;
 
   @override
   void initState() {
     super.initState();
     _cubit = context.read<VerticalPlantCardListCubit>();
 
-    if (widget.plants == null) {
+    final firstPage = widget.plants;
+    if (firstPage != null) {
+      _cubit.showFirstPage(widget.plantsQueryParameters, firstPage);
+    } else {
       _cubit.loadPlants(widget.plantsQueryParameters);
     }
 
-    _scrollController.addListener(_onScroll);
+    _scrollController.addListener(_maybeLoadMore);
   }
 
   @override
@@ -77,18 +83,16 @@ class _VerticalPlantCardListContentState
     super.dispose();
   }
 
-  void _onScroll() {
-    if (!_scrollController.hasClients) return;
-
-    final scrollPosition = _scrollController.position;
-    if (scrollPosition.pixels >= scrollPosition.maxScrollExtent * _paginationThreshold) {
+  void _maybeLoadMore() {
+    final state = _cubit.state;
+    if (state is VerticalPlantCardListSuccessState &&
+        state.loadMoreError == null &&
+        shouldLoadNextPage(_scrollController)) {
       _cubit.loadMorePlants();
     }
   }
 
-  Future<void> _onRefresh() async {
-    await _cubit.refreshPlants();
-  }
+  Future<void> _onRefresh() => _cubit.refreshPlants();
 
   @override
   Widget build(BuildContext context) {
@@ -98,41 +102,30 @@ class _VerticalPlantCardListContentState
         backgroundColor: baseColor,
         textColor: whitenColor,
       ),
-      body: widget.plants != null
-          ? _buildStaticPlantsList()
-          : _buildDynamicPlantsList(),
+      body: BlocConsumer<VerticalPlantCardListCubit, VerticalPlantCardListState>(
+        listener: (context, state) {
+          if (state is VerticalPlantCardListSuccessState) {
+            if (state.refreshError != null) {
+              CustomTextSnackBar(context: context, message: state.refreshError!);
+            }
+            // If the page doesn't fill the screen there is nothing to scroll,
+            // so check once the new items are laid out.
+            WidgetsBinding.instance
+                .addPostFrameCallback((_) => mounted ? _maybeLoadMore() : null);
+          }
+        },
+        builder: (context, state) => switch (state) {
+          VerticalPlantCardListInitial() ||
+          VerticalPlantCardListLoadingState() =>
+            _buildLoadingState(),
+          VerticalPlantCardListErrorState() => _buildErrorState(state),
+          VerticalPlantCardListSuccessState() => _buildSuccessState(state),
+        },
+      ),
     );
-  }
-
-  Widget _buildStaticPlantsList() {
-    return VerticalCardList(
-      plants: widget.plants?.data,
-      scrollController: _scrollController,
-    );
-  }
-
-  Widget _buildDynamicPlantsList() {
-    return BlocBuilder<VerticalPlantCardListCubit, VerticalPlantCardListState>(
-      builder: (context, state) => _buildContent(state),
-    );
-  }
-
-  Widget _buildContent(VerticalPlantCardListState state) {
-    return switch (state) {
-      VerticalPlantCardListLoadingState() => _buildLoadingState(),
-      VerticalPlantCardListErrorState() => _buildErrorState(state),
-      VerticalPlantCardListSuccessState() => _buildSuccessState(state),
-      VerticalPlantCardListInitial() => _buildInitialState(),
-    };
   }
 
   Widget _buildLoadingState() {
-    return const Center(
-      child: CircularProgressIndicator(color: baseColor),
-    );
-  }
-
-  Widget _buildInitialState() {
     return const Center(
       child: CircularProgressIndicator(color: baseColor),
     );
@@ -160,7 +153,7 @@ class _VerticalPlantCardListContentState
                 ),
                 SizedBox(height: 16.h),
                 ElevatedButton.icon(
-                  onPressed: () => _cubit.refreshPlants(),
+                  onPressed: _onRefresh,
                   icon: const Icon(Icons.refresh),
                   label: const Text('Retry'),
                   style: ElevatedButton.styleFrom(backgroundColor: baseColor),
@@ -180,7 +173,9 @@ class _VerticalPlantCardListContentState
   }
 
   Widget _buildSuccessState(VerticalPlantCardListSuccessState state) {
-    if (state.plants.data?.isEmpty == true) {
+    if (state.plants.data?.isEmpty == true &&
+        !state.isLoadingMore &&
+        state.loadMoreError == null) {
       return _buildEmptyState();
     }
 
@@ -244,7 +239,30 @@ class _VerticalPlantCardListContentState
   }
 
   Widget _buildPaginationFooter(VerticalPlantCardListSuccessState state) {
-    if (!_cubit.hasReachedMax || state.plants.data?.isEmpty == true) {
+    if (state.loadMoreError != null) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16.r, vertical: 8.r),
+        child: Row(
+          children: [
+            Icon(Icons.error_outline, size: 18.r, color: Colors.red[300]),
+            SizedBox(width: 8.w),
+            Expanded(
+              child: CustomText(
+                text: "Couldn't load more plants",
+                textSize: 13,
+                textColor: Colors.grey[700]!,
+              ),
+            ),
+            TextButton(
+              onPressed: _cubit.loadMorePlants,
+              child: const Text('Retry', style: TextStyle(color: baseColor)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (!state.hasReachedMax || state.plants.data?.isEmpty == true) {
       return const SizedBox.shrink();
     }
 

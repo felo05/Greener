@@ -1,17 +1,23 @@
-import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/pagination/page_info.dart';
+import '../../../core/utils/cancelable_requests.dart';
 import '../repository/i_search_repository.dart';
 
 part 'search_state.dart';
 
-class SearchCubit extends Cubit<SearchState> {
+/// Paginated search over plants, diseases or FAQs.
+///
+/// Same rules as the plant list: end of list from `last_page`, failed pages
+/// keep loaded results, stale responses (after a new query/topic) are ignored.
+class SearchCubit extends Cubit<SearchState>
+    with CancelableRequests<SearchState> {
   SearchCubit(this._searchRepository) : super(SearchInitial());
 
   final ISearchRepository _searchRepository;
 
-  Completer<void>? _currentRequest;
+  static const int _firstPage = 1;
 
   String? _currentQuery;
   String? _currentTopic;
@@ -19,9 +25,8 @@ class SearchCubit extends Cubit<SearchState> {
   final List<dynamic> _items = [];
   bool _hasReachedMax = false;
   bool _isLoadingMore = false;
-
-  static const int _initialPage = 1;
-  static const int _pageSize = 20;
+  String? _loadMoreError;
+  int _generation = 0;
 
   bool get isLoadingMore => _isLoadingMore;
   bool get hasReachedMax => _hasReachedMax;
@@ -31,129 +36,105 @@ class SearchCubit extends Cubit<SearchState> {
 
   Future<void> initiateSearch(String query, String topic) async {
     if (query.trim().isEmpty) return;
-
-    _cancelCurrentRequest();
-
-    _resetPaginationState();
+    _reset();
     _currentQuery = query.trim();
     _currentTopic = topic;
-    _currentPage = _initialPage;
-
-    emit(SearchLoadingState());
-    await _performSearch();
+    await _loadFirstPage();
   }
 
+  Future<void> changeSearchTopic(String newTopic) async {
+    if (_currentQuery == null || newTopic == _currentTopic) return;
+    final query = _currentQuery;
+    _reset();
+    _currentQuery = query;
+    _currentTopic = newTopic;
+    await _loadFirstPage();
+  }
+
+  /// Loads the next page. Also used as "retry" after a failed page.
   Future<void> loadMoreResults() async {
     if (_isLoadingMore ||
         _hasReachedMax ||
         _currentQuery == null ||
         _currentTopic == null ||
-        _currentRequest != null) {
+        state is! SearchSuccessState) {
       return;
     }
 
-    _currentPage++;
     _isLoadingMore = true;
+    _loadMoreError = null;
+    _emitSuccess();
 
-    emit(SearchSuccessState(_items, _hasReachedMax, isLoadingMore: true));
+    final generation = _generation;
+    final nextPage = _currentPage + 1;
+    final result = await _searchRepository.search(
+        _currentQuery!, _currentTopic!, nextPage,
+        cancelToken: newRequestToken());
+    if (_isStale(generation)) return;
 
-    await _performSearch();
-  }
-
-  Future<void> changeSearchTopic(String newTopic) async {
-    if (_currentQuery == null || newTopic == _currentTopic) return;
-
-    _cancelCurrentRequest();
-
-    _resetPaginationState();
-    _currentTopic = newTopic;
-    _currentPage = _initialPage;
-
-    emit(SearchLoadingState());
-    await _performSearch();
+    _isLoadingMore = false;
+    result.fold(
+      (failure) => _loadMoreError = failure.message,
+      (data) => _applyPage(data, nextPage),
+    );
+    _emitSuccess();
   }
 
   void clearSearch() {
-    _cancelCurrentRequest();
-    _resetPaginationState();
+    _reset();
     _currentQuery = null;
     _currentTopic = null;
     emit(SearchInitial());
   }
 
-  Future<void> _performSearch() async {
-    if (_currentQuery == null || _currentTopic == null) return;
+  Future<void> _loadFirstPage() async {
+    emit(SearchLoadingState());
+    final generation = _generation;
+    final result = await _searchRepository.search(
+        _currentQuery!, _currentTopic!, _firstPage,
+        cancelToken: newRequestToken());
+    if (_isStale(generation)) return;
 
-    final completer = Completer<void>();
-    _currentRequest = completer;
-
-    try {
-      final result = await _searchRepository.search(
-        _currentQuery!,
-        _currentTopic!,
-        _currentPage,
-      );
-
-      if (_currentRequest != completer) return;
-
-      result.fold(
-        (failure) => _handleSearchFailure(failure),
-        (data) => _handleSearchSuccess(data),
-      );
-    } catch (e) {
-      if (_currentRequest == completer) {
-        _handleSearchFailure('An unexpected error occurred');
-      }
-    } finally {
-      // Best practice: Clean up request reference
-      if (_currentRequest == completer) {
-        _currentRequest = null;
-        completer.complete();
-      }
-    }
+    result.fold(
+      (failure) => emit(SearchErrorState(failure.message)),
+      (data) {
+        _applyPage(data, _firstPage);
+        _emitSuccess();
+      },
+    );
   }
 
-  void _handleSearchFailure(String errorMessage) {
-    _isLoadingMore = false;
-    emit(SearchErrorState(errorMessage));
+  void _applyPage(dynamic data, int pageNumber) {
+    final List<dynamic> newItems =
+        (data is Paginated && (data as dynamic).data is List)
+            ? List<dynamic>.from((data as dynamic).data as List)
+            : const [];
+    _items.addAll(newItems);
+    _currentPage = pageNumber;
+    _hasReachedMax = data is Paginated
+        ? (data.pageInfo?.isLastPage(rawItemCount: data.rawItemCount) ??
+            data.rawItemCount == 0)
+        : true; // unknown response type: don't paginate
   }
 
-  void _handleSearchSuccess(dynamic data) {
-    _isLoadingMore = false;
-
-    List<dynamic> newData = [];
-
-    if (data != null && data.data != null && data.data is List) {
-      newData = List<dynamic>.from(data.data);
-    }
-
-    if (newData.isEmpty || newData.length < _pageSize) {
-      _hasReachedMax = true;
-    }
-
-    if (newData.isNotEmpty) {
-      _items.addAll(newData);
-    }
-
-    emit(SearchSuccessState(_items, _hasReachedMax));
+  void _emitSuccess() {
+    emit(SearchSuccessState(
+      List.unmodifiable(_items),
+      _hasReachedMax,
+      isLoadingMore: _isLoadingMore,
+      loadMoreError: _loadMoreError,
+    ));
   }
 
-  void _cancelCurrentRequest() {
-    if (_currentRequest != null && !_currentRequest!.isCompleted) {
-      _currentRequest = null;
-    }
-  }
-
-  void _resetPaginationState() {
+  void _reset() {
+    cancelRequests();
+    _generation++;
     _items.clear();
     _hasReachedMax = false;
     _isLoadingMore = false;
+    _loadMoreError = null;
     _currentPage = 0;
   }
 
-  @override
-  Future<void> close() {
-    _cancelCurrentRequest();
-    return super.close();
-  }
+  bool _isStale(int generation) => isClosed || generation != _generation;
 }

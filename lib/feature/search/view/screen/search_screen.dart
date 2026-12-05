@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_gemini/flutter_gemini.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/kcolors.dart';
 import 'package:greener/core/widgets/back_appbar.dart';
@@ -14,28 +13,17 @@ import 'package:greener/core/widgets/plant_card.dart';
 import 'package:greener/feature/search/repository/i_search_repository.dart';
 import 'package:greener/feature/search/view/widget/disease_card.dart';
 import 'package:greener/feature/search/view/widget/faq_card.dart';
-import 'package:greener/feature/search/view/widget/search_redio_buttons.dart';
+import 'package:greener/feature/search/view/widget/search_radio_buttons.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/constants/kapi.dart';
 import '../../../../core/di/service_locator.dart';
+import '../../../../core/interface/i_ai_service.dart';
+import '../../../../core/pagination/scroll_pagination.dart';
+import '../../../home/model/plant_model.dart';
+import '../../model/disease_model.dart';
+import '../../model/faq_model.dart';
 import '../../viewmodel/search_cubit.dart';
-class DiseaseAiService {
-  Future<String> analyzeImage(Uint8List imageFile) async {
-    try {
-      final response = await Gemini.instance.prompt(parts: [
-        Part.uint8List(imageFile),
-        Part.text(
-            "Analyze this image of a diseased plant and provide the following information:\n1- Identify the disease or pest affecting the plant.\n2- Explain the cause of the disease (e.g., fungal, bacterial, viral, or pest infestation).\n3- Recommend effective prevention methods to protect similar plants from this issue.\n4- Provide detailed treatment options, including organic and chemical solutions, to restore plant health.")
-      ]);
-
-      return response?.output ?? 'No response';
-    } catch (e) {
-      return 'Error, please try again';
-    }
-  }
-}
 class SearchScreen extends StatelessWidget {
   const SearchScreen({super.key});
 
@@ -62,7 +50,6 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   Timer? _debounceTimer;
 
   static const Duration _debounceDelay = Duration(milliseconds: 500);
-  static const double _paginationThreshold = 0.8;
 
   @override
   void initState() {
@@ -81,10 +68,10 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   }
 
   void _onScroll() {
-    if (!_scrollController.hasClients) return;
-
-    final scrollPosition = _scrollController.position;
-    if (scrollPosition.pixels >= scrollPosition.maxScrollExtent * _paginationThreshold) {
+    final state = _cubit.state;
+    if (state is SearchSuccessState &&
+        state.loadMoreError == null &&
+        shouldLoadNextPage(_scrollController)) {
       _cubit.loadMoreResults();
     }
   }
@@ -134,7 +121,15 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
               },
             ),
             Expanded(
-              child: BlocBuilder<SearchCubit, SearchState>(
+              child: BlocConsumer<SearchCubit, SearchState>(
+                // Results shorter than the screen can't be scrolled, so check
+                // for the next page once the new items are laid out.
+                listener: (context, state) {
+                  if (state is SearchSuccessState) {
+                    WidgetsBinding.instance.addPostFrameCallback(
+                        (_) => mounted ? _onScroll() : null);
+                  }
+                },
                 builder: (context, state) => _buildContent(state),
               ),
             ),
@@ -288,15 +283,38 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
     return KeyedSubtree(
       key: ValueKey('${searchType}_$index'),
       child:
-        KApi.speciesList==searchType?   PlantCard(plantData: item):
-        KApi.disease==searchType?  DiseaseCard(diseaseData: item):
-        KApi.faq ==searchType? FaqCard(faqData: item):
+        KApi.speciesList==searchType?   PlantCard(plantData: item as PlantData):
+        KApi.disease==searchType?  DiseaseCard(diseaseData: item as DiseaseData):
+        KApi.faq ==searchType? FaqCard(faqData: item as FaqData):
          const SizedBox.shrink(),
 
     );
   }
 
   Widget _buildPaginationFooter(SearchSuccessState state) {
+    if (state.loadMoreError != null) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16.r, vertical: 8.r),
+        child: Row(
+          children: [
+            Icon(Icons.error_outline, size: 18.r, color: Colors.red[300]),
+            SizedBox(width: 8.w),
+            Expanded(
+              child: CustomText(
+                text: "Couldn't load more results",
+                textSize: 13,
+                textColor: Colors.grey[700]!,
+              ),
+            ),
+            TextButton(
+              onPressed: _cubit.loadMoreResults,
+              child: const Text('Retry', style: TextStyle(color: baseColor)),
+            ),
+          ],
+        ),
+      );
+    }
+
     if (!state.hasReachedMax || state.products.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -322,7 +340,7 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
     final picker = ImagePicker();
     XFile? pickedFile;
 
-    await showModalBottomSheet(
+    await showModalBottomSheet<void>(
       context: context,
       builder: (context) {
         return Wrap(
@@ -358,14 +376,16 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   Future<void> _processImage(XFile? pickedFile) async {
     if (pickedFile == null || !mounted) return;
 
-    showDialog(
+    showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (context) => const Center(child: CircularProgressIndicator()),
     );
 
     try {
-      String result = await DiseaseAiService().analyzeImage(await pickedFile.readAsBytes());
+      final analysis = await sl<IAiService>()
+          .analyzePlantDisease(await pickedFile.readAsBytes());
+      final result = analysis.fold((failure) => failure.message, (text) => text);
       if (mounted) {
         Navigator.pop(context);
         _showResultDialog(pickedFile, result);
@@ -379,7 +399,7 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   }
 
   void _showResultDialog(XFile? imageFile, String result) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/kapi.dart';
@@ -37,7 +37,7 @@ class SearchRadioButtonsState extends State<SearchRadioButtons> {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                 decoration: BoxDecoration(
-                  color: isSelected ? baseColor.withOpacity(0.1) : Colors.transparent,
+                  color: isSelected ? baseColor.withValues(alpha: 0.1) : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: isSelected ? baseColor : Colors.grey.shade300,

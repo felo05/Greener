@@ -1,184 +1,193 @@
-import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:greener/feature/home/model/plant_model.dart';
 import 'package:greener/feature/vertical_plant_card_list/model/query_parameters_model.dart';
 
+import '../../../core/utils/cancelable_requests.dart';
 import '../repository/i_vertical_plant_card_list_repository.dart';
 
 part 'vertical_plant_card_list_state.dart';
 
-class VerticalPlantCardListCubit extends Cubit<VerticalPlantCardListState> {
+/// Infinite-scroll list of plants for one query.
+///
+/// * The end of the list comes from the server's `last_page`.
+/// * A failed next page keeps the loaded plants and exposes [loadMorePlants]
+///   again for retry.
+/// * Plants are de-duplicated by id across pages.
+/// * Starting a new query/refresh aborts the HTTP request still in flight.
+class VerticalPlantCardListCubit extends Cubit<VerticalPlantCardListState>
+    with CancelableRequests<VerticalPlantCardListState> {
   VerticalPlantCardListCubit(this._repository)
       : super(VerticalPlantCardListInitial());
 
   final IVerticalPlantCardListRepository _repository;
 
-  Completer<void>? _currentRequest;
+  static const int _firstPage = 1;
 
-  QueryParametersModel? _currentQueryParameters;
+  /// Safety net: max consecutive pages that may add no new plants before we
+  /// stop auto-advancing (avoids hammering the API on odd responses).
+  static const int _maxEmptyPagesInARow = 3;
+
+  QueryParametersModel? _query;
   final List<PlantData> _plants = [];
+  final Set<int> _plantIds = {};
+  int _currentPage = 0;
   bool _hasReachedMax = false;
   bool _isLoadingMore = false;
+  bool _isRefreshing = false;
+  String? _loadMoreError;
+  int _emptyPagesInARow = 0;
 
-  static const int _initialPage = 1;
-  static const int _pageSize = 20;
+  /// Incremented whenever the list is replaced; stale responses compare
+  /// against it and are dropped.
+  int _generation = 0;
 
-  bool get isLoading => _isLoadingMore;
   bool get hasReachedMax => _hasReachedMax;
-  QueryParametersModel? get currentQueryParameters => _currentQueryParameters;
   int get totalPlants => _plants.length;
+  QueryParametersModel? get currentQueryParameters => _query;
 
-  Future<void> loadPlants(QueryParametersModel queryParameters) async {
-    _cancelCurrentRequest();
+  /// Starts a fresh list for [query] from page 1.
+  Future<void> loadPlants(QueryParametersModel query) async {
+    _reset(query);
+    emit(VerticalPlantCardListLoadingState());
+    final generation = _generation;
 
-    final isNewQuery = _currentQueryParameters == null ||
-        !_isSameQuery(_currentQueryParameters!, queryParameters);
+    final result = await _repository.getPlantsByCategory(
+        query.copyWith(page: _firstPage),
+        cancelToken: newRequestToken());
+    if (_isStale(generation)) return;
 
-    if (isNewQuery) {
-      _resetPaginationState();
-      _currentQueryParameters = queryParameters.copyWith(page: _initialPage);
-      emit(VerticalPlantCardListLoadingState());
-    } else {
-      if (_hasReachedMax || _isLoadingMore) return;
-      _currentQueryParameters = queryParameters;
-      _isLoadingMore = true;
-      emit(VerticalPlantCardListSuccessState(
-        PlantModel(data: List.from(_plants)),
-        isLoadingMore: true,
-      ));
-    }
-
-    await _performRequest();
+    await result.fold(
+      (failure) async => emit(VerticalPlantCardListErrorState(failure.message)),
+      (page) => _showPage(page),
+    );
   }
 
+  /// Shows an already fetched first page (e.g. "Similar plants") and lets the
+  /// user continue from page 2 without re-downloading page 1.
+  Future<void> showFirstPage(
+      QueryParametersModel query, PlantModel firstPage) async {
+    _reset(query);
+    await _showPage(firstPage);
+  }
+
+  Future<void> _showPage(PlantModel firstPage) async {
+    final added = _applyPage(firstPage, _firstPage);
+    _emitSuccess();
+    // Page 1 had only filtered-out items: fetch on until something shows.
+    if (added == 0 && !_hasReachedMax) await loadMorePlants();
+  }
+
+  /// Loads the next page. Also used as "retry" after a failed page.
   Future<void> loadMorePlants() async {
-    if (_currentQueryParameters == null ||
+    if (_query == null ||
         _hasReachedMax ||
         _isLoadingMore ||
-        _currentRequest != null) {
+        _isRefreshing ||
+        state is! VerticalPlantCardListSuccessState) {
       return;
     }
 
-    final nextPage = (_currentQueryParameters!.page ?? _initialPage) + 1;
-    await loadPlants(_currentQueryParameters!.copyWith(page: nextPage));
+    _isLoadingMore = true;
+    _loadMoreError = null;
+    _emitSuccess();
+
+    final generation = _generation;
+    final nextPage = _currentPage + 1;
+    final result = await _repository.getPlantsByCategory(
+        _query!.copyWith(page: nextPage),
+        cancelToken: newRequestToken());
+    if (_isStale(generation)) return;
+
+    _isLoadingMore = false;
+    var addedNothing = false;
+    result.fold(
+      (failure) => _loadMoreError = failure.message,
+      (page) => addedNothing = _applyPage(page, nextPage) == 0,
+    );
+    _emitSuccess();
+
+    // A page whose items were all filtered/duplicates doesn't grow the list,
+    // so no scroll event would ever request the next one. Advance directly.
+    if (addedNothing && !_hasReachedMax) {
+      if (++_emptyPagesInARow < _maxEmptyPagesInARow) {
+        await loadMorePlants();
+      }
+    } else {
+      _emptyPagesInARow = 0;
+    }
   }
 
+  /// Pull-to-refresh: reloads page 1 but keeps showing the current list until
+  /// the new data arrives (or keeps it if the refresh fails).
   Future<void> refreshPlants() async {
-    if (_currentQueryParameters == null) return;
+    final query = _query;
+    if (query == null) return;
+    if (_plants.isEmpty) return loadPlants(query);
 
-    _cancelCurrentRequest();
-    _resetPaginationState();
-    emit(VerticalPlantCardListLoadingState());
-
-    _currentQueryParameters = _currentQueryParameters!.copyWith(page: _initialPage);
-
-    await _performRefreshRequest();
-  }
-
-
-
-  Future<void> _performRequest() async {
-    if (_currentQueryParameters == null) return;
-
-    final completer = Completer<void>();
-    _currentRequest = completer;
-
-    try {
-      final result = await _repository.getPlantsByCategory(_currentQueryParameters!);
-
-      if (_currentRequest != completer) return;
-
-      result.fold(
-        (failure) => _handleFailure(failure),
-        (data) => _handleSuccess(data),
-      );
-    } catch (e) {
-      if (_currentRequest == completer) {
-        _handleFailure('An unexpected error occurred: $e');
-      }
-    } finally {
-      if (_currentRequest == completer) {
-        _currentRequest = null;
-        completer.complete();
-      }
-    }
-  }
-
-  Future<void> _performRefreshRequest() async {
-    if (_currentQueryParameters == null) return;
-
-    final completer = Completer<void>();
-    _currentRequest = completer;
-
-    try {
-      final result = await _repository.getPlantsByCategory(_currentQueryParameters!);
-
-      if (_currentRequest != completer) return;
-
-      result.fold(
-        (failure) => _handleFailure(failure),
-        (data) => _handleSuccess(data),
-      );
-    } catch (e) {
-      if (_currentRequest == completer) {
-        _handleFailure('An unexpected error occurred: $e');
-      }
-    } finally {
-      if (_currentRequest == completer) {
-        _currentRequest = null;
-        completer.complete();
-      }
-    }
-  }
-
-  void _handleFailure(String errorMessage) {
-    _isLoadingMore = false;
-    emit(VerticalPlantCardListErrorState(errorMessage));
-  }
-
-  void _handleSuccess(PlantModel data) {
+    final generation = ++_generation;
+    _isRefreshing = true;
     _isLoadingMore = false;
 
-    final newPlants = data.data ?? [];
+    final result = await _repository.getPlantsByCategory(
+        query.copyWith(page: _firstPage),
+        cancelToken: newRequestToken());
+    if (_isStale(generation)) return;
+    _isRefreshing = false;
 
-    if (newPlants.isEmpty || newPlants.length < _pageSize) {
-      _hasReachedMax = true;
+    result.fold(
+      (failure) => _emitSuccess(refreshError: failure.message),
+      (page) {
+        _plants.clear();
+        _plantIds.clear();
+        _hasReachedMax = false;
+        _loadMoreError = null;
+        _emptyPagesInARow = 0;
+        _applyPage(page, _firstPage);
+        _emitSuccess();
+      },
+    );
+  }
+
+  /// Appends new, unique plants and updates paging flags.
+  /// Returns how many plants were actually added.
+  int _applyPage(PlantModel page, int pageNumber) {
+    var added = 0;
+    for (final plant in page.data ?? const <PlantData>[]) {
+      final id = plant.id;
+      if (id != null && !_plantIds.add(id)) continue; // duplicate
+      _plants.add(plant);
+      added++;
     }
+    _currentPage = pageNumber;
+    _hasReachedMax = page.pageInfo?.isLastPage(rawItemCount: page.rawItemCount) ??
+        page.rawItemCount == 0;
+    return added;
+  }
 
-    if (newPlants.isNotEmpty) {
-      _plants.addAll(newPlants);
-    }
-
+  void _emitSuccess({String? refreshError}) {
     emit(VerticalPlantCardListSuccessState(
-      PlantModel(data: List.from(_plants)),
+      PlantModel(data: List.unmodifiable(_plants)),
+      isLoadingMore: _isLoadingMore,
+      hasReachedMax: _hasReachedMax,
+      loadMoreError: _loadMoreError,
+      refreshError: refreshError,
     ));
   }
 
-  void _cancelCurrentRequest() {
-    if (_currentRequest != null && !_currentRequest!.isCompleted) {
-      _currentRequest = null;
-    }
-  }
-
-  void _resetPaginationState() {
+  void _reset(QueryParametersModel query) {
+    cancelRequests();
+    _generation++;
+    _query = query;
     _plants.clear();
+    _plantIds.clear();
+    _currentPage = 0;
     _hasReachedMax = false;
     _isLoadingMore = false;
+    _isRefreshing = false;
+    _loadMoreError = null;
+    _emptyPagesInARow = 0;
   }
 
-  bool _isSameQuery(QueryParametersModel current, QueryParametersModel new_) {
-    if (current.q != new_.q) return false;
-    if (current.indoor != new_.indoor) return false;
-    if (current.edible != new_.edible) return false;
-    if (current.poisonous != new_.poisonous) return false;
-    if (current.watering != new_.watering) return false;
-    return current.cycle == new_.cycle;
-  }
-
-  @override
-  Future<void> close() {
-    _cancelCurrentRequest();
-    return super.close();
-  }
+  bool _isStale(int generation) => isClosed || generation != _generation;
 }

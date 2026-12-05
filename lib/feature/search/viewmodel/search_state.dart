@@ -5,6 +5,7 @@ sealed class SearchState {}
 
 final class SearchInitial extends SearchState {}
 
+/// First page failed and there is nothing to show.
 final class SearchErrorState extends SearchState {
   SearchErrorState(this.error);
 
@@ -14,9 +15,18 @@ final class SearchErrorState extends SearchState {
 final class SearchLoadingState extends SearchState {}
 
 final class SearchSuccessState extends SearchState {
-  SearchSuccessState(this.products, this.hasReachedMax, {this.isLoadingMore = false});
+  SearchSuccessState(
+    this.products,
+    this.hasReachedMax, {
+    this.isLoadingMore = false,
+    this.loadMoreError,
+  });
 
   final List<dynamic> products;
   final bool hasReachedMax;
   final bool isLoadingMore;
+
+  /// Set when the next page failed; loaded results are kept and the UI
+  /// offers a retry.
+  final String? loadMoreError;
 }

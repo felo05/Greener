@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/widgets/custom_network_image.dart';
 import 'package:greener/feature/search/model/disease_model.dart';
@@ -15,7 +15,7 @@ class DiseaseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        showDialog(
+        showDialog<void>(
             context: context,
             builder: (context) {
               return AlertDialog(
