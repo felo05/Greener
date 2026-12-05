@@ -1,20 +1,25 @@
-import 'dart:convert';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
-import 'package:flutter_gemini/flutter_gemini.dart';
 import 'package:greener/feature/home/model/plant_model.dart';
 
+import '../../../core/error/failure.dart';
+import '../../../core/interface/i_ai_service.dart';
 import '../../../core/interface/i_storage_service.dart';
 import 'i_favorite_repository.dart';
 
 class FavoriteRepository implements IFavoriteRepository {
-  final FirebaseFirestore _fireStore = FirebaseFirestore.instance;
+  FavoriteRepository({
+    required this.storageService,
+    required FirebaseFirestore fireStore,
+    required IAiService aiService,
+  })  : _fireStore = fireStore,
+        _aiService = aiService;
+
+  final FirebaseFirestore _fireStore;
+  final IAiService _aiService;
+  final IStorageService storageService;
   Set<int>? _favoriteIds;
   Set<PlantData>? _favoritePlants;
-  final IStorageService storageService;
-
-  FavoriteRepository(this.storageService);
 
   void _addPlantInFirebase(PlantData plant) {
     _fireStore
@@ -36,42 +41,15 @@ class FavoriteRepository implements IFavoriteRepository {
     }
   }
 
-  Future<Map<String, dynamic>?> _getPlantNotificationData(PlantData plant) async {
-    try {
-      final response = await Gemini.instance.prompt(parts: [
-        Part.text(
-            "For ${plant.commonName}, provide the average sunlight duration in hours and the average watering period as a JSON object in the following format: {sunlight_duration: number, average_watering_period: {value: number, unit: times per [day/week]}}. Return only the JSON object without any additional text or formatting.")
-      ]);
-
-      if (response?.output != null) {
-        String jsonString = response!.output!;
-        // Clean up the response to extract JSON
-        if (jsonString.startsWith('```json')) {
-          jsonString = jsonString.substring(7, jsonString.length - 4);
-        }
-        return jsonDecode(jsonString);
-      }
-    } catch (e) {
-      // Return default values if AI fails
-      return {
-        "sunlight_duration": 6,
-        "average_watering_period": {"value": 2, "unit": "times per week"}
-      };
-    }
-    return null;
-  }
-
   @override
-  Future<void> addFavorite(PlantData plant) async {
+  Future<Either<Failure, Unit>> addFavorite(PlantData plant) async {
     try {
       _favoriteIds ??= <int>{};
       _favoriteIds!.add(plant.id!);
 
       if (!(await _checkPlantInFirebase(plant))) {
-        final notificationData = await _getPlantNotificationData(plant);
-        if (notificationData != null) {
-          plant.notification = notificationData;
-        }
+        plant.notification =
+            await _aiService.getPlantCareSchedule(plant.commonName);
         _addPlantInFirebase(plant);
       }
 
@@ -81,14 +59,16 @@ class FavoriteRepository implements IFavoriteRepository {
 
       // Update cache instead of invalidating
       _favoritePlants?.add(plant);
+      return const Right(unit);
     } catch (e) {
       _favoriteIds?.remove(plant.id!);
-      rethrow;
+      return Left(
+          mapExceptionToFailure(e, fallbackMessage: 'Failed to add to favorites'));
     }
   }
 
   @override
-  Future<void> removeFavorite(PlantData plant) async {
+  Future<Either<Failure, Unit>> removeFavorite(PlantData plant) async {
     try {
       _favoriteIds?.remove(plant.id!);
       await _fireStore.collection('users').doc(storageService.getId()).update({
@@ -97,16 +77,18 @@ class FavoriteRepository implements IFavoriteRepository {
 
       // Update cache instead of invalidating
       _favoritePlants?.removeWhere((p) => p.id == plant.id);
+      return const Right(unit);
     } catch (e) {
       _favoriteIds?.add(plant.id!);
-      rethrow;
+      return Left(mapExceptionToFailure(e,
+          fallbackMessage: 'Failed to remove from favorites'));
     }
   }
 
   @override
   Future<List<int>> getFavoriteIds() async {
     if (_favoriteIds == null) {
-      return await _loadFavoriteIds();
+      return _loadFavoriteIds();
     }
     return _favoriteIds!.toList();
   }
@@ -128,7 +110,7 @@ class FavoriteRepository implements IFavoriteRepository {
     }
   }
 
-  Future<Either<String, List<PlantData>>> _loadFavorites() async {
+  Future<Either<Failure, List<PlantData>>> _loadFavorites() async {
     try {
       if (_favoriteIds == null) {
         await _loadFavoriteIds();
@@ -139,34 +121,32 @@ class FavoriteRepository implements IFavoriteRepository {
         return right([]);
       }
 
-      // Use batch read for better performance
-       _fireStore.batch();
-      List<Future<DocumentSnapshot>> futures = _favoriteIds!.map((id) {
+      final futures = _favoriteIds!.map((id) {
         return _fireStore.collection("plant").doc(id.toString()).get();
       }).toList();
 
-      List<PlantData> plants = (await Future.wait(futures))
+      final plants = (await Future.wait(futures))
           .where((snapshot) => snapshot.exists)
-          .map((snapshot) =>
-              PlantData.fromJson(snapshot.data() as Map<String, dynamic>))
+          .map((snapshot) => PlantData.fromJson(snapshot.data()!))
           .toList();
 
       _favoritePlants = plants.toSet();
       return right(plants);
     } catch (e) {
-      return left('Failed to load favorites: ${e.toString()}');
+      return left(
+          mapExceptionToFailure(e, fallbackMessage: 'Failed to load favorites'));
     }
   }
 
   @override
-  Future<Either<String, List<PlantData>>> getFavorites() async {
+  Future<Either<Failure, List<PlantData>>> getFavorites() async {
     if (_favoritePlants == null) {
       return _loadFavorites();
     }
     return right(_favoritePlants!.toList());
   }
 
-  // Add method to clear cache when needed
+  @override
   void clearCache() {
     _favoriteIds = null;
     _favoritePlants = null;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../home/model/plant_model.dart';
 import '../repository/i_my_garden_repository.dart';
@@ -17,7 +17,7 @@ class MyGardenCubit extends Cubit<MyGardenState> {
       _myGardenIds = (await _myGardenRepository.getMyGardenIds()).toSet();
       final result = await _myGardenRepository.getPlants();
       result.fold((failure) {
-        emit(MyGardenErrorState(failure));
+        emit(MyGardenErrorState(failure.message));
       }, (data) {
         _myGardenPlants = data;
         for (var plant in data) {
@@ -39,17 +39,16 @@ class MyGardenCubit extends Cubit<MyGardenState> {
     _myGardenPlants.add(plant);
     emit(MyGardenSuccessState(List.from(_myGardenPlants)));
 
-    try {
-      await _myGardenRepository.addPlant(plant);
-    } catch (e) {
+    final result = await _myGardenRepository.addPlant(plant);
+    result.fold((failure) {
       // Rollback on error
       _myGardenIds.remove(plant.id!);
       plant.inMyGarden = false;
       _myGardenPlants.removeWhere((p) => p.id == plant.id);
-      emit(MyGardenErrorState('Failed to add to garden: ${e.toString()}'));
+      emit(MyGardenErrorState(failure.message));
       // Restore previous state
       emit(MyGardenSuccessState(List.from(_myGardenPlants)));
-    }
+    }, (_) {});
   }
 
   Future<void> removeFromMyGarden(PlantData plant) async {
@@ -61,20 +60,27 @@ class MyGardenCubit extends Cubit<MyGardenState> {
     _myGardenPlants.removeWhere((p) => p.id == plant.id);
     emit(MyGardenSuccessState(List.from(_myGardenPlants)));
 
-    try {
-      await _myGardenRepository.removePlant(plant);
-    } catch (e) {
+    final result = await _myGardenRepository.removePlant(plant);
+    result.fold((failure) {
       // Rollback on error
       _myGardenIds.add(plant.id!);
       plant.inMyGarden = true;
       _myGardenPlants.add(plant);
-      emit(MyGardenErrorState('Failed to remove from garden: ${e.toString()}'));
+      emit(MyGardenErrorState(failure.message));
       // Restore previous state
       emit(MyGardenSuccessState(List.from(_myGardenPlants)));
-    }
+    }, (_) {});
   }
 
   bool isInMyGarden(int plantId) => _myGardenIds.contains(plantId);
+
+  /// Clears all state for the current user (call on logout).
+  void reset() {
+    _myGardenRepository.clearCache();
+    _myGardenIds = {};
+    _myGardenPlants = [];
+    emit(MyGardenInitial());
+  }
 
   void updatePlantGardenStatus(PlantData plant) {
     plant.inMyGarden = _myGardenIds.contains(plant.id);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:greener/feature/home/model/plant_model.dart';
 
@@ -19,7 +19,7 @@ class FavoriteCubit extends Cubit<FavoriteState> {
       _favoriteIds = (await _favoriteRepository.getFavoriteIds()).toSet();
       final result = await _favoriteRepository.getFavorites();
       result.fold((failure) {
-        emit(FavoriteErrorState(failure));
+        emit(FavoriteErrorState(failure.message));
       }, (data) {
         _favoritePlants = data;
         for (var plant in data) {
@@ -41,17 +41,16 @@ class FavoriteCubit extends Cubit<FavoriteState> {
     _favoritePlants.add(plant);
     emit(FavoriteSuccessState(List.from(_favoritePlants)));
 
-    try {
-      await _favoriteRepository.addFavorite(plant);
-    } catch (e) {
+    final result = await _favoriteRepository.addFavorite(plant);
+    result.fold((failure) {
       // Rollback on error
       _favoriteIds.remove(plant.id!);
       plant.inFavorite = false;
       _favoritePlants.removeWhere((p) => p.id == plant.id);
-      emit(FavoriteErrorState('Failed to add to favorites: ${e.toString()}'));
+      emit(FavoriteErrorState(failure.message));
       // Restore previous state
       emit(FavoriteSuccessState(List.from(_favoritePlants)));
-    }
+    }, (_) {});
   }
 
   Future<void> removeFromFavorite(PlantData plant) async {
@@ -63,20 +62,27 @@ class FavoriteCubit extends Cubit<FavoriteState> {
     _favoritePlants.removeWhere((p) => p.id == plant.id);
     emit(FavoriteSuccessState(List.from(_favoritePlants)));
 
-    try {
-      await _favoriteRepository.removeFavorite(plant);
-    } catch (e) {
+    final result = await _favoriteRepository.removeFavorite(plant);
+    result.fold((failure) {
       // Rollback on error
       _favoriteIds.add(plant.id!);
       plant.inFavorite = true;
       _favoritePlants.add(plant);
-      emit(FavoriteErrorState('Failed to remove from favorites: ${e.toString()}'));
+      emit(FavoriteErrorState(failure.message));
       // Restore previous state
       emit(FavoriteSuccessState(List.from(_favoritePlants)));
-    }
+    }, (_) {});
   }
 
   bool isFavorite(int plantId) => _favoriteIds.contains(plantId);
+
+  /// Clears all state for the current user (call on logout).
+  void reset() {
+    _favoriteRepository.clearCache();
+    _favoriteIds = {};
+    _favoritePlants = [];
+    emit(FavoriteInitial());
+  }
 
   void updatePlantFavoriteStatus(PlantData plant) {
     plant.inFavorite = _favoriteIds.contains(plant.id);
