@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:greener/core/constants/kcolors.dart';
 import 'package:greener/core/widgets/back_appbar.dart';
@@ -6,7 +6,9 @@ import 'package:greener/core/widgets/custom_text_field.dart';
 import 'package:greener/core/widgets/custom_text_snack_bar.dart';
 import 'package:greener/feature/authentication/reset_password/cubit/reset_password_cubit.dart';
 
+import '../../../core/di/service_locator.dart';
 import '../../../core/widgets/custom_text.dart';
+import '../repository/authentication_repository.dart';
 import '../../../core/widgets/loading_indicator.dart';
 
 class ResetPasswordScreen extends StatelessWidget {
@@ -23,7 +25,8 @@ class ResetPasswordScreen extends StatelessWidget {
           textColor: whitenColor),
       body: Center(
         child: BlocProvider(
-          create: (context) => ResetPasswordCubit(),
+          create: (context) =>
+              ResetPasswordCubit(sl<IAuthenticationRepository>()),
           child: Column(
             children: [
               Form(

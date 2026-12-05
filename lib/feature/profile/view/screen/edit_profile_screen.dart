@@ -1,22 +1,22 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/kcolors.dart';
 import 'package:greener/core/widgets/custom_text_snack_bar.dart';
 import 'package:greener/core/widgets/loading_indicator.dart';
 import 'package:greener/core/widgets/profile_image.dart';
-import 'package:greener/feature/profile/viewmodel//edit_profile_cubit.dart';
+import 'package:greener/feature/profile/viewmodel/edit_profile_cubit.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/di/service_locator.dart';
-import '../../../../core/interface/i_storage_service.dart';
 import '../../../../core/widgets/back_appbar.dart';
 import '../../../../core/widgets/custom_text.dart';
 import '../../../../core/widgets/custom_text_alert_dialog.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../../authentication/model/user_model.dart';
+import '../../repository/i_profile_repository.dart';
 
 class EditProfileScreen extends StatelessWidget {
   EditProfileScreen({super.key, required this.user});
@@ -82,13 +82,12 @@ class EditProfileScreen extends StatelessWidget {
               ),
               const Spacer(),
               BlocProvider(
-                create: (context) => EditProfileCubit(),
+                create: (context) => EditProfileCubit(sl<IProfileRepository>()),
                 child: BlocConsumer<EditProfileCubit, EditProfileState>(
                   listener: (context, state) {
                     if (state is EditProfileSuccess) {
-                      user.name = state.newName;
-                      user.image = state.newImage ?? user.image;
-                      Navigator.pop(context);
+                      // Hand the updated user back to ProfileScreen.
+                      Navigator.pop(context, state.user);
                     }
                     if (state is EditProfileError) {
                       CustomTextSnackBar(
@@ -121,10 +120,12 @@ class EditProfileScreen extends StatelessWidget {
                       ),
                       onTap: () {
                         if (_formKey.currentState!.validate()) {
+                          final name = _nameController.text.trim();
                           context.read<EditProfileCubit>().editProfile(
-                              sl<IStorageService>().getId()!,
-                              _nameController.text,
-                              image == null ? null : File(image!.path));
+                                // Only send fields that actually changed.
+                                newName: name == user.name ? null : name,
+                                image: image == null ? null : File(image!.path),
+                              );
                         }
                       },
                     );

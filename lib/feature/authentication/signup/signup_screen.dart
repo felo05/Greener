@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/widgets/custom_text_snack_bar.dart';
@@ -128,7 +128,7 @@ class SignupScreen extends StatelessWidget {
                       if (state is SignupSuccessState) {
                         Navigator.pushReplacement(
                             context,
-                            MaterialPageRoute(
+                            MaterialPageRoute<void>(
                                 builder: (context) => const MainScreen()));
                         nameController.dispose();
                         emailController.dispose();
@@ -189,7 +189,7 @@ class SignupScreen extends StatelessWidget {
                         onTap: () {
                           Navigator.pushReplacement(
                               context,
-                              MaterialPageRoute(
+                              MaterialPageRoute<void>(
                                   builder: (context) => const LoginScreen()));
                         },
                         child: const CustomText(

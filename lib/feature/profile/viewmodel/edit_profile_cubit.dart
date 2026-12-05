@@ -1,45 +1,27 @@
 import 'dart:io';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../authentication/model/user_model.dart';
+import '../repository/i_profile_repository.dart';
 
 part 'edit_profile_state.dart';
 
 class EditProfileCubit extends Cubit<EditProfileState> {
-  EditProfileCubit() : super(EditProfileInitial());
+  EditProfileCubit(this._profileRepository) : super(EditProfileInitial());
 
-  void editProfile(String id, String? newName, File? image) async {
+  final IProfileRepository _profileRepository;
+
+  /// Saves a new name and/or photo. Unchanged fields are left untouched.
+  Future<void> editProfile({String? newName, File? image}) async {
     emit(EditProfileLoading());
-    try {
-      String? imageUrl;
-      if (image != null) {
-        String fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
-        await Supabase.instance.client.storage
-            .from('greener')
-            .upload(fileName, image);
-        imageUrl = Supabase.instance.client.storage
-            .from('greener')
-            .getPublicUrl(fileName);
-      }
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(id)
-          .update(imageUrl == null
-              ? {
-                  'name': newName,
-                }
-              : {
-                  'name': newName,
-                  'image': imageUrl,
-                });
-      emit(EditProfileSuccess(
-        newImage: imageUrl,
-        newName: newName,
-      ));
-    } catch (e) {
-      emit(EditProfileError(e.toString()));
-    }
+    final result = await _profileRepository.updateProfile(
+        newName: newName, newImage: image);
+    if (isClosed) return;
+    result.fold(
+      (failure) => emit(EditProfileError(failure.message)),
+      (user) => emit(EditProfileSuccess(user)),
+    );
   }
 }

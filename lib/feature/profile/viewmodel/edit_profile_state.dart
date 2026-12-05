@@ -14,7 +14,8 @@ final class EditProfileError extends EditProfileState {
 }
 
 final class EditProfileSuccess extends EditProfileState {
-  final String? newName;
-  final String? newImage;
-  EditProfileSuccess({this.newImage, this.newName});
+  EditProfileSuccess(this.user);
+
+  /// The user after the update (already saved locally).
+  final UserModel user;
 }

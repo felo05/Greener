@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/kcolors.dart';
@@ -8,6 +8,7 @@ import 'package:greener/feature/authentication/signup/signup_screen.dart';
 import 'package:greener/feature/home/main_screen.dart';
 
 import '../../../core/di/service_locator.dart';
+import '../../../core/error/failure.dart';
 import '../../../core/widgets/custom_text.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../repository/authentication_repository.dart';
@@ -101,7 +102,7 @@ class LoginScreen extends StatelessWidget {
                                     onTap: () {
                                       Navigator.push(
                                           context,
-                                          MaterialPageRoute(
+                                          MaterialPageRoute<void>(
                                               builder: (context) =>
                                                   const ResetPasswordScreen()));
                                     },
@@ -131,7 +132,7 @@ class LoginScreen extends StatelessWidget {
                           if (state is LoginSuccessState) {
                             Navigator.pushReplacement(
                                 context,
-                                MaterialPageRoute(
+                                MaterialPageRoute<void>(
                                     builder: (context) => const MainScreen()));
                             emailController.dispose();
                             passController.dispose();
@@ -176,22 +177,24 @@ class LoginScreen extends StatelessWidget {
                     Center(
                       child: InkWell(
                         onTap: () async {
-                          (await sl<IAuthenticationRepository>()
-                                  .authenticateWithGoogle(context))
-                              .fold((name) {
+                          final result = await sl<IAuthenticationRepository>()
+                              .authenticateWithGoogle();
+                          if (!context.mounted) return;
+                          result.fold((failure) {
+                            if (failure is CancelledFailure) return;
+                            CustomTextSnackBar(
+                              context: context,
+                              message: failure.message,
+                            );
+                          }, (name) {
                             CustomTextSnackBar(
                                 context: context,
                                 message:
-                                    "You have logged in successfully${name.isEmpty ? null : " as $name"}");
+                                    "You have logged in successfully${name.isEmpty ? "" : " as $name"}");
                             Navigator.pushReplacement(
                                 context,
-                                MaterialPageRoute(
+                                MaterialPageRoute<void>(
                                     builder: (context) => const MainScreen()));
-                          }, (fail) {
-                            CustomTextSnackBar(
-                              context: context,
-                              message: fail,
-                            );
                           });
                         },
                         child: Image.asset("assets/images/google.png",
@@ -211,7 +214,7 @@ class LoginScreen extends StatelessWidget {
                           onTap: () {
                             Navigator.pushReplacement(
                                 context,
-                                MaterialPageRoute(
+                                MaterialPageRoute<void>(
                                     builder: (context) =>
                                          const SignupScreen()));
                           },

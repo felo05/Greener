@@ -3,98 +3,108 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/constants/kapi.dart';
+import '../../../core/error/failure.dart';
+import '../../../core/interface/i_notification_service.dart';
 import '../../../core/interface/i_storage_service.dart';
-import '../../home/main_screen.dart';
 import '../model/user_model.dart';
 
 class AuthenticationRepository implements IAuthenticationRepository {
-  final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
-  final FirebaseFirestore _fireStore = FirebaseFirestore.instance;
-  final IStorageService storageService;
+  AuthenticationRepository({
+    required IStorageService storageService,
+    required INotificationService notificationService,
+    required FirebaseAuth firebaseAuth,
+    required FirebaseFirestore fireStore,
+    required SupabaseClient supabase,
+    required GoogleSignIn googleSignIn,
+  })  : _storageService = storageService,
+        _notificationService = notificationService,
+        _firebaseAuth = firebaseAuth,
+        _fireStore = fireStore,
+        _supabase = supabase,
+        _googleSignIn = googleSignIn;
 
-  AuthenticationRepository(this.storageService);
-  Future<void> _saveUserLocally(String id, UserModel user) async {
-    storageService.setId(id);
-    storageService.setUser(user);
+  final IStorageService _storageService;
+  final INotificationService _notificationService;
+  final FirebaseAuth _firebaseAuth;
+  final FirebaseFirestore _fireStore;
+  final SupabaseClient _supabase;
+  final GoogleSignIn _googleSignIn;
+  bool _googleInitialized = false;
+
+  Future<void> _ensureGoogleInitialized() async {
+    if (_googleInitialized) return;
+    // Client IDs come from .env (GOOGLE_SERVER_CLIENT_ID / GOOGLE_IOS_CLIENT_ID).
+    await _googleSignIn.initialize(
+      clientId: Platform.isIOS ? KApi.googleIosClientId : null,
+      serverClientId: KApi.googleServerClientId,
+    );
+    _googleInitialized = true;
   }
 
-  Future<String?> _addUserCloud({required UserModel user}) async {
-    try {
-      await _fireStore
-          .collection('users')
-          .doc(_firebaseAuth.currentUser?.uid)
-          .set({
-        'name': user.name,
-        'email': user.email,
-        "image": user.image,
-        "favorite": [],
-        "garden": [],
-      });
-    } catch (e) {
-      return e.toString();
-    }
-    return null;
+  Future<void> _saveUserLocally(String id, UserModel user) async {
+    await _storageService.setId(id);
+    await _storageService.setUser(user);
+  }
+
+  Future<void> _clearLocalSession() async {
+    await _storageService.removeUser();
+    await _storageService.removeId();
+    await _notificationService.clearAll();
+  }
+
+  Future<void> _addUserCloud({required UserModel user}) async {
+    await _fireStore.collection('users').doc(_firebaseAuth.currentUser?.uid).set({
+      'name': user.name,
+      'email': user.email,
+      "image": user.image,
+      "favorite": <int>[],
+      "garden": <int>[],
+    });
   }
 
   @override
-  Future<Either<String, String>> authenticateWithGoogle(
-      BuildContext context) async {
+  Future<Either<Failure, String>> authenticateWithGoogle() async {
     try {
-      final googleSignIn = GoogleSignIn(
-        scopes: [
-          'email',
-          'https://www.googleapis.com/auth/userinfo.profile',
-        ],
-        clientId: Platform.isIOS
-            ? 'YOUR_IOS_CLIENT_ID.apps.googleusercontent.com'
-            : null,
-        serverClientId:
-            '77229799225-fvl3m117bv8qnq58qal2n3tsptetqsqg.apps.googleusercontent.com',
-      );
+      await _ensureGoogleInitialized();
+      await _googleSignIn.signOut();
 
-      await googleSignIn.signOut();
-      final googleUser = await googleSignIn.signIn();
-
-      if (googleUser == null) {
-        return const Right('Sign-in cancelled by user');
+      final GoogleSignInAccount googleUser;
+      try {
+        googleUser = await _googleSignIn.authenticate();
+      } on GoogleSignInException catch (e) {
+        if (e.code == GoogleSignInExceptionCode.canceled) {
+          return const Left(CancelledFailure('Sign-in cancelled by user'));
+        }
+        return Left(AuthFailure(e.description ?? e.code.name));
       }
 
-      final googleAuth = await googleUser.authentication;
+      final googleAuth = googleUser.authentication;
       if (googleAuth.idToken == null) {
-        return const Right('No ID token received from Google');
+        return const Left(AuthFailure('No ID token received from Google'));
       }
 
       final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
       );
 
-      final userCredential =
-          await FirebaseAuth.instance.signInWithCredential(credential);
+      final userCredential = await _firebaseAuth.signInWithCredential(credential);
       final user = userCredential.user;
 
       if (user == null) {
-        return const Right('authentication failed');
+        return const Left(AuthFailure('Authentication failed'));
       }
 
-      if (!userCredential.additionalUserInfo!.isNewUser) {
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .get();
-
-        if (!doc.exists) {
-          return const Right('User document not found');
-        }
-
+      if (!(userCredential.additionalUserInfo?.isNewUser ?? false)) {
+        final doc = await _fireStore.collection('users').doc(user.uid).get();
         final userData = doc.data();
-        if (userData == null) {
-          return const Right('User data is null');
+        if (!doc.exists || userData == null) {
+          return const Left(AuthFailure('User document not found'));
         }
 
         final userModel = UserModel.fromJson(userData);
@@ -102,7 +112,7 @@ class AuthenticationRepository implements IAuthenticationRepository {
 
         final garden = userData["garden"] as List<dynamic>?;
         if (garden != null && garden.isNotEmpty) {
-          _getNotificationData(garden);
+          await _restoreReminders(garden);
         }
       } else {
         final newUser = UserModel(
@@ -111,69 +121,80 @@ class AuthenticationRepository implements IAuthenticationRepository {
           image: googleUser.photoUrl,
         );
 
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .set(newUser.toJson());
-
+        await _fireStore.collection('users').doc(user.uid).set(newUser.toJson());
         await _saveUserLocally(user.uid, newUser);
       }
 
-      Navigator.pushReplacement(
-          context, MaterialPageRoute(builder: (context) => const MainScreen()));
-      return Left(user.displayName ?? "");
+      return Right(user.displayName ?? '');
     } catch (e) {
-      return Right('Authentication error: ${e.toString()}');
+      return Left(mapExceptionToFailure(e, fallbackMessage: 'Authentication error'));
     }
   }
 
   @override
-  Future<String?> logInWithEmailAndPassword(
+  Future<Either<Failure, Unit>> logInWithEmailAndPassword(
       String email, String password) async {
     try {
-      UserCredential credential = await _firebaseAuth
-          .signInWithEmailAndPassword(email: email, password: password);
+      final credential = await _firebaseAuth.signInWithEmailAndPassword(
+          email: email, password: password);
       final response =
           (await _fireStore.collection('users').doc(credential.user?.uid).get())
               .data();
-      UserModel user = UserModel.fromJson(response!);
-      await _saveUserLocally(credential.user!.uid, user);
-      List<dynamic> garden = response["garden"];
-      if (garden.isNotEmpty) {
-        _getNotificationData(garden);
+      if (response == null) {
+        return const Left(AuthFailure('User data not found'));
       }
+      final user = UserModel.fromJson(response);
+      await _saveUserLocally(credential.user!.uid, user);
+      final garden = response["garden"] as List<dynamic>? ?? [];
+      if (garden.isNotEmpty) {
+        await _restoreReminders(garden);
+      }
+      return const Right(unit);
     } catch (e) {
-      return e.toString();
+      return Left(mapExceptionToFailure(e));
     }
-    return null;
   }
 
-  void _getNotificationData(List<dynamic> garden) async {
-    for (int id in garden) {
-      final response =
-          (await _fireStore.collection('plant').doc(id.toString()).get())
-              .data()?["notification"];
-      storageService.addNotificationData(response);
+  /// Re-creates the garden's watering reminders on this device after login.
+  ///
+  /// Each entry gets the plant `id` (used as the storage key) and
+  /// `common_name` (used in the notification text). Plants without reminder
+  /// data are skipped. Never throws: a failure here must not fail the login.
+  Future<void> _restoreReminders(List<dynamic> garden) async {
+    try {
+      final ids = garden.whereType<int>().toList();
+      final docs = await Future.wait(ids.map(
+          (id) => _fireStore.collection('plant').doc(id.toString()).get()));
+
+      final reminders = <Map<String, dynamic>>[];
+      for (var i = 0; i < docs.length; i++) {
+        final plant = docs[i].data();
+        final notification = plant?['notification'];
+        if (notification is! Map) continue;
+        reminders.add({
+          ...Map<String, dynamic>.from(notification),
+          'id': ids[i],
+          'common_name': plant?['common_name'],
+        });
+      }
+      await _notificationService.addPlantReminders(reminders);
+    } catch (e) {
+      debugPrint('Could not restore plant reminders: $e');
     }
   }
 
   @override
-  Future<String?> signUpWithEmailAndPassword(
+  Future<Either<Failure, Unit>> signUpWithEmailAndPassword(
       {required String password, required UserModel user, File? image}) async {
     try {
-      UserCredential userCredential =
-          await _firebaseAuth.createUserWithEmailAndPassword(
+      final userCredential = await _firebaseAuth.createUserWithEmailAndPassword(
         email: user.email!,
         password: password,
       );
       if (image != null) {
-        String fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
-        await Supabase.instance.client.storage
-            .from('greener')
-            .upload(fileName, image);
-        user.image = Supabase.instance.client.storage
-            .from('greener')
-            .getPublicUrl(fileName);
+        final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
+        await _supabase.storage.from('greener').upload(fileName, image);
+        user.image = _supabase.storage.from('greener').getPublicUrl(fileName);
       }
       await _fireStore
           .collection('users')
@@ -181,9 +202,67 @@ class AuthenticationRepository implements IAuthenticationRepository {
           .set(user.toJson());
       await _addUserCloud(user: user);
       await _saveUserLocally(userCredential.user!.uid, user);
+      return const Right(unit);
     } catch (e) {
-      return e.toString();
+      return Left(mapExceptionToFailure(e));
     }
-    return null;
+  }
+
+  @override
+  Future<Either<Failure, Unit>> logout() async {
+    try {
+      await _firebaseAuth.signOut();
+      await _ensureGoogleInitialized();
+      await _googleSignIn.signOut();
+      return const Right(unit);
+    } catch (e) {
+      return Left(mapExceptionToFailure(e, fallbackMessage: 'Logout failed'));
+    } finally {
+      // Always clear local state, even if a remote sign-out failed.
+      await _clearLocalSession();
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> sendPasswordResetEmail(String email) async {
+    try {
+      await _firebaseAuth.sendPasswordResetEmail(email: email.trim());
+      return const Right(unit);
+    } catch (e) {
+      return Left(mapExceptionToFailure(e,
+          fallbackMessage: 'Could not send the reset email'));
+    }
+  }
+
+  @override
+  Future<bool> restoreSession() async {
+    // First event = the persisted session (or null), once Firebase restored it.
+    final user = await _firebaseAuth.authStateChanges().first;
+
+    if (user == null) {
+      // Firebase has no session (signed out elsewhere, token revoked, or an
+      // old install whose logout only cleared local data): drop stale data.
+      if (_storageService.getId() != null) await _clearLocalSession();
+      return false;
+    }
+
+    // Keep the local id in sync with the real Firebase user.
+    if (_storageService.getId() != user.uid) {
+      await _storageService.setId(user.uid);
+      if (_storageService.getUser() == null) {
+        await _refreshLocalUser(user.uid);
+      }
+    }
+    return true;
+  }
+
+  /// Best effort: the profile screen copes with a missing local user.
+  Future<void> _refreshLocalUser(String uid) async {
+    try {
+      final data = (await _fireStore.collection('users').doc(uid).get()).data();
+      if (data != null) await _storageService.setUser(UserModel.fromJson(data));
+    } catch (e) {
+      debugPrint('Could not refresh local user: $e');
+    }
   }
 }
