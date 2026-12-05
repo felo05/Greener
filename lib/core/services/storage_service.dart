@@ -3,108 +3,81 @@ import 'package:hive_flutter/adapters.dart';
 import '../../feature/authentication/model/user_model.dart';
 import '../interface/i_storage_service.dart';
 
+/// Hive-backed local storage.
+///
+/// Hive updates its in-memory box synchronously, so reads right after a write
+/// already see the new value; the returned futures complete when the change
+/// is flushed to disk.
 class StorageService implements IStorageService {
   StorageService._privateConstructor();
   static final StorageService instance = StorageService._privateConstructor();
-  String boxKey = "BoxKey";
-  String onboardKey = "OnboardKey";
-  String userKey = "UserKey";
-  String idKey = "IdKey";
-  String notificationsBoxKey = "notificationsBoxKey";
+
+  static const String boxKey = "BoxKey";
+  static const String onboardKey = "OnboardKey";
+  static const String userKey = "UserKey";
+  static const String idKey = "IdKey";
+  static const String notificationsBoxKey = "notificationsBoxKey";
+
+  Box<dynamic> get _box => Hive.box<dynamic>(boxKey);
+  Box<dynamic> get _notificationsBox => Hive.box<dynamic>(notificationsBoxKey);
 
   @override
   Future<void> initialize() async {
     await Hive.initFlutter();
     Hive.registerAdapter(UserModelAdapter());
-    await Hive.openBox(boxKey);
-    await Hive.openBox(notificationsBoxKey);
+    await Hive.openBox<dynamic>(boxKey);
+    await Hive.openBox<dynamic>(notificationsBoxKey);
   }
 
   @override
-  void addNotificationData(Map<String, dynamic> data) async {
-    await Hive.box(notificationsBoxKey).put(data['id'], data);
+  Future<void> addNotificationData(Map<String, dynamic> data) async {
+    final id = data['id'];
+    if (id is! int) return; // Hive keys must be int or String
+    await _notificationsBox.put(id, data);
   }
 
   @override
-  void removeNotificationData(int id) async {
-    await Hive.box(notificationsBoxKey).delete(id);
-  }
+  Future<void> removeNotificationData(int id) => _notificationsBox.delete(id);
 
   @override
-  void clearNotificationData() async {
-    await Hive.box(notificationsBoxKey).clear();
-  }
+  Future<void> clearNotificationData() => _notificationsBox.clear();
 
   @override
   List<Map<String, dynamic>> getNotificationData() {
-    if (Hive.box(notificationsBoxKey).isNotEmpty) {
-      return Hive.box(notificationsBoxKey)
-          .toMap()
-          .entries
-          .map((entry) => {
-                'id': entry.key,
-                'data': entry.value,
-              })
-          .toList();
-    }
-    return [];
+    return _notificationsBox
+        .toMap()
+        .entries
+        .map((entry) => <String, dynamic>{'id': entry.key, 'data': entry.value})
+        .toList();
   }
 
   @override
-  bool isLoggedIn() {
-    if (Hive.box(boxKey).containsKey(idKey) &&
-        Hive.box(boxKey).get(idKey).length > 3) {
-      return true;
-    }
-    return false;
-  }
+  Future<void> inFirstTime() => _box.put(onboardKey, true);
 
   @override
-  void inFirstTime() async {
-    await Hive.box(boxKey).put(onboardKey, true);
-  }
+  bool isFirstTime() => !_box.containsKey(onboardKey);
 
   @override
-  bool isFirstTime() {
-    if (!Hive.box(boxKey).containsKey(onboardKey)) {
-      return true;
-    }
-    return false;
-  }
-
-  @override
-  void setId(String id) async {
-    await Hive.box(boxKey).put(idKey, id);
-  }
+  Future<void> setId(String id) => _box.put(idKey, id);
 
   @override
   String? getId() {
-    if (Hive.box(boxKey).containsKey(idKey)) {
-      return Hive.box(boxKey).get(idKey);
-    }
-    return null;
+    final id = _box.get(idKey);
+    return id is String ? id : null;
   }
 
   @override
-  void removeId() async {
-    await Hive.box(boxKey).delete(idKey);
-  }
+  Future<void> removeId() => _box.delete(idKey);
 
   @override
-  void setUser(UserModel user) async {
-    await Hive.box(boxKey).put(userKey, user);
-  }
+  Future<void> setUser(UserModel user) => _box.put(userKey, user);
 
   @override
   UserModel? getUser() {
-    if (Hive.box(boxKey).containsKey(userKey)) {
-      return Hive.box(boxKey).get(userKey);
-    }
-    return null;
+    final user = _box.get(userKey);
+    return user is UserModel ? user : null;
   }
 
   @override
-  void removeUser() async {
-    await Hive.box(boxKey).delete(userKey);
-  }
+  Future<void> removeUser() => _box.delete(userKey);
 }

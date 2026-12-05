@@ -1,18 +1,28 @@
 import '../../feature/authentication/model/user_model.dart';
 
+/// Local key-value storage.
+///
+/// Reads are synchronous. Writes return a [Future] that completes once the
+/// value is persisted to disk; callers should `await` it before relying on
+/// the data surviving an app restart (e.g. before navigating after login).
 abstract class IStorageService {
-  UserModel? getUser();
-  void removeUser();
-  void setUser(UserModel user);
-  String? getId();
-  void removeId();
-  void setId(String id);
-  bool isLoggedIn();
-  bool isFirstTime();
-  void inFirstTime();
   Future<void> initialize();
-  void addNotificationData(Map<String, dynamic> data);
+
+  UserModel? getUser();
+  Future<void> setUser(UserModel user);
+  Future<void> removeUser();
+
+  String? getId();
+  Future<void> setId(String id);
+  Future<void> removeId();
+
+  bool isFirstTime();
+  Future<void> inFirstTime();
+
   List<Map<String, dynamic>> getNotificationData();
-  void clearNotificationData();
-  void removeNotificationData(int id);
+
+  /// Saves reminder data keyed by its int `id`; entries without one are ignored.
+  Future<void> addNotificationData(Map<String, dynamic> data);
+  Future<void> removeNotificationData(int id);
+  Future<void> clearNotificationData();
 }

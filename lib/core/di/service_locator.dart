@@ -1,44 +1,96 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_gemini/flutter_gemini.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_it/get_it.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:greener/feature/favorite/repository/favorite_repository.dart';
 import 'package:greener/feature/favorite/repository/i_favorite_repository.dart';
 import 'package:greener/feature/my_garden/repository/i_my_garden_repository.dart';
 import 'package:greener/feature/my_garden/repository/my_garden_repository.dart';
 import 'package:greener/feature/plant_details/repository/i_plant_details_repository.dart';
 import 'package:greener/feature/plant_details/repository/plant_details_repository.dart';
+import 'package:greener/feature/profile/repository/i_profile_repository.dart';
+import 'package:greener/feature/profile/repository/profile_repository.dart';
 import 'package:greener/feature/search/repository/i_search_repository.dart';
 import 'package:greener/feature/search/repository/search_repository.dart';
 import 'package:greener/feature/vertical_plant_card_list/repository/i_vertical_plant_card_list_repository.dart';
 import 'package:greener/feature/vertical_plant_card_list/repository/vertical_plant_card_list_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../feature/authentication/repository/authentication_repository.dart';
 import '../../feature/authentication/repository/authentication_repository_implementation.dart';
+import '../interface/i_ai_service.dart';
 import '../interface/i_api_service.dart';
+import '../interface/i_notification_service.dart';
 import '../interface/i_storage_service.dart';
 import '../services/api_service.dart';
+import '../services/gemini_ai_service.dart';
+import '../services/notification_service.dart';
 import '../services/storage_service.dart';
 
 final GetIt sl = GetIt.instance;
 
+/// Registers all dependencies.
+///
+/// Everything is lazy, so SDK singletons (Firebase, Supabase, Gemini) are only
+/// resolved on first use — after `main()` has initialized them.
 Future<void> setupServiceLocator() async {
+  // Third-party SDKs
+  sl.registerLazySingleton<FirebaseAuth>(() => FirebaseAuth.instance);
+  sl.registerLazySingleton<FirebaseFirestore>(() => FirebaseFirestore.instance);
+  sl.registerLazySingleton<SupabaseClient>(() => Supabase.instance.client);
+  sl.registerLazySingleton<GoogleSignIn>(() => GoogleSignIn.instance);
+  sl.registerLazySingleton<Gemini>(() => Gemini.instance);
+  sl.registerLazySingleton<FlutterLocalNotificationsPlugin>(
+    FlutterLocalNotificationsPlugin.new,
+  );
+
+  // Core services
   sl.registerLazySingleton<IApiService>(() => ApiService.instance);
   sl.registerLazySingleton<IStorageService>(() => StorageService.instance);
+  sl.registerLazySingleton<IAiService>(() => GeminiAiService(sl()));
+  sl.registerLazySingleton<INotificationService>(
+    () => NotificationService(sl(), sl()),
+  );
 
+  // Repositories
   sl.registerLazySingleton<IAuthenticationRepository>(
-    () => AuthenticationRepository(sl<IStorageService>()),
+    () => AuthenticationRepository(
+      storageService: sl(),
+      notificationService: sl(),
+      firebaseAuth: sl(),
+      fireStore: sl(),
+      supabase: sl(),
+      googleSignIn: sl(),
+    ),
   );
   sl.registerLazySingleton<IFavoriteRepository>(
-    () => FavoriteRepository(sl<IStorageService>()),
+    () => FavoriteRepository(
+      storageService: sl(),
+      fireStore: sl(),
+      aiService: sl(),
+    ),
   );
   sl.registerLazySingleton<IMyGardenRepository>(
-    () => MyGardenRepository(sl<IStorageService>()),
+    () => MyGardenRepository(
+      storageService: sl(),
+      notificationService: sl(),
+      fireStore: sl(),
+      aiService: sl(),
+    ),
+  );
+  sl.registerLazySingleton<IProfileRepository>(
+    () => ProfileRepository(
+        storageService: sl(), fireStore: sl(), supabase: sl()),
   );
   sl.registerLazySingleton<IPlantDetailsRepository>(
-    () => PlantDetailsRepository(sl<IApiService>()),
+    () => PlantDetailsRepository(sl()),
   );
   sl.registerLazySingleton<ISearchRepository>(
-    () => SearchRepository(sl<IApiService>()),
+    () => SearchRepository(sl()),
   );
   sl.registerLazySingleton<IVerticalPlantCardListRepository>(
-    () => VerticalPlantCardListRepository(sl<IApiService>()),
+    () => VerticalPlantCardListRepository(sl()),
   );
 }
