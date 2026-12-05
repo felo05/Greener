@@ -1,7 +1,6 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class KApi {
-  static String geminiKey = dotenv.env['GEMINI_API_KEY']!;
   static String get perenualBaseUrl => dotenv.env['PERENUAL_API_BASE_URL']!;
   static String get perenualApiKey => dotenv.env['PERENUAL_API_KEY']!;
   static String get species => dotenv.env['PERENUAL_SPECIES_ENDPOINT']!;

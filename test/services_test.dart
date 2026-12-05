@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:greener/core/error/failure.dart';
 import 'package:greener/core/interface/i_api_service.dart';
+import 'package:greener/core/services/gemini_ai_service.dart';
 import 'package:greener/core/services/notification_service.dart';
 import 'package:greener/feature/plant_details/repository/plant_details_repository.dart';
 import 'package:mocktail/mocktail.dart';
@@ -124,6 +127,40 @@ PERENUAL_SPECIES_LIST_ENDPOINT=species-list
 
       expect(result.isLeft(), isTrue);
       result.leftMap((f) => expect(f, isA<NetworkFailure>()));
+    });
+  });
+
+  group('GeminiAiService', () {
+    test('parseCareSchedule accepts valid JSON and rejects bad replies', () {
+      final ok = GeminiAiService.parseCareSchedule(
+          '{"sunlight_duration": 5, "average_watering_period": '
+          '{"value": 3, "unit": "times per week"}}');
+      expect(ok?['sunlight_duration'], 5);
+
+      expect(GeminiAiService.parseCareSchedule(null), isNull);
+      expect(GeminiAiService.parseCareSchedule('no json here'), isNull);
+      expect(GeminiAiService.parseCareSchedule('{broken'), isNull);
+      expect(GeminiAiService.parseCareSchedule('{"sunlight_duration": "6"}'),
+          isNull);
+    });
+
+    test('imageMimeType detects common formats from the file signature', () {
+      Uint8List b(List<int> bytes) => Uint8List.fromList(bytes);
+      expect(GeminiAiService.imageMimeType(b([0x89, 0x50, 0x4E, 0x47, 0, 0])),
+          'image/png');
+      expect(
+          GeminiAiService.imageMimeType(b([
+            0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, //
+            0x57, 0x45, 0x42, 0x50,
+          ])),
+          'image/webp');
+      expect(
+          GeminiAiService.imageMimeType(b([
+            0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, //
+            0x68, 0x65, 0x69, 0x63,
+          ])),
+          'image/heic');
+      expect(GeminiAiService.imageMimeType(b([0xFF, 0xD8, 0xFF])), 'image/jpeg');
     });
   });
 }

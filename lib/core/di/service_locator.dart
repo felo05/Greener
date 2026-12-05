@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter_gemini/flutter_gemini.dart';
+import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_it/get_it.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -33,7 +33,7 @@ final GetIt sl = GetIt.instance;
 
 /// Registers all dependencies.
 ///
-/// Everything is lazy, so SDK singletons (Firebase, Supabase, Gemini) are only
+/// Everything is lazy, so SDK singletons (Firebase, Supabase, Firebase AI) are only
 /// resolved on first use — after `main()` has initialized them.
 Future<void> setupServiceLocator() async {
   // Third-party SDKs
@@ -41,7 +41,8 @@ Future<void> setupServiceLocator() async {
   sl.registerLazySingleton<FirebaseFirestore>(() => FirebaseFirestore.instance);
   sl.registerLazySingleton<SupabaseClient>(() => Supabase.instance.client);
   sl.registerLazySingleton<GoogleSignIn>(() => GoogleSignIn.instance);
-  sl.registerLazySingleton<Gemini>(() => Gemini.instance);
+  // Gemini via Firebase AI Logic: no API key in the app.
+  sl.registerLazySingleton<FirebaseAI>(FirebaseAI.googleAI);
   sl.registerLazySingleton<FlutterLocalNotificationsPlugin>(
     FlutterLocalNotificationsPlugin.new,
   );

@@ -7,8 +7,6 @@ import 'package:greener/feature/authentication/login/login_screen.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository.dart';
 import 'package:greener/feature/home/main_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:flutter_gemini/flutter_gemini.dart';
-import 'package:greener/core/constants/kapi.dart';
 import 'package:greener/core/di/service_locator.dart';
 import 'package:greener/core/firebase_options.dart';
 import 'package:greener/core/interface/i_api_service.dart';
@@ -25,7 +23,6 @@ void main() async {
   await sl<IStorageService>().initialize();
   await dotenv.load();
   sl<IApiService>().initialize();
-  Gemini.init(apiKey: KApi.geminiKey);
   await Supabase.initialize(
     url: dotenv.env['SUPABASE_URL']!,
     publishableKey: dotenv.env['SUPABASE_ANON_KEY']!,
