@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/kcolors.dart';
@@ -19,7 +19,6 @@ import 'package:greener/feature/vertical_plant_card_list/model/query_parameters_
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/widgets/custom_network_image.dart';
 import '../../../../core/widgets/my_garden_icon.dart';
-import '../../../my_garden/repository/i_my_garden_repository.dart';
 import '../../../vertical_plant_card_list/view/screen/vertical_plant_card_list_screen.dart';
 import '../../viewmodel/similar_plants/similar_plants_cubit.dart';
 
@@ -28,17 +27,30 @@ class PlantDetailsScreen extends StatelessWidget {
 
   final PlantData plantData;
 
+  /// Common name, else first alternative name, else a generic title.
+  /// (`otherName?[0]` used to throw on an empty list.)
+  String get _title =>
+      plantData.commonName ?? plantData.otherName?.firstOrNull ?? 'Plant Details';
+
+  /// API booleans are often null (e.g. premium-only fields); treat as "No".
+  static String _yesNo(bool? value) => value == true ? "Yes" : "No";
+
+  /// Similar-plant filter value: 1/0 when known, null (= no filter) otherwise.
+  static int? _filterFlag(bool? value) => value == null ? null : (value ? 1 : 0);
+
   @override
   Widget build(BuildContext context) {
+    final plantId = plantData.id;
     return BlocProvider(
-      create: (context) => PlantDetailsCubit(sl<IPlantDetailsRepository>())
-        ..getPlantDetails(plantData.id!),
+      create: (context) {
+        final cubit = PlantDetailsCubit(sl<IPlantDetailsRepository>());
+        if (plantId != null) cubit.getPlantDetails(plantId);
+        return cubit;
+      },
       child: Scaffold(
         backgroundColor: whitenColor,
         appBar: BackAppBar(
-          title: plantData.commonName ??
-              plantData.otherName?[0] ??
-              'Plant Details',
+          title: _title,
           backgroundColor: baseColor,
           textColor: whitenColor,
         ),
@@ -50,9 +62,7 @@ class PlantDetailsScreen extends StatelessWidget {
               _buildHeaderImage(),
               SizedBox(height: 16.h),
               CustomText(
-                text: plantData.commonName ??
-                    plantData.otherName?[0] ??
-                    'Plant Details',
+                text: _title,
                 textSize: 24,
                 textColor: baseColor,
                 textWeight: FontWeight.bold,
@@ -168,10 +178,8 @@ class PlantDetailsScreen extends StatelessWidget {
         _buildExpandableSection(
             "Other Characteristics", _buildOtherCharacteristics(plantDetails)),
         SizedBox(height: 8.h),
-        BlocProvider(
-          create: (context) => MyGardenCubit(sl<IMyGardenRepository>()),
-          child: ChangeMyGarden(plantData: plantData),
-        ),
+        // Uses the app-wide MyGardenCubit so the garden tab stays in sync.
+        ChangeMyGarden(plantData: plantData),
         _buildRelatedPlantsSection(context, plantDetails),
       ],
     );
@@ -180,9 +188,9 @@ class PlantDetailsScreen extends StatelessWidget {
   Widget _buildRelatedPlantsSection(
       BuildContext context, PlantDetailsModel plantDetails) {
     final plantQueryParameters = QueryParametersModel(
-      indoor: plantDetails.indoor! ? 1 : 0,
-      edible: plantDetails.edibleFruit! ? 1 : 0,
-      poisonous: plantDetails.poisonousToHumans! ? 1 : 0,
+      indoor: _filterFlag(plantDetails.indoor),
+      edible: _filterFlag(plantDetails.edibleFruit),
+      poisonous: _filterFlag(plantDetails.poisonousToHumans),
       watering: plantDetails.watering,
       cycle: plantDetails.cycle,
     );
@@ -211,7 +219,7 @@ class PlantDetailsScreen extends StatelessWidget {
                   onPressedOnSeeMore: () {
                     Navigator.push(
                         context,
-                        MaterialPageRoute(
+                        MaterialPageRoute<void>(
                             builder: (context) => VerticalPlantCardListScreen(
                                   title: "Similar Plants",
                                   plants: state.similarPlants,
@@ -224,7 +232,7 @@ class PlantDetailsScreen extends StatelessWidget {
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
                     shrinkWrap: true,
-                    itemCount: state.similarPlants.data!.length,
+                    itemCount: state.similarPlants.data?.length ?? 0,
                     itemBuilder: (context, index) {
                       return SizedBox(
                         width: 225.w,
@@ -272,7 +280,7 @@ class PlantDetailsScreen extends StatelessWidget {
       _buildInfoRow("Maintenance", plantDetails.maintenance),
       (plantDetails.dimensions != null && plantDetails.dimensions!.type != null)
           ? _buildInfoRow(plantDetails.dimensions!.type!,
-              "Up to ${plantDetails.dimensions!.maxValue} ${plantDetails.dimensions!.unit!}")
+              "Up to ${plantDetails.dimensions!.maxValue} ${plantDetails.dimensions!.unit ?? ''}".trim())
           : const SizedBox.shrink(),
     ]);
   }
@@ -307,7 +315,7 @@ class PlantDetailsScreen extends StatelessWidget {
       if (plantDetails.pruningCount?.amount != null)
         _buildInfoRow("Pruning Count",
             "${plantDetails.pruningCount?.amount} ${plantDetails.pruningCount?.interval}"),
-      ...plantDetails.careGuides!.data!.section!.map((section) =>
+      ...?plantDetails.careGuides!.data!.section?.map((section) =>
           _buildInfoRow(section.type ?? "", section.description ?? "")),
     ]);
   }
@@ -339,12 +347,11 @@ class PlantDetailsScreen extends StatelessWidget {
     return _buildInfoColumn([
       _buildInfoRow("Thorny", plantDetails.thorny == true ? "Yes" : "No"),
       _buildInfoRow("Indoor", plantDetails.indoor == true ? "Yes" : "No"),
-      _buildInfoRow("Seed", plantDetails.seeds! ? "Yes" : "No"),
+      _buildInfoRow("Seed", _yesNo(plantDetails.seeds)),
       _buildInfoRow("Medicinal", plantDetails.medicinal == true ? "Yes" : "No"),
-      _buildInfoRow("Poisonous To Humans",
-          plantDetails.poisonousToHumans! ? "Yes" : "No"),
       _buildInfoRow(
-          "Poisonous To Pets", plantDetails.poisonousToPets! ? "Yes" : "No"),
+          "Poisonous To Humans", _yesNo(plantDetails.poisonousToHumans)),
+      _buildInfoRow("Poisonous To Pets", _yesNo(plantDetails.poisonousToPets)),
       _buildInfoRow("Cuisine", plantDetails.cuisine == true ? "Yes" : "No"),
       _buildInfoRow("Invasive", plantDetails.invasive == true ? "Yes" : "No"),
       _buildInfoRow("Drought Tolerant",
@@ -414,7 +421,7 @@ class ChangeMyGarden extends StatelessWidget {
       },
       builder: (context, state) {
         final myGardenCubit = context.read<MyGardenCubit>();
-        bool isInGarden = myGardenCubit.isInMyGarden(plantData.id ?? 0);
+        final isInGarden = myGardenCubit.isInMyGarden(plantData.id ?? 0);
 
         return Container(
           alignment: Alignment.center,

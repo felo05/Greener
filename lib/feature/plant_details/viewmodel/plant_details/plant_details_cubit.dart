@@ -1,82 +1,40 @@
-import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/utils/cancelable_requests.dart';
 import '../../model/plant_details_model.dart';
 import '../../repository/i_plant_details_repository.dart';
 
 part 'plant_details_state.dart';
 
-class PlantDetailsCubit extends Cubit<PlantDetailsState> {
-  PlantDetailsCubit(this._plantDetailsRepository) : super(PlantDetailsInitial());
+class PlantDetailsCubit extends Cubit<PlantDetailsState>
+    with CancelableRequests<PlantDetailsState> {
+  PlantDetailsCubit(this._plantDetailsRepository)
+      : super(PlantDetailsInitial());
 
   final IPlantDetailsRepository _plantDetailsRepository;
-
-  // Production-ready: Request cancellation
-  Completer<void>? _currentRequest;
   int? _currentPlantId;
 
+  /// Loads details for [plantId], aborting any request still running.
   Future<void> getPlantDetails(int plantId) async {
-    // Production-ready: Cancel any ongoing request
-    _cancelCurrentRequest();
-
+    final token = newRequestToken();
     _currentPlantId = plantId;
     emit(PlantDetailsLoadingState());
 
-    // Production-ready: Create cancellable request
-    final completer = Completer<void>();
-    _currentRequest = completer;
+    final result = await _plantDetailsRepository.getPlantDetails(plantId,
+        cancelToken: token);
+    if (isClosed || token.isCancelled) return;
 
-    try {
-      final result = await _plantDetailsRepository.getPlantDetails(plantId);
-
-      // Production-ready: Check if request was cancelled
-      if (_currentRequest != completer) return;
-
-      result.fold(
-        (failure) => emit(PlantDetailsErrorState(
-          failure
-        )),
-        (data) => emit(PlantDetailsSuccessState(data)),
-      );
-    } catch (e) {
-      // Production-ready: Handle unexpected errors
-      if (_currentRequest == completer) {
-        emit(PlantDetailsErrorState('An unexpected error occurred: $e'));
-      }
-    } finally {
-      // Production-ready: Clean up request reference
-      if (_currentRequest == completer) {
-        _currentRequest = null;
-        completer.complete();
-      }
-    }
+    result.fold(
+      (failure) => emit(PlantDetailsErrorState(failure.message)),
+      (data) => emit(PlantDetailsSuccessState(data)),
+    );
   }
 
-  // Production-ready: Retry functionality
   Future<void> retry() async {
-    if (_currentPlantId != null) {
-      await getPlantDetails(_currentPlantId!);
-    }
+    final id = _currentPlantId;
+    if (id != null) await getPlantDetails(id);
   }
 
-  // Production-ready: Refresh functionality
-  Future<void> refresh() async {
-    if (_currentPlantId != null) {
-      await getPlantDetails(_currentPlantId!);
-    }
-  }
-
-  // Production-ready: Cancel ongoing requests
-  void _cancelCurrentRequest() {
-    if (_currentRequest != null && !_currentRequest!.isCompleted) {
-      _currentRequest = null;
-    }
-  }
-
-  // Production-ready: Proper cleanup on dispose
-  @override
-  Future<void> close() {
-    _cancelCurrentRequest();
-    return super.close();
-  }
+  Future<void> refresh() => retry();
 }

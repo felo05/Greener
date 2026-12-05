@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:greener/core/interface/i_api_service.dart';
@@ -7,6 +6,8 @@ import 'package:greener/feature/plant_details/repository/i_plant_details_reposit
 import 'package:greener/feature/vertical_plant_card_list/model/query_parameters_model.dart';
 
 import '../../../core/constants/kapi.dart';
+import '../../../core/error/failure.dart';
+import '../../../core/utils/json.dart';
 import '../../home/model/plant_model.dart';
 import '../model/plant_guide_model.dart';
 
@@ -16,65 +17,62 @@ class PlantDetailsRepository implements IPlantDetailsRepository {
   PlantDetailsRepository(this._apiService);
 
   @override
-  Future<Either<String, PlantDetailsModel>> getPlantDetails(int plantId) async {
+  Future<Either<Failure, PlantDetailsModel>> getPlantDetails(int plantId,
+      {CancelToken? cancelToken}) async {
     try {
-      final response = await _apiService
-          .get(path: '${KApi.species}/${KApi.details}/$plantId')
-          .timeout(
-            const Duration(seconds: 15),
-            onTimeout: () => throw DioException(
-              requestOptions: RequestOptions(
-                path: '${KApi.species}/${KApi.details}/$plantId',
-              ),
-              type: DioExceptionType.connectionTimeout,
-              message: 'Request timeout - please check your connection',
-            ),
-          );
+      final response = await _apiService.get(
+        path: '${KApi.species}/${KApi.details}/$plantId',
+        cancelToken: cancelToken,
+      );
 
       if (response.data == null) {
-        return const Left('No plant details received');
+        return const Left(ServerFailure('No plant details received'));
       }
 
       PlantDetailsModel plant = PlantDetailsModel.fromJson(response.data);
 
-      if (response.data['care-guides'] != null) {
-        try {
-          final careGuides = await PlantGuideModel.fetchPlantGuide(
-            response.data['care-guides'],
-          ).timeout(const Duration(seconds: 10));
-          plant = plant.withCareGuides(careGuides);
-        } catch (e) {
-          plant = plant.withCareGuides(null);
-        }
+      final careGuidesUrl = asJson(response.data)?.readString('care-guides');
+      if (careGuidesUrl is String) {
+        // Care guides are optional: a failure here must not fail the page.
+        plant = plant.withCareGuides(await _getCareGuides(careGuidesUrl, cancelToken));
       }
 
       return Right(plant);
-    } on DioException catch (e) {
-      return Left(
-          e.response?.data['message'] ?? 'Failed to load plant details');
     } catch (e) {
-      return Left('Failed to load plant details: ${e.toString()}');
+      return Left(mapExceptionToFailure(e,
+          fallbackMessage: 'Failed to load plant details'));
+    }
+  }
+
+  Future<PlantGuideModel?> _getCareGuides(
+      String url, CancelToken? cancelToken) async {
+    try {
+      final response = await _apiService.get(path: url, cancelToken: cancelToken);
+      final json = asJson(response.data);
+      return json == null ? null : PlantGuideModel.fromJson(json);
+    } catch (_) {
+      return null;
     }
   }
 
   @override
-  Future<Either<String, PlantModel>> getSimilarPlant(
-      QueryParametersModel plantQueryParameters) async {
+  Future<Either<Failure, PlantModel>> getSimilarPlant(
+      QueryParametersModel plantQueryParameters,
+      {CancelToken? cancelToken}) async {
     try {
       final response = await _apiService.get(
         path: KApi.speciesList,
         queryParameters: plantQueryParameters.toJson(),
+        cancelToken: cancelToken,
       );
       if (response.data == null) {
-        return const Left('No similar plants found');
+        return const Left(ServerFailure('No similar plants found'));
       }
 
       return Right(PlantModel.fromJson(response.data));
-    } on DioException catch (e) {
-      return Left(
-          e.response?.data['message'] ?? 'Failed to load similar plants');
     } catch (e) {
-      return Left('Failed to load similar plants: ${e.toString()}');
+      return Left(mapExceptionToFailure(e,
+          fallbackMessage: 'Failed to load similar plants'));
     }
   }
 }
