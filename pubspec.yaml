@@ -27,7 +27,6 @@ dependencies:
   hive_flutter: ^1.1.0
   cached_network_image: ^4.0.7
   cupertino_icons: ^2.0.0
-  flutter_dotenv: ^6.0.2
   flutter_svg: ^2.0.16
   smooth_page_indicator: ^3.0.0
   timezone: ^0.11.2
@@ -54,7 +53,6 @@ dev_dependencies:
   flutter_native_splash: ^2.3.11
   json_serializable: ^6.8.0
   mocktail: ^1.0.5
-
 flutter:
 
   uses-material-design: true
@@ -62,9 +60,6 @@ flutter:
 
   assets:
     - assets/images/
-    # Loaded at startup by flutter_dotenv (`dotenv.load()` reads it from the
-    # asset bundle). Note: anything in .env ships inside the app package.
-    - .env
 
   fonts:
     - family: Poppins

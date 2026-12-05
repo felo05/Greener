@@ -3,12 +3,12 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/feature/authentication/login/login_screen.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository.dart';
 import 'package:greener/feature/home/main_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:greener/core/constants/kapi.dart';
 import 'package:greener/core/di/service_locator.dart';
 import 'package:greener/core/firebase_options.dart';
 import 'package:greener/core/interface/i_api_service.dart';
@@ -23,16 +23,16 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await setupServiceLocator();
   await sl<IStorageService>().initialize();
-  await dotenv.load();
-  sl<IApiService>().initialize();
   await Supabase.initialize(
-    url: dotenv.env['SUPABASE_URL']!,
-    publishableKey: dotenv.env['SUPABASE_ANON_KEY']!,
+    url: KApi.supabaseUrl,
+    publishableKey: KApi.supabaseAnonKey,
   );
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
   await _activateAppCheck();
+  // Needs Firebase: the Perenual key is read from Firestore.
+  sl<IApiService>().initialize();
   // Firebase Auth's persisted session decides whether the user is logged in.
   final isLoggedIn = await sl<IAuthenticationRepository>().restoreSession();
   runApp(MyApp(isLoggedIn: isLoggedIn));

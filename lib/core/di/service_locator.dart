@@ -48,7 +48,9 @@ Future<void> setupServiceLocator() async {
   );
 
   // Core services
-  sl.registerLazySingleton<IApiService>(() => ApiService.instance);
+  sl.registerLazySingleton<IApiService>(
+    () => ApiService(firestore: sl()),
+  );
   sl.registerLazySingleton<IStorageService>(() => StorageService.instance);
   sl.registerLazySingleton<IAiService>(() => GeminiAiService(sl()));
   sl.registerLazySingleton<INotificationService>(

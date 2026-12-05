@@ -3,7 +3,6 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:greener/core/error/failure.dart';
 import 'package:greener/core/interface/i_api_service.dart';
@@ -18,15 +17,6 @@ Response<dynamic> _ok(Object? data) =>
     Response<dynamic>(data: data, requestOptions: RequestOptions());
 
 void main() {
-  setUpAll(() {
-    // KApi reads endpoint paths from .env.
-    dotenv.loadFromString(envString: '''
-PERENUAL_SPECIES_ENDPOINT=species
-PERENUAL_DETAILS_ENDPOINT=details
-PERENUAL_SPECIES_LIST_ENDPOINT=species-list
-''');
-  });
-
   group('mapExceptionToFailure', () {
     test('maps Dio timeouts and connection errors to NetworkFailure', () {
       for (final type in [

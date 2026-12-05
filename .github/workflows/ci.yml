@@ -28,10 +28,6 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
-      # .env is git-ignored but listed as an asset; CI only needs the keys.
-      - name: Create .env from template
-        run: cp .env.example .env
-
       - name: Install dependencies
         run: flutter pub get
 
@@ -48,6 +44,7 @@ jobs:
 
       - name: Test
         run: flutter test
+
 
   build-android:
     name: Build Android (debug)
@@ -67,9 +64,6 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-
-      - name: Create .env from template
-        run: cp .env.example .env
 
       - name: Build debug APK
         run: flutter build apk --debug
