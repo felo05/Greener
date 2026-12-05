@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:greener/core/widgets/loading_indicator.dart';
 import 'package:greener/core/widgets/plant_card.dart';
 import 'package:greener/feature/home/model/plant_model.dart';

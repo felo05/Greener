@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:greener/core/constants/kcolors.dart';
@@ -49,7 +49,7 @@ class _OnboardingBodyState extends State<OnboardingBody> {
   int counter = 0;
   final List<Color> dotsColor = [
     const Color(0xff1BBC65),
-    const Color(0xff28332D).withOpacity(.6),
+    const Color(0xff28332D).withValues(alpha: .6),
   ];
 
   @override
@@ -77,10 +77,10 @@ class _OnboardingBodyState extends State<OnboardingBody> {
         height: double.infinity,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24.r),
-          color: whitenColor.withOpacity(0.97),
+          color: whitenColor.withValues(alpha: 0.97),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08),
+              color: Colors.black.withValues(alpha: 0.08),
               blurRadius: 24,
               offset: const Offset(0, 8),
             ),
@@ -120,7 +120,7 @@ class _OnboardingBodyState extends State<OnboardingBody> {
                         child: CustomText(
                           text: body[index],
                           textSize: 16,
-                          textColor: const Color(0xff28332D).withOpacity(.7),
+                          textColor: const Color(0xff28332D).withValues(alpha: .7),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -145,12 +145,13 @@ class _OnboardingBodyState extends State<OnboardingBody> {
             Row(
               children: [
                 TextButton(
-                  onPressed: () {
+                  onPressed: () async {
                     if (counter == 0) {
-                      storageService.inFirstTime();
+                      await storageService.inFirstTime();
+                      if (!context.mounted) return;
                       Navigator.pushReplacement(
                         context,
-                        MaterialPageRoute(builder: (context) => const LoginScreen()),
+                        MaterialPageRoute<void>(builder: (context) => const LoginScreen()),
                       );
                     } else {
                       _pageController.previousPage(
@@ -168,17 +169,18 @@ class _OnboardingBodyState extends State<OnboardingBody> {
                 ),
                 const Spacer(),
                 InkWell(
-                  onTap: () {
+                  onTap: () async {
                     if (counter == 0) {
-                      _pageController.nextPage(
+                      await _pageController.nextPage(
                         duration: const Duration(milliseconds: 400),
                         curve: Curves.easeInOut,
                       );
                     } else {
-                      storageService.inFirstTime();
+                      await storageService.inFirstTime();
+                      if (!context.mounted) return;
                       Navigator.pushReplacement(
                         context,
-                        MaterialPageRoute(builder: (context) => const LoginScreen()),
+                        MaterialPageRoute<void>(builder: (context) => const LoginScreen()),
                       );
                     }
                   },
@@ -193,7 +195,7 @@ class _OnboardingBodyState extends State<OnboardingBody> {
                       borderRadius: BorderRadius.circular(8.r),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xff1BBC65).withOpacity(0.18),
+                          color: const Color(0xff1BBC65).withValues(alpha: 0.18),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),

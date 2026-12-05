@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../feature/my_garden/viewmodel/my_garden_cubit.dart';
@@ -27,7 +27,7 @@ class MyGardenIcon extends StatelessWidget {
       },
       builder: (context, state) {
         final myGardenCubit = context.read<MyGardenCubit>();
-        bool isInGarden = myGardenCubit.isInMyGarden(plantData.id ?? 0);
+        final isInGarden = myGardenCubit.isInMyGarden(plantData.id ?? 0);
 
         return IconButton(
           icon: Icon(

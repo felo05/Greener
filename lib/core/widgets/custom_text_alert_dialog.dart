@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:greener/core/widgets/custom_text.dart';
 
 class CustomTextAlertDialog {
@@ -15,7 +15,7 @@ class CustomTextAlertDialog {
     required this.buttonText,
     this.onPressed,
   }) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(

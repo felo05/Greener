@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../feature/favorite/viewmodel//favorite_cubit.dart';
+import '../../feature/favorite/viewmodel/favorite_cubit.dart';
 import '../../feature/home/model/plant_model.dart';
 
 class FavoriteIcon extends StatelessWidget {
@@ -27,7 +27,7 @@ class FavoriteIcon extends StatelessWidget {
       },
       builder: (context, state) {
         final favoriteCubit = context.read<FavoriteCubit>();
-        bool isFavorite = favoriteCubit.isFavorite(plantData.id ?? 0);
+        final isFavorite = favoriteCubit.isFavorite(plantData.id ?? 0);
 
         return IconButton(
           icon: Icon(

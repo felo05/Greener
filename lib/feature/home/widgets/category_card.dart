@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/kcolors.dart';
 import 'package:greener/feature/home/model/categories_model.dart';
@@ -25,7 +25,7 @@ class CategoryCard extends StatelessWidget {
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
+              MaterialPageRoute<void>(
                 builder: (context) => VerticalPlantCardListScreen(
                   title: category.name,
                   plantsQueryParameters: category.queryParameters,

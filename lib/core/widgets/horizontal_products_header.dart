@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:greener/core/constants/kcolors.dart';
 
 import 'custom_text.dart';
 
 class HorizontalProductsHeader extends StatelessWidget {
   final String text;
-  final Function()? onPressedOnSeeMore;
+  final VoidCallback? onPressedOnSeeMore;
   final bool withSeeMore;
 
   const HorizontalProductsHeader(
