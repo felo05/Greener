@@ -76,11 +76,15 @@ Failure mapExceptionToFailure(Object error, {String? fallbackMessage}) {
     return const NetworkFailure('Request timed out - please try again');
   }
 
-  if (error is FirebaseAuthException) {
-    return AuthFailure(error.message ?? error.code);
-  }
-
   if (error is FirebaseException) {
+    // Offline / unreachable: let the UI offer a retry instead of blaming
+    // the user's credentials or the server.
+    if (const {'network-request-failed', 'unavailable'}.contains(error.code)) {
+      return const NetworkFailure();
+    }
+    if (error is FirebaseAuthException) {
+      return AuthFailure(error.message ?? error.code);
+    }
     return ServerFailure(error.message ?? error.code);
   }
 

@@ -39,7 +39,7 @@ class AuthenticationRepository implements IAuthenticationRepository {
 
   Future<void> _ensureGoogleInitialized() async {
     if (_googleInitialized) return;
-    // Client IDs come from .env (GOOGLE_SERVER_CLIENT_ID / GOOGLE_IOS_CLIENT_ID).
+    // Client IDs are public identifiers, defined in KApi.
     await _googleSignIn.initialize(
       clientId: Platform.isIOS ? KApi.googleIosClientId : null,
       serverClientId: KApi.googleServerClientId,
@@ -196,10 +196,7 @@ class AuthenticationRepository implements IAuthenticationRepository {
         await _supabase.storage.from('greener').upload(fileName, image);
         user.image = _supabase.storage.from('greener').getPublicUrl(fileName);
       }
-      await _fireStore
-          .collection('users')
-          .doc(userCredential.user?.uid)
-          .set(user.toJson());
+      // One write with the full document (profile + empty lists).
       await _addUserCloud(user: user);
       await _saveUserLocally(userCredential.user!.uid, user);
       return const Right(unit);
