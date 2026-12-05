@@ -1,4 +1,6 @@
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -30,9 +32,34 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  await _activateAppCheck();
   // Firebase Auth's persisted session decides whether the user is logged in.
   final isLoggedIn = await sl<IAuthenticationRepository>().restoreSession();
   runApp(MyApp(isLoggedIn: isLoggedIn));
+}
+
+/// App Check proves requests come from this genuine app, so a copied Firebase
+/// config can't be used to spend the Gemini quota (Firebase AI Logic) or hit
+/// Firestore/Auth from elsewhere.
+///
+/// Release builds use Play Integrity / App Attest. Debug builds use the debug
+/// provider: on first run it logs a debug token (logcat: "DebugAppCheckProvider",
+/// Xcode console: "Firebase App Check debug token") that must be added in
+/// Firebase console > App Check > Apps > Manage debug tokens.
+Future<void> _activateAppCheck() async {
+  try {
+    await FirebaseAppCheck.instance.activate(
+      providerAndroid: kDebugMode
+          ? const AndroidDebugProvider()
+          : const AndroidPlayIntegrityProvider(),
+      providerApple: kDebugMode
+          ? const AppleDebugProvider()
+          : const AppleAppAttestWithDeviceCheckFallbackProvider(),
+    );
+  } catch (e) {
+    // Don't block startup; protected calls will fail until App Check works.
+    debugPrint('App Check activation failed: $e');
+  }
 }
 
 class MyApp extends StatelessWidget {
