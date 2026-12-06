@@ -2,10 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
 import 'package:greener/feature/home/model/plant_model.dart';
 
-import '../../../core/error/failure.dart';
-import '../../../core/interface/i_ai_service.dart';
-import '../../../core/interface/i_notification_service.dart';
-import '../../../core/interface/i_storage_service.dart';
+import '../../../core/utils/failure.dart';
+import '../../../core/services/ai_service/i_ai_service.dart';
+import '../../../core/services/notification_service/i_notification_service.dart';
+import '../../../core/services/storage_service/i_storage_service.dart';
 import 'i_my_garden_repository.dart';
 
 class MyGardenRepository implements IMyGardenRepository {

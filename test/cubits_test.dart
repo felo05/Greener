@@ -1,7 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:greener/core/error/failure.dart';
+import 'package:greener/core/utils/failure.dart';
 import 'package:greener/core/pagination/page_info.dart';
 import 'package:greener/feature/authentication/login/cubit/login_cubit.dart';
 import 'package:greener/feature/authentication/model/user_model.dart';

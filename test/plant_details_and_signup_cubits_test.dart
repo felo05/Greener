@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:greener/core/error/failure.dart';
+import 'package:greener/core/utils/failure.dart';
 import 'package:greener/feature/authentication/model/user_model.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository.dart';
 import 'package:greener/feature/authentication/signup/cubit/signup_cubit.dart';

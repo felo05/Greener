@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:dartz/dartz.dart';
 
-import '../error/failure.dart';
+import 'package:greener/core/utils/failure.dart';
 
 abstract class IAiService {
   /// Average sunlight hours and watering period for a plant, shaped as

@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
 
-import '../constants/kapi.dart';
-import '../interface/i_api_service.dart';
+import '../../constants/kapi.dart';
+import 'i_api_service.dart';
 
 /// HTTP client for the Perenual API.
 ///

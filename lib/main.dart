@@ -9,8 +9,8 @@ import 'package:greener/feature/authentication/repository/authentication_reposit
 import 'package:greener/feature/home/main_screen.dart';
 import 'package:greener/core/di/service_locator.dart';
 import 'package:greener/core/firebase_options.dart';
-import 'package:greener/core/interface/i_api_service.dart';
-import 'package:greener/core/interface/i_storage_service.dart';
+import 'package:greener/core/services/api_service/i_api_service.dart';
+import 'package:greener/core/services/storage_service/i_storage_service.dart';
 import 'package:greener/feature/favorite/repository/i_favorite_repository.dart';
 import 'package:greener/feature/favorite/viewmodel/favorite_cubit.dart';
 import 'package:greener/feature/my_garden/repository/i_my_garden_repository.dart';

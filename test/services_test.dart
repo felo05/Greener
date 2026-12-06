@@ -4,12 +4,12 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:greener/core/error/failure.dart';
-import 'package:greener/core/interface/i_api_service.dart';
+import 'package:greener/core/utils/failure.dart';
+import 'package:greener/core/services/api_service/i_api_service.dart';
 import 'package:greener/core/services/firebase_profile_image_storage.dart';
-import 'package:greener/core/services/gemini_ai_service.dart';
+import 'package:greener/core/services/ai_service/gemini_ai_service.dart';
 import 'package:greener/core/utils/image_mime_type.dart';
-import 'package:greener/core/services/notification_service.dart';
+import 'package:greener/core/services/notification_service/notification_service.dart';
 import 'package:greener/feature/plant_details/repository/plant_details_repository.dart';
 import 'package:mocktail/mocktail.dart';
 

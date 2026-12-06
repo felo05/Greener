@@ -8,10 +8,10 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository.dart';
 
 import '../../../core/constants/kapi.dart';
-import '../../../core/error/failure.dart';
-import '../../../core/interface/i_notification_service.dart';
-import '../../../core/interface/i_profile_image_storage.dart';
-import '../../../core/interface/i_storage_service.dart';
+import '../../../core/utils/failure.dart';
+import '../../../core/services/notification_service/i_notification_service.dart';
+import '../../../core/services/interface/i_profile_image_storage.dart';
+import '../../../core/services/storage_service/i_storage_service.dart';
 import '../model/user_model.dart';
 
 class AuthenticationRepository implements IAuthenticationRepository {

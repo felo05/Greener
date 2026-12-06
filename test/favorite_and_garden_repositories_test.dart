@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:greener/core/error/failure.dart';
-import 'package:greener/core/interface/i_ai_service.dart';
-import 'package:greener/core/interface/i_notification_service.dart';
+import 'package:greener/core/utils/failure.dart';
+import 'package:greener/core/services/ai_service/i_ai_service.dart';
+import 'package:greener/core/services/notification_service/i_notification_service.dart';
 import 'package:greener/feature/favorite/repository/favorite_repository.dart';
 import 'package:greener/feature/home/model/plant_model.dart';
 import 'package:greener/feature/my_garden/repository/my_garden_repository.dart';

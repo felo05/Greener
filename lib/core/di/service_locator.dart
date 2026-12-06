@@ -20,16 +20,16 @@ import 'package:greener/feature/vertical_plant_card_list/repository/vertical_pla
 
 import '../../feature/authentication/repository/authentication_repository.dart';
 import '../../feature/authentication/repository/authentication_repository_implementation.dart';
-import '../interface/i_ai_service.dart';
-import '../interface/i_api_service.dart';
-import '../interface/i_notification_service.dart';
-import '../interface/i_profile_image_storage.dart';
-import '../interface/i_storage_service.dart';
-import '../services/api_service.dart';
+import '../services/ai_service/i_ai_service.dart';
+import '../services/api_service/i_api_service.dart';
+import '../services/notification_service/i_notification_service.dart';
+import '../services/interface/i_profile_image_storage.dart';
+import '../services/storage_service/i_storage_service.dart';
+import '../services/api_service/api_service.dart';
 import '../services/firebase_profile_image_storage.dart';
-import '../services/gemini_ai_service.dart';
-import '../services/notification_service.dart';
-import '../services/storage_service.dart';
+import '../services/ai_service/gemini_ai_service.dart';
+import '../services/notification_service/notification_service.dart';
+import '../services/storage_service/storage_service.dart';
 
 final GetIt sl = GetIt.instance;
 

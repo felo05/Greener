@@ -7,7 +7,7 @@ import 'package:greener/feature/authentication/login/login_screen.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 import '../../../../core/di/service_locator.dart';
-import '../../../../core/interface/i_storage_service.dart';
+import '../../../../core/services/storage_service/i_storage_service.dart';
 
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});

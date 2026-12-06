@@ -1,7 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:greener/core/error/failure.dart';
+import 'package:greener/core/utils/failure.dart';
 import 'package:greener/core/pagination/page_info.dart';
 import 'package:greener/feature/home/model/plant_model.dart';
 import 'package:greener/feature/vertical_plant_card_list/model/query_parameters_model.dart';

@@ -1,4 +1,4 @@
-import '../../feature/authentication/model/user_model.dart';
+import '../../../feature/authentication/model/user_model.dart';
 
 /// Local key-value storage.
 ///

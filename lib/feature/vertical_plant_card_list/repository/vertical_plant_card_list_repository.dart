@@ -1,10 +1,10 @@
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:greener/core/constants/kapi.dart';
-import 'package:greener/core/interface/i_api_service.dart';
+import 'package:greener/core/services/api_service/i_api_service.dart';
 import 'package:greener/feature/vertical_plant_card_list/repository/i_vertical_plant_card_list_repository.dart';
 
-import '../../../core/error/failure.dart';
+import '../../../core/utils/failure.dart';
 import '../../home/model/plant_model.dart';
 import '../model/query_parameters_model.dart';
 

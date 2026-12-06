@@ -1,12 +1,12 @@
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
-import 'package:greener/core/interface/i_api_service.dart';
+import 'package:greener/core/services/api_service/i_api_service.dart';
 import 'package:greener/feature/plant_details/model/plant_details_model.dart';
 import 'package:greener/feature/plant_details/repository/i_plant_details_repository.dart';
 import 'package:greener/feature/vertical_plant_card_list/model/query_parameters_model.dart';
 
 import '../../../core/constants/kapi.dart';
-import '../../../core/error/failure.dart';
+import '../../../core/utils/failure.dart';
 import '../../../core/utils/json.dart';
 import '../../home/model/plant_model.dart';
 import '../model/plant_guide_model.dart';

@@ -1,8 +1,8 @@
 import 'package:hive_ce_flutter/adapters.dart';
 
-import '../../feature/authentication/model/user_model.dart';
-import '../../hive_registrar.g.dart';
-import '../interface/i_storage_service.dart';
+import '../../../feature/authentication/model/user_model.dart';
+import '../../../hive_registrar.g.dart';
+import 'i_storage_service.dart';
 
 /// Hive-backed local storage.
 ///

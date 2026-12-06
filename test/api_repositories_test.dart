@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:greener/core/constants/kapi.dart';
-import 'package:greener/core/error/failure.dart';
-import 'package:greener/core/interface/i_api_service.dart';
+import 'package:greener/core/utils/failure.dart';
+import 'package:greener/core/services/api_service/i_api_service.dart';
 import 'package:greener/feature/home/model/plant_model.dart';
 import 'package:greener/feature/search/model/disease_model.dart';
 import 'package:greener/feature/search/model/faq_model.dart';

@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
 
-import '../../../core/error/failure.dart';
-import '../../../core/interface/i_profile_image_storage.dart';
-import '../../../core/interface/i_storage_service.dart';
+import '../../../core/utils/failure.dart';
+import '../../../core/services/interface/i_profile_image_storage.dart';
+import '../../../core/services/storage_service/i_storage_service.dart';
 import '../../authentication/model/user_model.dart';
 import 'i_profile_repository.dart';
 

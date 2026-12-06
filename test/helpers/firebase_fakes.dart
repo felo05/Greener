@@ -3,7 +3,7 @@
 // ignore_for_file: subtype_of_sealed_class
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:greener/core/interface/i_storage_service.dart';
+import 'package:greener/core/services/storage_service/i_storage_service.dart';
 import 'package:greener/feature/authentication/model/user_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 

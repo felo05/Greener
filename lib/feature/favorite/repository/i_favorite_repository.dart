@@ -1,7 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:greener/feature/home/model/plant_model.dart';
 
-import '../../../core/error/failure.dart';
+import '../../../core/utils/failure.dart';
 
 abstract class IFavoriteRepository {
   Future<Either<Failure, Unit>> addFavorite(PlantData plant);

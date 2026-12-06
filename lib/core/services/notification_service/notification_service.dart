@@ -4,8 +4,8 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
-import '../interface/i_notification_service.dart';
-import '../interface/i_storage_service.dart';
+import 'i_notification_service.dart';
+import '../storage_service/i_storage_service.dart';
 
 /// Schedules the 8 AM / 8 PM plant-care reminders.
 ///

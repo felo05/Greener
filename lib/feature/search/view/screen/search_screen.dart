@@ -18,7 +18,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/kapi.dart';
 import '../../../../core/di/service_locator.dart';
-import '../../../../core/interface/i_ai_service.dart';
+import '../../../../core/services/ai_service/i_ai_service.dart';
 import '../../../../core/pagination/scroll_pagination.dart';
 import '../../../home/model/plant_model.dart';
 import '../../model/disease_model.dart';

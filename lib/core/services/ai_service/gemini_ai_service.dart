@@ -3,9 +3,9 @@ import 'package:dartz/dartz.dart';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter/foundation.dart';
 
-import '../error/failure.dart';
-import '../interface/i_ai_service.dart';
-import '../utils/image_mime_type.dart';
+import '../../utils/failure.dart';
+import 'i_ai_service.dart';
+import '../../utils/image_mime_type.dart';
 
 /// [IAiService] backed by Gemini through Firebase AI Logic.
 ///

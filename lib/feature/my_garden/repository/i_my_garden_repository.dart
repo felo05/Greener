@@ -1,6 +1,6 @@
 import 'package:dartz/dartz.dart';
 
-import '../../../core/error/failure.dart';
+import '../../../core/utils/failure.dart';
 import '../../home/model/plant_model.dart';
 
 abstract class IMyGardenRepository {

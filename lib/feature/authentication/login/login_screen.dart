@@ -8,7 +8,7 @@ import 'package:greener/feature/authentication/signup/signup_screen.dart';
 import 'package:greener/feature/home/main_screen.dart';
 
 import '../../../core/di/service_locator.dart';
-import '../../../core/error/failure.dart';
+import '../../../core/utils/failure.dart';
 import '../../../core/widgets/custom_text.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../repository/authentication_repository.dart';

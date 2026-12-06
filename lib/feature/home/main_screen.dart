@@ -4,7 +4,7 @@ import 'package:greener/feature/favorite/repository/i_favorite_repository.dart';
 import 'package:greener/feature/my_garden/repository/i_my_garden_repository.dart';
 import 'package:sliding_clipped_nav_bar/sliding_clipped_nav_bar.dart';
 import '../../core/di/service_locator.dart';
-import '../../core/interface/i_notification_service.dart';
+import '../../core/services/notification_service/i_notification_service.dart';
 import '../favorite/view/screen/favorite_screen.dart';
 import '../my_garden/view/screen/my_garden_screen.dart';
 import '../profile/view/screen/profile_screen.dart';

@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:dartz/dartz.dart';
 
-import '../../../core/error/failure.dart';
+import '../../../core/utils/failure.dart';
 import '../../authentication/model/user_model.dart';
 
 abstract class IProfileRepository {

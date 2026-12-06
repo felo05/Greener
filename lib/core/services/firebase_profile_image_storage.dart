@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:firebase_storage/firebase_storage.dart';
 
-import '../interface/i_profile_image_storage.dart';
+import 'interface/i_profile_image_storage.dart';
 import '../utils/image_mime_type.dart';
 
 /// Profile pictures in Firebase Storage under `users/{uid}/`.

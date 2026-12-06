@@ -2,8 +2,8 @@ import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 
 import '../../../core/constants/kapi.dart';
-import '../../../core/error/failure.dart';
-import '../../../core/interface/i_api_service.dart';
+import '../../../core/utils/failure.dart';
+import '../../../core/services/api_service/i_api_service.dart';
 import '../../home/model/plant_model.dart';
 import '../model/disease_model.dart';
 import '../model/faq_model.dart';
