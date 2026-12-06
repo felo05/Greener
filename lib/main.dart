@@ -7,8 +7,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/feature/authentication/login/login_screen.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository.dart';
 import 'package:greener/feature/home/main_screen.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:greener/core/constants/kapi.dart';
 import 'package:greener/core/di/service_locator.dart';
 import 'package:greener/core/firebase_options.dart';
 import 'package:greener/core/interface/i_api_service.dart';
@@ -23,10 +21,6 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await setupServiceLocator();
   await sl<IStorageService>().initialize();
-  await Supabase.initialize(
-    url: KApi.supabaseUrl,
-    publishableKey: KApi.supabaseAnonKey,
-  );
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );

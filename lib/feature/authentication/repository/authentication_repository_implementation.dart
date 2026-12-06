@@ -6,11 +6,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/constants/kapi.dart';
 import '../../../core/error/failure.dart';
 import '../../../core/interface/i_notification_service.dart';
+import '../../../core/interface/i_profile_image_storage.dart';
 import '../../../core/interface/i_storage_service.dart';
 import '../model/user_model.dart';
 
@@ -20,20 +20,20 @@ class AuthenticationRepository implements IAuthenticationRepository {
     required INotificationService notificationService,
     required FirebaseAuth firebaseAuth,
     required FirebaseFirestore fireStore,
-    required SupabaseClient supabase,
+    required IProfileImageStorage imageStorage,
     required GoogleSignIn googleSignIn,
   })  : _storageService = storageService,
         _notificationService = notificationService,
         _firebaseAuth = firebaseAuth,
         _fireStore = fireStore,
-        _supabase = supabase,
+        _imageStorage = imageStorage,
         _googleSignIn = googleSignIn;
 
   final IStorageService _storageService;
   final INotificationService _notificationService;
   final FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _fireStore;
-  final SupabaseClient _supabase;
+  final IProfileImageStorage _imageStorage;
   final GoogleSignIn _googleSignIn;
   bool _googleInitialized = false;
 
@@ -192,9 +192,9 @@ class AuthenticationRepository implements IAuthenticationRepository {
         password: password,
       );
       if (image != null) {
-        final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
-        await _supabase.storage.from('greener').upload(fileName, image);
-        user.image = _supabase.storage.from('greener').getPublicUrl(fileName);
+        // After sign-up, so storage.rules see the new user as the owner.
+        user.image = await _imageStorage.uploadProfileImage(
+            userId: userCredential.user!.uid, image: image);
       }
       // One write with the full document (profile + empty lists).
       await _addUserCloud(user: user);

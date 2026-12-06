@@ -28,8 +28,14 @@ class _ProfileImageState extends State<ProfileImage> {
     return InkWell(
       onTap: () async {
         final ImagePicker picker = ImagePicker();
-        final XFile? pickedImage =
-            await picker.pickImage(source: ImageSource.gallery);
+        // Downscaled: a profile picture needs little resolution, and
+        // storage.rules reject uploads of 5 MB or more.
+        final XFile? pickedImage = await picker.pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          imageQuality: 85,
+        );
         if (pickedImage != null) {
           setState(() {
             _image = pickedImage;

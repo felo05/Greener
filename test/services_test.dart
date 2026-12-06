@@ -6,7 +6,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:greener/core/error/failure.dart';
 import 'package:greener/core/interface/i_api_service.dart';
+import 'package:greener/core/services/firebase_profile_image_storage.dart';
 import 'package:greener/core/services/gemini_ai_service.dart';
+import 'package:greener/core/utils/image_mime_type.dart';
 import 'package:greener/core/services/notification_service.dart';
 import 'package:greener/feature/plant_details/repository/plant_details_repository.dart';
 import 'package:mocktail/mocktail.dart';
@@ -136,21 +138,31 @@ void main() {
 
     test('imageMimeType detects common formats from the file signature', () {
       Uint8List b(List<int> bytes) => Uint8List.fromList(bytes);
-      expect(GeminiAiService.imageMimeType(b([0x89, 0x50, 0x4E, 0x47, 0, 0])),
+      expect(imageMimeType(b([0x89, 0x50, 0x4E, 0x47, 0, 0])),
           'image/png');
       expect(
-          GeminiAiService.imageMimeType(b([
+          imageMimeType(b([
             0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, //
             0x57, 0x45, 0x42, 0x50,
           ])),
           'image/webp');
       expect(
-          GeminiAiService.imageMimeType(b([
+          imageMimeType(b([
             0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, //
             0x68, 0x65, 0x69, 0x63,
           ])),
           'image/heic');
-      expect(GeminiAiService.imageMimeType(b([0xFF, 0xD8, 0xFF])), 'image/jpeg');
+      expect(imageMimeType(b([0xFF, 0xD8, 0xFF])), 'image/jpeg');
     });
+  });
+
+  test('profile pictures go under users/{uid}/ with a matching extension', () {
+    // storage.rules only let the owner write under users/{uid}/.
+    expect(
+        FirebaseProfileImageStorage.profileImagePath('u1', 42, 'image/png'),
+        'users/u1/profile_42.png');
+    expect(
+        FirebaseProfileImageStorage.profileImagePath('u1', 42, 'image/jpeg'),
+        'users/u1/profile_42.jpeg');
   });
 }

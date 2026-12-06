@@ -1,0 +1,21 @@
+rules_version = '2';
+
+// Deployed with `firebase deploy --only storage`.
+// Anything not matched below is denied.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Profile pictures: users/{uid}/profile_<timestamp>.<ext>
+    // Only the owner can write, and only images under 5 MB.
+    // The app shows them through download URLs, which carry their own access
+    // token; these read rules apply to direct SDK reads.
+    match /users/{userId}/{fileName} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

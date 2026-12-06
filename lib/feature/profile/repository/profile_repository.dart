@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/error/failure.dart';
+import '../../../core/interface/i_profile_image_storage.dart';
 import '../../../core/interface/i_storage_service.dart';
 import '../../authentication/model/user_model.dart';
 import 'i_profile_repository.dart';
@@ -13,16 +13,14 @@ class ProfileRepository implements IProfileRepository {
   ProfileRepository({
     required IStorageService storageService,
     required FirebaseFirestore fireStore,
-    required SupabaseClient supabase,
+    required IProfileImageStorage imageStorage,
   })  : _storageService = storageService,
         _fireStore = fireStore,
-        _supabase = supabase;
+        _imageStorage = imageStorage;
 
   final IStorageService _storageService;
   final FirebaseFirestore _fireStore;
-  final SupabaseClient _supabase;
-
-  static const String _bucket = 'greener';
+  final IProfileImageStorage _imageStorage;
 
   @override
   UserModel? currentUser() => _storageService.getUser();
@@ -43,11 +41,8 @@ class ProfileRepository implements IProfileRepository {
       if (name != null && name.isNotEmpty) updates['name'] = name;
 
       if (newImage != null) {
-        final fileName =
-            '${userId}_${DateTime.now().millisecondsSinceEpoch}.jpg';
-        await _supabase.storage.from(_bucket).upload(fileName, newImage);
-        updates['image'] =
-            _supabase.storage.from(_bucket).getPublicUrl(fileName);
+        updates['image'] = await _imageStorage.uploadProfileImage(
+            userId: userId, image: newImage);
       }
 
       final current = _storageService.getUser() ?? UserModel();

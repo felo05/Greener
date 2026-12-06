@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_ai/firebase_ai.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_it/get_it.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -16,15 +17,16 @@ import 'package:greener/feature/search/repository/i_search_repository.dart';
 import 'package:greener/feature/search/repository/search_repository.dart';
 import 'package:greener/feature/vertical_plant_card_list/repository/i_vertical_plant_card_list_repository.dart';
 import 'package:greener/feature/vertical_plant_card_list/repository/vertical_plant_card_list_repository.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../feature/authentication/repository/authentication_repository.dart';
 import '../../feature/authentication/repository/authentication_repository_implementation.dart';
 import '../interface/i_ai_service.dart';
 import '../interface/i_api_service.dart';
 import '../interface/i_notification_service.dart';
+import '../interface/i_profile_image_storage.dart';
 import '../interface/i_storage_service.dart';
 import '../services/api_service.dart';
+import '../services/firebase_profile_image_storage.dart';
 import '../services/gemini_ai_service.dart';
 import '../services/notification_service.dart';
 import '../services/storage_service.dart';
@@ -33,13 +35,13 @@ final GetIt sl = GetIt.instance;
 
 /// Registers all dependencies.
 ///
-/// Everything is lazy, so SDK singletons (Firebase, Supabase, Firebase AI) are only
+/// Everything is lazy, so SDK singletons (Firebase, Firebase AI) are only
 /// resolved on first use — after `main()` has initialized them.
 Future<void> setupServiceLocator() async {
   // Third-party SDKs
   sl.registerLazySingleton<FirebaseAuth>(() => FirebaseAuth.instance);
   sl.registerLazySingleton<FirebaseFirestore>(() => FirebaseFirestore.instance);
-  sl.registerLazySingleton<SupabaseClient>(() => Supabase.instance.client);
+  sl.registerLazySingleton<FirebaseStorage>(() => FirebaseStorage.instance);
   sl.registerLazySingleton<GoogleSignIn>(() => GoogleSignIn.instance);
   // Gemini via Firebase AI Logic: no API key in the app.
   sl.registerLazySingleton<FirebaseAI>(FirebaseAI.googleAI);
@@ -53,6 +55,9 @@ Future<void> setupServiceLocator() async {
   );
   sl.registerLazySingleton<IStorageService>(() => StorageService.instance);
   sl.registerLazySingleton<IAiService>(() => GeminiAiService(sl()));
+  sl.registerLazySingleton<IProfileImageStorage>(
+    () => FirebaseProfileImageStorage(sl()),
+  );
   sl.registerLazySingleton<INotificationService>(
     () => NotificationService(sl(), sl()),
   );
@@ -64,7 +69,7 @@ Future<void> setupServiceLocator() async {
       notificationService: sl(),
       firebaseAuth: sl(),
       fireStore: sl(),
-      supabase: sl(),
+      imageStorage: sl(),
       googleSignIn: sl(),
     ),
   );
@@ -85,7 +90,7 @@ Future<void> setupServiceLocator() async {
   );
   sl.registerLazySingleton<IProfileRepository>(
     () => ProfileRepository(
-        storageService: sl(), fireStore: sl(), supabase: sl()),
+        storageService: sl(), fireStore: sl(), imageStorage: sl()),
   );
   sl.registerLazySingleton<IPlantDetailsRepository>(
     () => PlantDetailsRepository(sl()),
