@@ -2,10 +2,14 @@
 targets:
   $default:
     builders:
+      # Only model files use @JsonSerializable / @HiveType; skip the rest for speed.
       json_serializable:
-        # Only model files use @JsonSerializable; skip the rest for speed.
         generate_for:
           - lib/**/model/*.dart
-      hive_generator:
+      hive_ce_generator:hive_generator:
+        generate_for:
+          - lib/**/model/*.dart
+      # Collects adapters into lib/hive_registrar.g.dart (Hive.registerAdapters()).
+      hive_ce_generator:hive_registrar_intermediate_generator:
         generate_for:
           - lib/**/model/*.dart

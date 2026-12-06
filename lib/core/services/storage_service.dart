@@ -1,6 +1,7 @@
-import 'package:hive_flutter/adapters.dart';
+import 'package:hive_ce_flutter/adapters.dart';
 
 import '../../feature/authentication/model/user_model.dart';
+import '../../hive_registrar.g.dart';
 import '../interface/i_storage_service.dart';
 
 /// Hive-backed local storage.
@@ -24,7 +25,7 @@ class StorageService implements IStorageService {
   @override
   Future<void> initialize() async {
     await Hive.initFlutter();
-    Hive.registerAdapter(UserModelAdapter());
+    Hive.registerAdapters(); // generated in hive_registrar.g.dart
     await Hive.openBox<dynamic>(boxKey);
     await Hive.openBox<dynamic>(notificationsBoxKey);
   }
