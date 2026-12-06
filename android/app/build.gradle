@@ -27,8 +27,6 @@ android {
         versionName = flutter.versionName
     }
     dependencies {
-        implementation ("com.azure:azure-ai-inference:1.0.0-beta.1")
-        implementation ("com.fasterxml.jackson.core:jackson-databind:2.17.2")
         coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     }
     packaging {
@@ -41,6 +39,11 @@ android {
                 'META-INF/LICENSE-notice.md',
             ]
         }
+    }
+    lint {
+        // AGP 9.3.1's lint crashes analysing plugin modules (NoSuchMethodError
+        // in its Java parser). Run lint on its own instead of in release builds.
+        checkReleaseBuilds = false
     }
     buildTypes {
         release {
