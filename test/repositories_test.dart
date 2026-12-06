@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:greener/core/utils/failure.dart';
 import 'package:greener/core/services/notification_service/i_notification_service.dart';
-import 'package:greener/core/services/interface/i_profile_image_storage.dart';
+import 'package:greener/core/services/api_service/i_api_service.dart';
 import 'package:greener/feature/authentication/model/user_model.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository_implementation.dart';
 import 'package:greener/feature/profile/repository/profile_repository.dart';
@@ -45,7 +45,7 @@ class _MockGoogleAccount extends Mock implements GoogleSignInAccount {}
 
 class _MockNotifications extends Mock implements INotificationService {}
 
-class _MockImageStorage extends Mock implements IProfileImageStorage {}
+class _MockApi extends Mock implements IApiService {}
 
 class _FakeAuthCredential extends Fake implements AuthCredential {}
 
@@ -74,7 +74,7 @@ void main() {
     late InMemoryStorage storage;
     late _MockNotifications notifications;
     late _MockGoogle google;
-    late _MockImageStorage imageStorage;
+    late _MockApi api;
     late AuthenticationRepository repo;
 
     void build({Map<String, Map<String, dynamic>>? docs}) {
@@ -84,7 +84,7 @@ void main() {
         notificationService: notifications,
         firebaseAuth: auth,
         fireStore: db.instance,
-        imageStorage: imageStorage,
+        apiService: api,
         googleSignIn: google,
       );
     }
@@ -94,7 +94,7 @@ void main() {
       storage = InMemoryStorage();
       notifications = _MockNotifications();
       google = _MockGoogle();
-      imageStorage = _MockImageStorage();
+      api = _MockApi();
       when(() => notifications.clearAll()).thenAnswer((_) async {});
       when(() => notifications.addPlantReminders(any()))
           .thenAnswer((_) async {});
@@ -199,7 +199,7 @@ void main() {
         'garden': <int>[],
       });
       expect(storage.id, 'new');
-      verifyNever(() => imageStorage.uploadProfileImage(
+      verifyNever(() => api.uploadProfileImage(
           userId: any(named: 'userId'), image: any(named: 'image')));
     });
 
@@ -209,7 +209,7 @@ void main() {
           .thenAnswer((_) async => credential(user('new')));
       when(() => auth.currentUser).thenReturn(user('new'));
       final photo = File('photo.jpg');
-      when(() => imageStorage.uploadProfileImage(userId: 'new', image: photo))
+      when(() => api.uploadProfileImage(userId: 'new', image: photo))
           .thenAnswer((_) async => 'https://storage/new.jpg');
 
       final result = await repo.signUpWithEmailAndPassword(
@@ -360,7 +360,7 @@ void main() {
   group('ProfileRepository', () {
     late InMemoryFirestore db;
     late InMemoryStorage storage;
-    late _MockImageStorage imageStorage;
+    late _MockApi api;
     late ProfileRepository repo;
 
     setUp(() {
@@ -370,11 +370,11 @@ void main() {
       storage = InMemoryStorage(
           id: 'u1',
           user: UserModel(name: 'Ann', email: 'a@b.c', image: 'old.jpg'));
-      imageStorage = _MockImageStorage();
+      api = _MockApi();
       repo = ProfileRepository(
           storageService: storage,
           fireStore: db.instance,
-          imageStorage: imageStorage);
+          apiService: api);
     });
 
     test('currentUser reads local storage', () {
@@ -393,7 +393,7 @@ void main() {
 
     test('uploads a new photo for the user and stores its URL', () async {
       final photo = File('photo.jpg');
-      when(() => imageStorage.uploadProfileImage(userId: 'u1', image: photo))
+      when(() => api.uploadProfileImage(userId: 'u1', image: photo))
           .thenAnswer((_) async => 'https://storage/new.jpg');
 
       final result = await repo.updateProfile(newImage: photo);
@@ -420,7 +420,7 @@ void main() {
 
     test('an upload failure leaves Firestore and local data unchanged',
         () async {
-      when(() => imageStorage.uploadProfileImage(
+      when(() => api.uploadProfileImage(
               userId: any(named: 'userId'), image: any(named: 'image')))
           .thenThrow(FirebaseException(
               plugin: 'firebase_storage', code: 'unauthorized'));

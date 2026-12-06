@@ -23,10 +23,8 @@ import '../../feature/authentication/repository/authentication_repository_implem
 import '../services/ai_service/i_ai_service.dart';
 import '../services/api_service/i_api_service.dart';
 import '../services/notification_service/i_notification_service.dart';
-import '../services/interface/i_profile_image_storage.dart';
 import '../services/storage_service/i_storage_service.dart';
 import '../services/api_service/api_service.dart';
-import '../services/firebase_profile_image_storage.dart';
 import '../services/ai_service/gemini_ai_service.dart';
 import '../services/notification_service/notification_service.dart';
 import '../services/storage_service/storage_service.dart';
@@ -51,13 +49,10 @@ Future<void> setupServiceLocator() async {
 
   // Core services
   sl.registerLazySingleton<IApiService>(
-    () => ApiService(firestore: sl()),
+    () => ApiService(firestore: sl(), storage: sl()),
   );
   sl.registerLazySingleton<IStorageService>(() => StorageService.instance);
   sl.registerLazySingleton<IAiService>(() => GeminiAiService(sl()));
-  sl.registerLazySingleton<IProfileImageStorage>(
-    () => FirebaseProfileImageStorage(sl()),
-  );
   sl.registerLazySingleton<INotificationService>(
     () => NotificationService(sl(), sl()),
   );
@@ -69,7 +64,7 @@ Future<void> setupServiceLocator() async {
       notificationService: sl(),
       firebaseAuth: sl(),
       fireStore: sl(),
-      imageStorage: sl(),
+      apiService: sl(),
       googleSignIn: sl(),
     ),
   );
@@ -90,7 +85,7 @@ Future<void> setupServiceLocator() async {
   );
   sl.registerLazySingleton<IProfileRepository>(
     () => ProfileRepository(
-        storageService: sl(), fireStore: sl(), imageStorage: sl()),
+        storageService: sl(), fireStore: sl(), apiService: sl()),
   );
   sl.registerLazySingleton<IPlantDetailsRepository>(
     () => PlantDetailsRepository(sl()),

@@ -4,7 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
 
 import '../../../core/utils/failure.dart';
-import '../../../core/services/interface/i_profile_image_storage.dart';
+import '../../../core/services/api_service/i_api_service.dart';
 import '../../../core/services/storage_service/i_storage_service.dart';
 import '../../authentication/model/user_model.dart';
 import 'i_profile_repository.dart';
@@ -13,14 +13,14 @@ class ProfileRepository implements IProfileRepository {
   ProfileRepository({
     required IStorageService storageService,
     required FirebaseFirestore fireStore,
-    required IProfileImageStorage imageStorage,
+    required IApiService apiService,
   })  : _storageService = storageService,
         _fireStore = fireStore,
-        _imageStorage = imageStorage;
+        _apiService = apiService;
 
   final IStorageService _storageService;
   final FirebaseFirestore _fireStore;
-  final IProfileImageStorage _imageStorage;
+  final IApiService _apiService;
 
   @override
   UserModel? currentUser() => _storageService.getUser();
@@ -41,7 +41,7 @@ class ProfileRepository implements IProfileRepository {
       if (name != null && name.isNotEmpty) updates['name'] = name;
 
       if (newImage != null) {
-        updates['image'] = await _imageStorage.uploadProfileImage(
+        updates['image'] = await _apiService.uploadProfileImage(
             userId: userId, image: newImage);
       }
 

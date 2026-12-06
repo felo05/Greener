@@ -10,7 +10,7 @@ import 'package:greener/feature/authentication/repository/authentication_reposit
 import '../../../core/constants/kapi.dart';
 import '../../../core/utils/failure.dart';
 import '../../../core/services/notification_service/i_notification_service.dart';
-import '../../../core/services/interface/i_profile_image_storage.dart';
+import '../../../core/services/api_service/i_api_service.dart';
 import '../../../core/services/storage_service/i_storage_service.dart';
 import '../model/user_model.dart';
 
@@ -20,20 +20,20 @@ class AuthenticationRepository implements IAuthenticationRepository {
     required INotificationService notificationService,
     required FirebaseAuth firebaseAuth,
     required FirebaseFirestore fireStore,
-    required IProfileImageStorage imageStorage,
+    required IApiService apiService,
     required GoogleSignIn googleSignIn,
   })  : _storageService = storageService,
         _notificationService = notificationService,
         _firebaseAuth = firebaseAuth,
         _fireStore = fireStore,
-        _imageStorage = imageStorage,
+        _apiService = apiService,
         _googleSignIn = googleSignIn;
 
   final IStorageService _storageService;
   final INotificationService _notificationService;
   final FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _fireStore;
-  final IProfileImageStorage _imageStorage;
+  final IApiService _apiService;
   final GoogleSignIn _googleSignIn;
   bool _googleInitialized = false;
 
@@ -193,7 +193,7 @@ class AuthenticationRepository implements IAuthenticationRepository {
       );
       if (image != null) {
         // After sign-up, so storage.rules see the new user as the owner.
-        user.image = await _imageStorage.uploadProfileImage(
+        user.image = await _apiService.uploadProfileImage(
             userId: userCredential.user!.uid, image: image);
       }
       // One write with the full document (profile + empty lists).

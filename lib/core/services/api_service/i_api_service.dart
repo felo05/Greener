@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 
 abstract class IApiService {
@@ -17,4 +19,11 @@ abstract class IApiService {
   });
 
   void initialize();
+
+  /// Uploads [image] as a profile picture of [userId] and returns its
+  /// download URL. Throws on failure.
+  Future<String> uploadProfileImage({
+    required String userId,
+    required File image,
+  });
 }

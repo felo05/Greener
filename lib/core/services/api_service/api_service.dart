@@ -1,18 +1,33 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 
 import '../../constants/kapi.dart';
+import '../../utils/image_mime_type.dart';
 import 'i_api_service.dart';
 
-/// HTTP client for the Perenual API.
+/// HTTP client for the Perenual API, plus profile-picture uploads to
+/// Firebase Storage.
 ///
 /// The API key isn't bundled in the app: it's read from Firestore
 /// ([KApi.perenualKeyDoc]) on the first request, kept in memory for the rest
 /// of the session, and added to every request by an interceptor.
+///
+/// Profile pictures go under `users/{uid}/`. storage.rules lets only the
+/// signed-in owner write there (images under 5 MB), so uploads must happen
+/// after Firebase Auth has signed the user in.
 class ApiService implements IApiService {
-  ApiService({required FirebaseFirestore firestore}) : _firestore = firestore;
+  ApiService({
+    required FirebaseFirestore firestore,
+    required FirebaseStorage storage,
+  })  : _firestore = firestore,
+        _storage = storage;
 
   final FirebaseFirestore _firestore;
+  final FirebaseStorage _storage;
 
   static const Duration _connectTimeout = Duration(seconds: 15);
   static const Duration _transferTimeout = Duration(seconds: 30);
@@ -106,4 +121,32 @@ class ApiService implements IApiService {
       cancelToken: cancelToken,
     );
   }
+
+  @override
+  Future<String> uploadProfileImage({
+    required String userId,
+    required File image,
+  }) async {
+    final contentType = await _contentType(image);
+    // A new name per upload, so cached images of the old URL never go stale.
+    final ref = _storage.ref(profileImagePath(
+      userId,
+      DateTime.now().millisecondsSinceEpoch,
+      contentType,
+    ));
+    await ref.putFile(image, SettableMetadata(contentType: contentType));
+    return ref.getDownloadURL();
+  }
+
+  static Future<String> _contentType(File image) async {
+    final header = <int>[];
+    await for (final chunk in image.openRead(0, 12)) {
+      header.addAll(chunk);
+    }
+    return imageMimeType(Uint8List.fromList(header));
+  }
+
+  static String profileImagePath(
+          String userId, int timestamp, String contentType) =>
+      'users/$userId/profile_$timestamp.${contentType.split('/').last}';
 }

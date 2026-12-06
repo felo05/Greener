@@ -6,7 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:greener/core/utils/failure.dart';
 import 'package:greener/core/services/api_service/i_api_service.dart';
-import 'package:greener/core/services/firebase_profile_image_storage.dart';
+import 'package:greener/core/services/api_service/api_service.dart';
 import 'package:greener/core/services/ai_service/gemini_ai_service.dart';
 import 'package:greener/core/utils/image_mime_type.dart';
 import 'package:greener/core/services/notification_service/notification_service.dart';
@@ -159,10 +159,10 @@ void main() {
   test('profile pictures go under users/{uid}/ with a matching extension', () {
     // storage.rules only let the owner write under users/{uid}/.
     expect(
-        FirebaseProfileImageStorage.profileImagePath('u1', 42, 'image/png'),
+        ApiService.profileImagePath('u1', 42, 'image/png'),
         'users/u1/profile_42.png');
     expect(
-        FirebaseProfileImageStorage.profileImagePath('u1', 42, 'image/jpeg'),
+        ApiService.profileImagePath('u1', 42, 'image/jpeg'),
         'users/u1/profile_42.jpeg');
   });
 }
