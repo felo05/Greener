@@ -4,6 +4,7 @@ import 'package:greener/feature/home/model/plant_model.dart';
 
 import '../../../core/utils/failure.dart';
 import '../../../core/services/ai_service/i_ai_service.dart';
+import '../../../core/services/crashlytics_service/i_crashlytics_service.dart';
 import '../../../core/services/storage_service/i_storage_service.dart';
 import 'i_favorite_repository.dart';
 
@@ -12,11 +13,14 @@ class FavoriteRepository implements IFavoriteRepository {
     required this.storageService,
     required FirebaseFirestore fireStore,
     required IAiService aiService,
+    required ICrashlyticsService crashlytics,
   })  : _fireStore = fireStore,
-        _aiService = aiService;
+        _aiService = aiService,
+        _crashlytics = crashlytics;
 
   final FirebaseFirestore _fireStore;
   final IAiService _aiService;
+  final ICrashlyticsService _crashlytics;
   final IStorageService storageService;
   Set<int>? _favoriteIds;
   Set<PlantData>? _favoritePlants;
@@ -35,8 +39,10 @@ class FavoriteRepository implements IFavoriteRepository {
               .doc(plant.id!.toString())
               .get())
           .exists;
-    } catch (e) {
+    } catch (e, stack) {
       // If we can't check, assume it doesn't exist to be safe
+      await _crashlytics.recordNonFatal(e, stack,
+          reason: 'Could not check plant ${plant.id} in Firestore');
       return false;
     }
   }
@@ -104,7 +110,9 @@ class FavoriteRepository implements IFavoriteRepository {
           .toList();
       _favoriteIds = ids.toSet();
       return ids;
-    } catch (e) {
+    } catch (e, stack) {
+      await _crashlytics.recordNonFatal(e, stack,
+          reason: 'Could not load favorite ids');
       _favoriteIds = <int>{};
       return [];
     }

@@ -17,6 +17,16 @@ abstract class ICrashlyticsService {
     Map<String, Object?>? context,
   });
 
+  /// Records an error the app recovered from (fell back to a default,
+  /// skipped a step). [reason] says what was being done. Expected
+  /// connectivity errors and cancellations are not reported: they are not
+  /// bugs and would bury the real ones.
+  Future<void> recordNonFatal(
+    Object error,
+    StackTrace stackTrace, {
+    required String reason,
+  });
+
   /// Ties reports to a user. Pass an empty string to clear it on logout.
   Future<void> setUserId(String userId);
 

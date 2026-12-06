@@ -4,6 +4,7 @@ import 'package:greener/feature/home/model/plant_model.dart';
 
 import '../../../core/utils/failure.dart';
 import '../../../core/services/ai_service/i_ai_service.dart';
+import '../../../core/services/crashlytics_service/i_crashlytics_service.dart';
 import '../../../core/services/notification_service/i_notification_service.dart';
 import '../../../core/services/storage_service/i_storage_service.dart';
 import 'i_my_garden_repository.dart';
@@ -14,12 +15,15 @@ class MyGardenRepository implements IMyGardenRepository {
     required INotificationService notificationService,
     required FirebaseFirestore fireStore,
     required IAiService aiService,
+    required ICrashlyticsService crashlytics,
   })  : _notificationService = notificationService,
         _fireStore = fireStore,
-        _aiService = aiService;
+        _aiService = aiService,
+        _crashlytics = crashlytics;
 
   final FirebaseFirestore _fireStore;
   final IAiService _aiService;
+  final ICrashlyticsService _crashlytics;
   final INotificationService _notificationService;
   final IStorageService storageService;
   Set<int>? _myGardenIds;
@@ -39,8 +43,10 @@ class MyGardenRepository implements IMyGardenRepository {
               .doc(plant.id!.toString())
               .get())
           .exists;
-    } catch (e) {
+    } catch (e, stack) {
       // If we can't check, assume it doesn't exist to be safe
+      await _crashlytics.recordNonFatal(e, stack,
+          reason: 'Could not check plant ${plant.id} in Firestore');
       return false;
     }
   }
@@ -120,7 +126,9 @@ class MyGardenRepository implements IMyGardenRepository {
           .toList();
       _myGardenIds = ids.toSet();
       return ids;
-    } catch (e) {
+    } catch (e, stack) {
+      await _crashlytics.recordNonFatal(e, stack,
+          reason: 'Could not load garden ids');
       _myGardenIds = <int>{};
       return [];
     }

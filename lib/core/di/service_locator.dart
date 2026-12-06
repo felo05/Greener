@@ -58,10 +58,10 @@ Future<void> setupServiceLocator() async {
     () => ApiService(firestore: sl(), storage: sl()),
   );
   sl.registerLazySingleton<IStorageService>(() => StorageService.instance);
-  sl.registerLazySingleton<IAiService>(() => GeminiAiService(sl()));
+  sl.registerLazySingleton<IAiService>(() => GeminiAiService(sl(), sl()));
   sl.registerLazySingleton<ICrashlyticsService>(() => CrashlyticsService(sl()));
   sl.registerLazySingleton<INotificationService>(
-    () => NotificationService(sl(), sl()),
+    () => NotificationService(sl(), sl(), sl()),
   );
 
   // Repositories
@@ -73,6 +73,7 @@ Future<void> setupServiceLocator() async {
       fireStore: sl(),
       apiService: sl(),
       googleSignIn: sl(),
+      crashlytics: sl(),
     ),
   );
   sl.registerLazySingleton<IFavoriteRepository>(
@@ -80,6 +81,7 @@ Future<void> setupServiceLocator() async {
       storageService: sl(),
       fireStore: sl(),
       aiService: sl(),
+      crashlytics: sl(),
     ),
   );
   sl.registerLazySingleton<IMyGardenRepository>(
@@ -88,6 +90,7 @@ Future<void> setupServiceLocator() async {
       notificationService: sl(),
       fireStore: sl(),
       aiService: sl(),
+      crashlytics: sl(),
     ),
   );
   sl.registerLazySingleton<IProfileRepository>(

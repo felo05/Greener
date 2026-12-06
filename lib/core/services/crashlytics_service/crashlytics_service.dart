@@ -1,6 +1,7 @@
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../utils/failure.dart';
 import 'i_crashlytics_service.dart';
 
 class CrashlyticsService implements ICrashlyticsService {
@@ -36,6 +37,20 @@ class CrashlyticsService implements ICrashlyticsService {
         }
       }
       await _crashlytics.recordError(error, stackTrace, fatal: fatal);
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> recordNonFatal(
+    Object error,
+    StackTrace stackTrace, {
+    required String reason,
+  }) async {
+    debugPrint('$reason: $error');
+    final failure = mapExceptionToFailure(error);
+    if (failure is NetworkFailure || failure is CancelledFailure) return;
+    try {
+      await _crashlytics.recordError(error, stackTrace, reason: reason);
     } catch (_) {}
   }
 

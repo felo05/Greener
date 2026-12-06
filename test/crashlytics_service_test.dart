@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:greener/core/services/crashlytics_service/crashlytics_service.dart';
@@ -40,5 +41,30 @@ void main() {
     await expectLater(service.recordError('e', null), completes);
     await expectLater(service.setUserId('u1'), completes);
     expect(() => service.log('m'), returnsNormally);
+  });
+
+  group('recordNonFatal', () {
+    setUp(() {
+      when(() => firebase.recordError(any<Object>(), any<StackTrace?>(),
+          reason: any<Object?>(named: 'reason'))).thenAnswer((_) async {});
+    });
+
+    test('reports real bugs with their reason', () async {
+      await service.recordNonFatal(StateError('bad'), StackTrace.empty,
+          reason: 'Could not load garden ids');
+
+      verify(() => firebase.recordError(any<Object>(), StackTrace.empty,
+          reason: 'Could not load garden ids')).called(1);
+    });
+
+    test('skips being offline: not a bug, just noise', () async {
+      await service.recordNonFatal(
+          FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
+          StackTrace.empty,
+          reason: 'Could not load garden ids');
+
+      verifyNever(() => firebase.recordError(any<Object>(),
+          any<StackTrace?>(), reason: any<Object?>(named: 'reason')));
+    });
   });
 }

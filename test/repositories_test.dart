@@ -13,6 +13,7 @@ import 'package:greener/feature/authentication/repository/authentication_reposit
 import 'package:greener/feature/profile/repository/profile_repository.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'helpers/fake_crashlytics.dart';
 import 'helpers/firebase_fakes.dart';
 
 class _MockAuth extends Mock implements FirebaseAuth {}
@@ -86,6 +87,7 @@ void main() {
         fireStore: db.instance,
         apiService: api,
         googleSignIn: google,
+        crashlytics: FakeCrashlytics(),
       );
     }
 

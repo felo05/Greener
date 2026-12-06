@@ -3,12 +3,12 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository.dart';
 
 import '../../../core/constants/kapi.dart';
 import '../../../core/utils/failure.dart';
+import '../../../core/services/crashlytics_service/i_crashlytics_service.dart';
 import '../../../core/services/notification_service/i_notification_service.dart';
 import '../../../core/services/api_service/i_api_service.dart';
 import '../../../core/services/storage_service/i_storage_service.dart';
@@ -22,12 +22,14 @@ class AuthenticationRepository implements IAuthenticationRepository {
     required FirebaseFirestore fireStore,
     required IApiService apiService,
     required GoogleSignIn googleSignIn,
+    required ICrashlyticsService crashlytics,
   })  : _storageService = storageService,
         _notificationService = notificationService,
         _firebaseAuth = firebaseAuth,
         _fireStore = fireStore,
         _apiService = apiService,
-        _googleSignIn = googleSignIn;
+        _googleSignIn = googleSignIn,
+        _crashlytics = crashlytics;
 
   final IStorageService _storageService;
   final INotificationService _notificationService;
@@ -35,6 +37,7 @@ class AuthenticationRepository implements IAuthenticationRepository {
   final FirebaseFirestore _fireStore;
   final IApiService _apiService;
   final GoogleSignIn _googleSignIn;
+  final ICrashlyticsService _crashlytics;
   bool _googleInitialized = false;
 
   Future<void> _ensureGoogleInitialized() async {
@@ -178,8 +181,9 @@ class AuthenticationRepository implements IAuthenticationRepository {
         });
       }
       await _notificationService.addPlantReminders(reminders);
-    } catch (e) {
-      debugPrint('Could not restore plant reminders: $e');
+    } catch (e, stack) {
+      await _crashlytics.recordNonFatal(e, stack,
+          reason: 'Could not restore plant reminders');
     }
   }
 
@@ -258,8 +262,9 @@ class AuthenticationRepository implements IAuthenticationRepository {
     try {
       final data = (await _fireStore.collection('users').doc(uid).get()).data();
       if (data != null) await _storageService.setUser(UserModel.fromJson(data));
-    } catch (e) {
-      debugPrint('Could not refresh local user: $e');
+    } catch (e, stack) {
+      await _crashlytics.recordNonFatal(e, stack,
+          reason: 'Could not refresh local user');
     }
   }
 }

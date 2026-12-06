@@ -5,6 +5,7 @@ import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'i_notification_service.dart';
+import '../crashlytics_service/i_crashlytics_service.dart';
 import '../storage_service/i_storage_service.dart';
 
 /// Schedules the 8 AM / 8 PM plant-care reminders.
@@ -12,10 +13,11 @@ import '../storage_service/i_storage_service.dart';
 /// Replaces the old static `NotificationHelper`; obtain it through
 /// `sl<INotificationService>()` or constructor injection.
 class NotificationService implements INotificationService {
-  NotificationService(this._storageService, this._plugin);
+  NotificationService(this._storageService, this._plugin, this._crashlytics);
 
   final IStorageService _storageService;
   final FlutterLocalNotificationsPlugin _plugin;
+  final ICrashlyticsService _crashlytics;
 
   /// Reminder data per plant id. Always initialized, so it can never be read
   /// before [initialize] (the old `static late` field could).
@@ -72,8 +74,9 @@ class NotificationService implements INotificationService {
     try {
       final zone = await FlutterTimezone.getLocalTimezone();
       tz.setLocalLocation(tz.getLocation(zone.identifier));
-    } catch (e) {
-      debugPrint('Could not resolve local time zone, using UTC: $e');
+    } catch (e, stack) {
+      await _crashlytics.recordNonFatal(e, stack,
+          reason: 'Could not resolve local time zone, using UTC');
     }
   }
 

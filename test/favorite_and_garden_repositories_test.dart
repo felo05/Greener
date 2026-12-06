@@ -9,6 +9,7 @@ import 'package:greener/feature/home/model/plant_model.dart';
 import 'package:greener/feature/my_garden/repository/my_garden_repository.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'helpers/fake_crashlytics.dart';
 import 'helpers/firebase_fakes.dart';
 
 class _MockAi extends Mock implements IAiService {}
@@ -53,7 +54,10 @@ void main() {
 
     setUp(() {
       repo = FavoriteRepository(
-          storageService: storage, fireStore: db.instance, aiService: ai);
+          storageService: storage,
+          fireStore: db.instance,
+          aiService: ai,
+          crashlytics: FakeCrashlytics());
     });
 
     test('a plant new to Firestore gets a care schedule and is stored',
@@ -158,6 +162,7 @@ void main() {
         notificationService: notifications,
         fireStore: db.instance,
         aiService: ai,
+        crashlytics: FakeCrashlytics(),
       );
     });
 

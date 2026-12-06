@@ -3,6 +3,8 @@ import 'package:dartz/dartz.dart';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter/foundation.dart';
 
+import '../crashlytics_service/i_crashlytics_service.dart';
+
 import '../../utils/failure.dart';
 import 'i_ai_service.dart';
 import '../../utils/image_mime_type.dart';
@@ -13,9 +15,10 @@ import '../../utils/image_mime_type.dart';
 /// Firebase decides which project is billed, and can be protected with App
 /// Check. All prompts live here.
 class GeminiAiService implements IAiService {
-  GeminiAiService(this._ai);
+  GeminiAiService(this._ai, this._crashlytics);
 
   final FirebaseAI _ai;
+  final ICrashlyticsService _crashlytics;
 
   /// Fast, inexpensive multimodal model; text and image input.
   static const String _model = 'gemini-3.5-flash-lite';
@@ -65,8 +68,9 @@ class GeminiAiService implements IAiService {
       ]);
       final parsed = parseCareSchedule(response.text);
       if (parsed != null) return parsed;
-    } catch (e) {
-      debugPrint('Care schedule request failed, using defaults: $e');
+    } catch (e, stack) {
+      await _crashlytics.recordNonFatal(e, stack,
+          reason: 'Care schedule request failed, using defaults');
     }
     return Map<String, dynamic>.from(_defaultCareSchedule);
   }
