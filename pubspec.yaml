@@ -41,6 +41,10 @@ dependencies:
   firebase_app_check: ^0.5.2
   firebase_storage: ^14.1.0
   hive_ce: ^2.24.0
+  firebase_remote_config:
+  package_info_plus:
+  url_launcher:
+  firebase_crashlytics:
   # 2.6 adds a native zlib build hook that needs Visual Studio C++ tools to
   # run `flutter test` on Windows; its speedup only matters for large boxes.
   hive_ce_flutter: ">=2.5.0 <2.6.0"
