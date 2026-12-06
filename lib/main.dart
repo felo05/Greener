@@ -1,4 +1,7 @@
+import 'dart:ui';
+
 import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +13,7 @@ import 'package:greener/feature/home/main_screen.dart';
 import 'package:greener/core/di/service_locator.dart';
 import 'package:greener/core/firebase_options.dart';
 import 'package:greener/core/services/api_service/i_api_service.dart';
+import 'package:greener/core/services/crashlytics_service/i_crashlytics_service.dart';
 import 'package:greener/core/services/storage_service/i_storage_service.dart';
 import 'package:greener/feature/favorite/repository/i_favorite_repository.dart';
 import 'package:greener/feature/favorite/viewmodel/favorite_cubit.dart';
@@ -24,12 +28,37 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  await _setUpCrashReporting();
   await _activateAppCheck();
   // Needs Firebase: the Perenual key is read from Firestore.
   sl<IApiService>().initialize();
   // Firebase Auth's persisted session decides whether the user is logged in.
   final isLoggedIn = await sl<IAuthenticationRepository>().restoreSession();
   runApp(MyApp(isLoggedIn: isLoggedIn));
+}
+
+/// Sends uncaught errors to Crashlytics and tags reports with the signed-in
+/// user. Reports are only sent from release/profile builds, so debugging
+/// doesn't fill the console.
+Future<void> _setUpCrashReporting() async {
+  final crashlytics = sl<ICrashlyticsService>();
+  await crashlytics.setCollectionEnabled(!kDebugMode);
+
+  // Errors inside the Flutter framework (build, layout, paint).
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    crashlytics.recordFlutterError(details);
+  };
+  // Uncaught async errors outside the framework.
+  PlatformDispatcher.instance.onError = (error, stack) {
+    crashlytics.recordError(error, stack, fatal: true);
+    return true;
+  };
+
+  // Covers login, logout and the restored session in one place.
+  sl<FirebaseAuth>()
+      .authStateChanges()
+      .listen((user) => crashlytics.setUserId(user?.uid ?? ''));
 }
 
 /// App Check proves requests come from this genuine app, so a copied Firebase
