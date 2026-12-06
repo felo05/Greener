@@ -14,6 +14,8 @@ import 'package:greener/core/di/service_locator.dart';
 import 'package:greener/core/firebase_options.dart';
 import 'package:greener/core/services/api_service/i_api_service.dart';
 import 'package:greener/core/services/crashlytics_service/i_crashlytics_service.dart';
+import 'package:greener/core/services/force_update_service/force_update_screen.dart';
+import 'package:greener/core/services/force_update_service/i_force_update_service.dart';
 import 'package:greener/core/services/storage_service/i_storage_service.dart';
 import 'package:greener/feature/favorite/repository/i_favorite_repository.dart';
 import 'package:greener/feature/favorite/viewmodel/favorite_cubit.dart';
@@ -32,9 +34,11 @@ void main() async {
   await _activateAppCheck();
   // Needs Firebase: the Perenual key is read from Firestore.
   sl<IApiService>().initialize();
+  // Checked first: an outdated build shouldn't reach login or the main screen.
+  final updateRequired = await sl<IForceUpdateService>().isUpdateRequired();
   // Firebase Auth's persisted session decides whether the user is logged in.
   final isLoggedIn = await sl<IAuthenticationRepository>().restoreSession();
-  runApp(MyApp(isLoggedIn: isLoggedIn));
+  runApp(MyApp(isLoggedIn: isLoggedIn, updateRequired: updateRequired));
 }
 
 /// Sends uncaught errors to Crashlytics and tags reports with the signed-in
@@ -86,9 +90,14 @@ Future<void> _activateAppCheck() async {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key, required this.isLoggedIn});
+  const MyApp({
+    super.key,
+    required this.isLoggedIn,
+    this.updateRequired = false,
+  });
 
   final bool isLoggedIn;
+  final bool updateRequired;
 
   @override
   Widget build(BuildContext context) {
@@ -108,11 +117,13 @@ class MyApp extends StatelessWidget {
         designSize: const Size(360, 640),
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          home: storageService.isFirstTime()
-              ? const OnboardingScreen()
-              : isLoggedIn
-                  ? const MainScreen()
-                  : const LoginScreen(),
+          home: updateRequired
+              ? ForceUpdateScreen(sl<IForceUpdateService>())
+              : storageService.isFirstTime()
+                  ? const OnboardingScreen()
+                  : isLoggedIn
+                      ? const MainScreen()
+                      : const LoginScreen(),
         ),
       ),
     );

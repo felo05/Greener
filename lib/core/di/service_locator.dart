@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_it/get_it.dart';
@@ -24,6 +25,8 @@ import '../../feature/authentication/repository/authentication_repository_implem
 import '../services/ai_service/i_ai_service.dart';
 import '../services/crashlytics_service/crashlytics_service.dart';
 import '../services/crashlytics_service/i_crashlytics_service.dart';
+import '../services/force_update_service/force_update_service.dart';
+import '../services/force_update_service/i_force_update_service.dart';
 import '../services/api_service/i_api_service.dart';
 import '../services/notification_service/i_notification_service.dart';
 import '../services/storage_service/i_storage_service.dart';
@@ -47,6 +50,9 @@ Future<void> setupServiceLocator() async {
   sl.registerLazySingleton<FirebaseCrashlytics>(
     () => FirebaseCrashlytics.instance,
   );
+  sl.registerLazySingleton<FirebaseRemoteConfig>(
+    () => FirebaseRemoteConfig.instance,
+  );
   // Gemini via Firebase AI Logic: no API key in the app.
   sl.registerLazySingleton<FirebaseAI>(FirebaseAI.googleAI);
   sl.registerLazySingleton<FlutterLocalNotificationsPlugin>(
@@ -60,6 +66,9 @@ Future<void> setupServiceLocator() async {
   sl.registerLazySingleton<IStorageService>(() => StorageService.instance);
   sl.registerLazySingleton<IAiService>(() => GeminiAiService(sl(), sl()));
   sl.registerLazySingleton<ICrashlyticsService>(() => CrashlyticsService(sl()));
+  sl.registerLazySingleton<IForceUpdateService>(
+    () => ForceUpdateService(sl(), sl()),
+  );
   sl.registerLazySingleton<INotificationService>(
     () => NotificationService(sl(), sl(), sl()),
   );
