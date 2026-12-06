@@ -14,6 +14,8 @@ typedef _Json = Map<String, dynamic>;
 ///
 /// Used instead of fake_cloud_firestore, which conflicts with equatable ^3.
 /// Anything else the code calls throws UnimplementedError (from [Fake]).
+/// Sentinels such as `FieldValue.arrayUnion` are stored as-is, not applied;
+/// FieldValue implements `==`, so assert on them through [updates].
 class InMemoryFirestore {
   InMemoryFirestore([Map<String, Map<String, dynamic>>? initial]) : data = {...?initial};
 
@@ -79,6 +81,19 @@ class _FakeSnapshot extends Fake implements DocumentSnapshot<_Json> {
 
   @override
   _Json? data() => _doc == null ? null : {..._doc};
+
+  /// Like Firestore, reading a field that isn't there throws a StateError.
+  @override
+  dynamic get(Object field) {
+    final doc = _doc;
+    if (doc == null || !doc.containsKey(field)) {
+      throw StateError('field "$field" does not exist within the snapshot');
+    }
+    return doc[field];
+  }
+
+  @override
+  dynamic operator [](Object field) => get(field);
 }
 
 /// [IStorageService] backed by fields, so tests can inspect what was saved.
