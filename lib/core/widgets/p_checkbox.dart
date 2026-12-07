@@ -18,19 +18,23 @@ class BaseCheckbox extends StatelessWidget {
       this.isRadio = false,
       this.size = 20.0,
       this.onTap,
-      this.padding = const EdgeInsets.only(right: 16, left: 16, top: 8, bottom: 8)});
+      this.padding =
+          const EdgeInsets.only(right: 16, left: 16, top: 8, bottom: 8)});
 
   @override
   Widget build(BuildContext context) {
-    final Color activeColor = isDisabled ? Constants.gray50 : Constants.brand600;
+    final Color activeColor =
+        isDisabled ? Constants.gray50 : Constants.brand600;
     final Color iconColor = isDisabled ? Constants.gray300 : Colors.white;
-    final Color bgColor = (state == CheckboxState.unchecked) ? Colors.transparent : activeColor;
+    final Color bgColor =
+        (state == CheckboxState.unchecked) ? Colors.transparent : activeColor;
     Color borderColor;
     final double borderWidth = isRadio ? 1 : 2;
 
     if (isDisabled) {
       borderColor = Constants.gray300;
-    } else if (state == CheckboxState.checked || state == CheckboxState.indeterminate) {
+    } else if (state == CheckboxState.checked ||
+        state == CheckboxState.indeterminate) {
       borderColor = Constants.brand600;
     } else {
       borderColor = Constants.gray300;
@@ -39,8 +43,8 @@ class BaseCheckbox extends StatelessWidget {
     Widget? icon;
     switch (state) {
       case CheckboxState.checked:
-        icon =
-            PImage(isRadio ? 'radio_unselected_icon' : 'check', color: iconColor, width: size * 0.4, height: size * 0.4);
+        icon = PImage(isRadio ? 'radio_unselected_icon' : 'check',
+            color: iconColor, width: size * 0.4, height: size * 0.4);
         break;
       case CheckboxState.indeterminate:
         icon = Icon(Icons.remove, size: size * 0.64, color: iconColor);

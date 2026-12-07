@@ -103,8 +103,11 @@ class PBottomSheetMenu extends StatelessWidget {
         }
       },
       child: PImage(
-        (mapOfSvgs?.length ?? 0) > 1 ? '3-dots-vertical' : mapOfSvgs![mapOfSvgs!.keys.first]!,
-        color: (mapOfSvgs?.length ?? 0) > 1 ? Constants.gray500 : Constants.yellow,
+        (mapOfSvgs?.length ?? 0) > 1
+            ? '3-dots-vertical'
+            : mapOfSvgs![mapOfSvgs!.keys.first]!,
+        color:
+            (mapOfSvgs?.length ?? 0) > 1 ? Constants.gray500 : Constants.yellow,
         height: 20, // svgSize?[mapOfSvgs!.values.first],
         width: 20, // svgSize?[mapOfSvgs!.values.first],
         fit: fit ?? BoxFit.cover,
@@ -180,7 +183,8 @@ class PBottomSheetMenu extends StatelessWidget {
         isScrollControlled: isScrollControlled,
         useSafeArea: true,
         context: context,
-        routeSettings: routeName == null ? null : RouteSettings(name: routeName),
+        routeSettings:
+            routeName == null ? null : RouteSettings(name: routeName),
         builder: (context) {
           return PopScope(
             canPop: true,
@@ -191,18 +195,25 @@ class PBottomSheetMenu extends StatelessWidget {
               }
             },
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: isTablet ? Constants.getFixedHorizontalPadding(context) : 0),
+              padding: EdgeInsets.symmetric(
+                  horizontal: isTablet
+                      ? Constants.getFixedHorizontalPadding(context)
+                      : 0),
               // Use Material (not a colored DecoratedBox) so ListTile/CheckboxListTile
               // ink and backgrounds paint correctly inside the sheet.
               child: Material(
                 color: Constants.white,
-                borderRadius: const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20)),
+                borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(20),
+                    topRight: Radius.circular(20)),
                 clipBehavior: Clip.antiAlias,
                 child: AnimatedPadding(
                   duration: Duration.zero,
                   curve: Curves.linear,
                   padding: hasKeyboardPadding
-                      ? EdgeInsets.only(bottom: max(MediaQuery.of(context).viewInsets.bottom, 8.h))
+                      ? EdgeInsets.only(
+                          bottom: max(
+                              MediaQuery.of(context).viewInsets.bottom, 8.h))
                       : EdgeInsets.zero,
                   child: SafeArea(
                     child: Column(
@@ -237,7 +248,9 @@ class PBottomSheetMenu extends StatelessWidget {
                           if (!showCloseButton) SizedBox(height: 16.h),
                         ],
                         if (child != null)
-                          shouldTakeFullHeight ? Expanded(child: child!) : child!
+                          shouldTakeFullHeight
+                              ? Expanded(child: child!)
+                              : child!
                         else ...[
                           ...mapOfSvgs!.keys.mapIndexed(
                             (i, key) {
@@ -249,29 +262,49 @@ class PBottomSheetMenu extends StatelessWidget {
                                         ? null
                                         : () {
                                             Navigator.pop(context);
-                                            if (onSelected != null) onSelected!(key);
+                                            if (onSelected != null) {
+                                              onSelected!(key);
+                                            }
                                           },
                                     child: Container(
-                                      margin: EdgeInsets.only(left: 8.w, right: 8.w, top: 6.h),
-                                      padding: EdgeInsets.only(left: 12.w, right: 12.w, top: 12.h, bottom: 12.h),
+                                      margin: EdgeInsets.only(
+                                          left: 8.w, right: 8.w, top: 6.h),
+                                      padding: EdgeInsets.only(
+                                          left: 12.w,
+                                          right: 12.w,
+                                          top: 12.h,
+                                          bottom: 12.h),
                                       child: areIconsLeading
                                           ? Row(
-                                              crossAxisAlignment: CrossAxisAlignment.center,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.center,
                                               children: [
-                                                if ((mapOfSvgs?[key] != null && mapOfSvgs![key]!.isNotEmpty)) ...[
+                                                if ((mapOfSvgs?[key] != null &&
+                                                    mapOfSvgs![key]!
+                                                        .isNotEmpty)) ...[
                                                   PImage(
                                                     mapOfSvgs![key]!,
-                                                    height: svgSize?[mapOfSvgs![key]!] ?? 24,
-                                                    width: svgSize?[mapOfSvgs![key]!] ?? 24,
+                                                    height: svgSize?[
+                                                            mapOfSvgs![key]!] ??
+                                                        24,
+                                                    width: svgSize?[
+                                                            mapOfSvgs![key]!] ??
+                                                        24,
                                                     fit: BoxFit.contain,
-                                                    color: disabledOptions.contains(key)
+                                                    color: disabledOptions
+                                                            .contains(key)
                                                         ? Constants.gray300
-                                                        : key.toLowerCase().contains('delete') ||
-                                                                key.toLowerCase().contains('logout')
+                                                        : key.toLowerCase().contains(
+                                                                    'delete') ||
+                                                                key
+                                                                    .toLowerCase()
+                                                                    .contains(
+                                                                        'logout')
                                                             ? Constants.error600
                                                             : showDefaultColor
                                                                 ? null
-                                                                : Constants.gray400,
+                                                                : Constants
+                                                                    .gray400,
                                                   ),
                                                   const SizedBox(
                                                     width: 8,
@@ -279,33 +312,58 @@ class PBottomSheetMenu extends StatelessWidget {
                                                 ],
                                                 Expanded(
                                                   child: Column(
-                                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                                    mainAxisAlignment: MainAxisAlignment.center,
-                                                    mainAxisSize: MainAxisSize.min,
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
                                                     children: [
                                                       PText(
                                                         title: key,
                                                         size: PSize.textMD,
                                                         lineHeight: 1,
-                                                        fontColor: disabledOptions.contains(key)
+                                                        fontColor: disabledOptions
+                                                                .contains(key)
                                                             ? Constants.gray300
-                                                            : (key.toLowerCase().contains('delete') ||
-                                                                    key.toLowerCase().contains('logout')
-                                                                ? Constants.error600
-                                                                : selectedValue == key
-                                                                    ? Constants.brand600
-                                                                    : Constants.gray800),
-                                                        fontWeight: FontWeight.w500,
+                                                            : (key.toLowerCase().contains(
+                                                                        'delete') ||
+                                                                    key
+                                                                        .toLowerCase()
+                                                                        .contains(
+                                                                            'logout')
+                                                                ? Constants
+                                                                    .error600
+                                                                : selectedValue ==
+                                                                        key
+                                                                    ? Constants
+                                                                        .brand600
+                                                                    : Constants
+                                                                        .gray800),
+                                                        fontWeight:
+                                                            FontWeight.w500,
                                                       ),
-                                                      if (mapOfSubtitles?[key] != null) ...[
+                                                      if (mapOfSubtitles?[
+                                                              key] !=
+                                                          null) ...[
                                                         SizedBox(height: 2.h),
                                                         PText(
-                                                          title: mapOfSubtitles![key]!,
+                                                          title:
+                                                              mapOfSubtitles![
+                                                                  key]!,
                                                           size: PSize.textSM,
-                                                          fontColor: disabledOptions.contains(key)
-                                                              ? Constants.gray300
-                                                              : Constants.gray500,
-                                                          fontWeight: FontWeight.w400,
+                                                          fontColor:
+                                                              disabledOptions
+                                                                      .contains(
+                                                                          key)
+                                                                  ? Constants
+                                                                      .gray300
+                                                                  : Constants
+                                                                      .gray500,
+                                                          fontWeight:
+                                                              FontWeight.w400,
                                                         ),
                                                       ],
                                                     ],
@@ -321,36 +379,60 @@ class PBottomSheetMenu extends StatelessWidget {
                                               ],
                                             )
                                           : Row(
-                                              crossAxisAlignment: CrossAxisAlignment.center,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.center,
                                               children: [
                                                 Expanded(
                                                   child: Column(
-                                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                                    mainAxisSize: MainAxisSize.min,
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
                                                     children: [
                                                       PText(
                                                         title: key,
                                                         size: PSize.textMD,
                                                         lineHeight: 1,
-                                                        fontColor: disabledOptions.contains(key)
+                                                        fontColor: disabledOptions
+                                                                .contains(key)
                                                             ? Constants.gray300
-                                                            : (key.toLowerCase().contains('delete') ||
-                                                                    key.toLowerCase().contains('logout')
-                                                                ? Constants.error600
-                                                                : selectedValue == key
-                                                                    ? Constants.brand600
-                                                                    : Constants.gray800),
-                                                        fontWeight: FontWeight.w500,
+                                                            : (key.toLowerCase().contains(
+                                                                        'delete') ||
+                                                                    key
+                                                                        .toLowerCase()
+                                                                        .contains(
+                                                                            'logout')
+                                                                ? Constants
+                                                                    .error600
+                                                                : selectedValue ==
+                                                                        key
+                                                                    ? Constants
+                                                                        .brand600
+                                                                    : Constants
+                                                                        .gray800),
+                                                        fontWeight:
+                                                            FontWeight.w500,
                                                       ),
-                                                      if (mapOfSubtitles?[key] != null) ...[
+                                                      if (mapOfSubtitles?[
+                                                              key] !=
+                                                          null) ...[
                                                         SizedBox(height: 2.h),
                                                         PText(
-                                                          title: mapOfSubtitles![key]!,
+                                                          title:
+                                                              mapOfSubtitles![
+                                                                  key]!,
                                                           size: PSize.textSM,
-                                                          fontColor: disabledOptions.contains(key)
-                                                              ? Constants.gray300
-                                                              : Constants.gray500,
-                                                          fontWeight: FontWeight.w400,
+                                                          fontColor:
+                                                              disabledOptions
+                                                                      .contains(
+                                                                          key)
+                                                                  ? Constants
+                                                                      .gray300
+                                                                  : Constants
+                                                                      .gray500,
+                                                          fontWeight:
+                                                              FontWeight.w400,
                                                         ),
                                                       ],
                                                     ],
@@ -359,20 +441,32 @@ class PBottomSheetMenu extends StatelessWidget {
                                                 SizedBox(
                                                   width: 8.w,
                                                 ),
-                                                if ((mapOfSvgs?[key] != null && mapOfSvgs![key]!.isNotEmpty))
+                                                if ((mapOfSvgs?[key] != null &&
+                                                    mapOfSvgs![key]!
+                                                        .isNotEmpty))
                                                   PImage(
                                                     mapOfSvgs![key]!,
-                                                    height: svgSize?[mapOfSvgs![key]!] ?? 16,
-                                                    width: svgSize?[mapOfSvgs![key]!] ?? 16,
+                                                    height: svgSize?[
+                                                            mapOfSvgs![key]!] ??
+                                                        16,
+                                                    width: svgSize?[
+                                                            mapOfSvgs![key]!] ??
+                                                        16,
                                                     fit: BoxFit.contain,
-                                                    color: disabledOptions.contains(key)
+                                                    color: disabledOptions
+                                                            .contains(key)
                                                         ? Constants.gray300
-                                                        : (key.toLowerCase().contains('delete') ||
-                                                                key.toLowerCase().contains('logout')
+                                                        : (key.toLowerCase().contains(
+                                                                    'delete') ||
+                                                                key
+                                                                    .toLowerCase()
+                                                                    .contains(
+                                                                        'logout')
                                                             ? Constants.error600
                                                             : showDefaultColor
                                                                 ? null
-                                                                : Constants.gray800),
+                                                                : Constants
+                                                                    .gray800),
                                                   ),
                                                 if (selectedValue == key)
                                                   const PImage(
@@ -401,22 +495,23 @@ class PBottomSheetMenu extends StatelessWidget {
                           ),
                         ],
                         onDonePressed != null
-                                ? Padding(
-                                    padding: EdgeInsets.only(
-                                      left: 16.w,
-                                      right: 16.w,
-                                      top: 12.h,
-                                    ),
-                                    child: PButton(
-                                      onPressed: onDonePressed!,
-                                      title: doneText ?? (isApply ? 'apply' : 'done'),
-                                      style: PStyle.secondary,
-                                      fontWeight: FontWeight.w600,
-                                      size: PSize.textMD,
-                                      isFitWidth: true,
-                                    ),
-                                  )
-                                : const SizedBox.shrink()
+                            ? Padding(
+                                padding: EdgeInsets.only(
+                                  left: 16.w,
+                                  right: 16.w,
+                                  top: 12.h,
+                                ),
+                                child: PButton(
+                                  onPressed: onDonePressed!,
+                                  title:
+                                      doneText ?? (isApply ? 'apply' : 'done'),
+                                  style: PStyle.secondary,
+                                  fontWeight: FontWeight.w600,
+                                  size: PSize.textMD,
+                                  isFitWidth: true,
+                                ),
+                              )
+                            : const SizedBox.shrink()
                       ],
                     ),
                   ),
@@ -426,7 +521,8 @@ class PBottomSheetMenu extends StatelessWidget {
           );
         },
         shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20))));
+            borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(20), topRight: Radius.circular(20))));
   }
 }
 
@@ -460,7 +556,11 @@ class PBottomSheetHeader extends StatelessWidget {
   /// to rebuild.
   final Widget? titleWidget;
 
-  final bool showTitleDivider, isArrowBack, isApply, isLeading, showGestureHandle;
+  final bool showTitleDivider,
+      isArrowBack,
+      isApply,
+      isLeading,
+      showGestureHandle;
   final void Function()? onDonePressed, onClosePressed;
   final PSize? sizeTitle;
   final Widget? iconCreate;
@@ -485,7 +585,9 @@ class PBottomSheetHeader extends StatelessWidget {
           Container(
             width: 48.w,
             height: 4.h,
-            decoration: const BoxDecoration(color: Constants.gray300, borderRadius: BorderRadius.all(Radius.circular(8))),
+            decoration: const BoxDecoration(
+                color: Constants.gray300,
+                borderRadius: BorderRadius.all(Radius.circular(8))),
           ),
         if (title != null || titleWidget != null) ...[
           Padding(
@@ -499,7 +601,9 @@ class PBottomSheetHeader extends StatelessWidget {
             child: titleWidget != null || (title?.isNotEmpty ?? false)
                 ? Row(
                     // Centred against the 36pt button, not hung from the top.
-                    crossAxisAlignment: showCloseButton ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+                    crossAxisAlignment: showCloseButton
+                        ? CrossAxisAlignment.center
+                        : CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: Align(
@@ -509,29 +613,41 @@ class PBottomSheetHeader extends StatelessWidget {
                           // behave that way. Only this one was physical, so a
                           // start-aligned title stayed on the left in Arabic
                           // while the text inside it read right-to-left.
-                          alignment: titleAlignStart ? AlignmentDirectional.centerStart : Alignment.center,
+                          alignment: titleAlignStart
+                              ? AlignmentDirectional.centerStart
+                              : Alignment.center,
                           child: Column(
-                            crossAxisAlignment: titleAlignStart ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+                            crossAxisAlignment: titleAlignStart
+                                ? CrossAxisAlignment.start
+                                : CrossAxisAlignment.center,
                             children: [
                               titleWidget ??
                                   PText(
                                     title: title!,
                                     size: sizeTitle ?? PSize.textLG,
-                                    fontWeight: titleFontWeight ?? FontWeight.w600,
+                                    fontWeight:
+                                        titleFontWeight ?? FontWeight.w600,
                                     fontColor: titleColor ?? Constants.gray800,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                               // Only earns its space when something follows.
-                              if (description != null && description!.isNotEmpty) const SizedBox(height: 2),
-                              if (description != null && description!.isNotEmpty)
+                              if (description != null &&
+                                  description!.isNotEmpty)
+                                const SizedBox(height: 2),
+                              if (description != null &&
+                                  description!.isNotEmpty)
                                 Align(
-                                  alignment: titleAlignStart ? descriptionAlignment : Alignment.center,
+                                  alignment: titleAlignStart
+                                      ? descriptionAlignment
+                                      : Alignment.center,
                                   child: PText(
                                     title: description!,
                                     size: PSize.textSM,
                                     fontColor: Constants.gray600,
                                     fontWeight: FontWeight.w400,
-                                    alignText: titleAlignStart ? TextAlign.start : TextAlign.center,
+                                    alignText: titleAlignStart
+                                        ? TextAlign.start
+                                        : TextAlign.center,
                                   ),
                                 ),
                             ],
@@ -543,13 +659,15 @@ class PBottomSheetHeader extends StatelessWidget {
                       ),
                       if (showCloseButton)
                         PCircularButton(
-                          onPressed: onClosePressed ?? () => Navigator.pop(context),
+                          onPressed:
+                              onClosePressed ?? () => Navigator.pop(context),
                           size: PButtonSizeStyle.buttonSM,
                           // 36pt, per the modal-head spec.
                           width: 36,
                           height: 36,
                           style: PStyle.tertiary,
-                          image: const PImage('close-medium', width: 24, height: 24, color: Constants.gray500),
+                          image: const PImage('close-medium',
+                              width: 24, height: 24, color: Constants.gray500),
                         ),
                     ],
                   )
@@ -559,7 +677,8 @@ class PBottomSheetHeader extends StatelessWidget {
           // been declared and threaded through for a long time without ever
           // being read; honouring it is scoped to this variant so the classic
           // gesture-handle head keeps behaving exactly as it always has.
-          if (showCloseButton && showTitleDivider) const Divider(height: 1, thickness: 1, color: Constants.gray200),
+          if (showCloseButton && showTitleDivider)
+            const Divider(height: 1, thickness: 1, color: Constants.gray200),
         ],
       ],
     );

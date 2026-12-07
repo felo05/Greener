@@ -33,6 +33,7 @@ class PButton extends StatefulWidget {
   final double? height, elevation, width;
   final ImageAlignment iconAlignment;
   final FontWeight? fontWeight;
+
   /// Starts the button locked, as if it had just been tapped.
   final bool singleTap;
   final PButtonSizeStyle buttonSizeStyle;
@@ -119,7 +120,9 @@ class PButton extends StatefulWidget {
   }
 
   Color _baseButtonColor() {
-    return style == PStyle.primary || style == PStyle.secondary ? Constants.brand600 : Constants.white;
+    return style == PStyle.primary || style == PStyle.secondary
+        ? Constants.brand600
+        : Constants.white;
   }
 
   Border? _resolveBorder() {
@@ -128,7 +131,9 @@ class PButton extends StatefulWidget {
       return Border.all(
         width: borderWidth ?? 1,
         color: borderColor ??
-            (style == PStyle.tertiary ? Constants.gray300 : Constants.brandButtonBorderColor),
+            (style == PStyle.tertiary
+                ? Constants.gray300
+                : Constants.brandButtonBorderColor),
       );
     }
     // Default (showBorder == null): only tertiary keeps its gray border.
@@ -162,7 +167,8 @@ class PButton extends StatefulWidget {
   @override
   State<PButton> createState() => _PButtonState();
 
-  Widget _build(BuildContext context, {required bool locked, required VoidCallback onTap}) {
+  Widget _build(BuildContext context,
+      {required bool locked, required VoidCallback onTap}) {
     final activeGradient = _resolveGradient();
 
     return Container(
@@ -171,21 +177,29 @@ class PButton extends StatefulWidget {
       decoration: BoxDecoration(
         gradient: activeGradient,
         color: _resolveBackgroundColor(activeGradient),
-        borderRadius: style == PStyle.link ? null : BorderRadius.circular(borderRadius ?? 9999),
+        borderRadius: style == PStyle.link
+            ? null
+            : BorderRadius.circular(borderRadius ?? 9999),
         border: _resolveBorder(),
         boxShadow: _resolveShadow(),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onPressed != null && !isDisabled && !locked && !isLoading ? onTap : null,
-          borderRadius: style == PStyle.link ? null : BorderRadius.circular(borderRadius ?? 9999),
+          onTap: onPressed != null && !isDisabled && !locked && !isLoading
+              ? onTap
+              : null,
+          borderRadius: style == PStyle.link
+              ? null
+              : BorderRadius.circular(borderRadius ?? 9999),
           child: Container(
             padding: style == PStyle.link
                 ? EdgeInsets.zero
-                : getButtonPadding(buttonSizeStyle), // Standard padding for text buttons
+                : getButtonPadding(
+                    buttonSizeStyle), // Standard padding for text buttons
             constraints: isFitWidth
-                ? BoxConstraints(minHeight: height ?? 0, minWidth: double.infinity)
+                ? BoxConstraints(
+                    minHeight: height ?? 0, minWidth: double.infinity)
                 : BoxConstraints(
                     minHeight: height ?? 0,
                     minWidth: width ?? 0,
@@ -206,7 +220,9 @@ class PButton extends StatefulWidget {
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
                           valueColor: AlwaysStoppedAnimation<Color>(
-                              style == PStyle.tertiary ? Constants.brand600 : Constants.white),
+                              style == PStyle.tertiary
+                                  ? Constants.brand600
+                                  : Constants.white),
                         ),
                       ),
                     ),
@@ -226,7 +242,8 @@ class PButton extends StatefulWidget {
                                 leftIcon!,
                                 color: isDisabled
                                     ? Constants.gray600
-                                    : (style == PStyle.tertiary || style == PStyle.link)
+                                    : (style == PStyle.tertiary ||
+                                            style == PStyle.link)
                                         ? textColor
                                         : Constants.white,
                                 size: 20,
@@ -234,25 +251,31 @@ class PButton extends StatefulWidget {
                             )
                           : leftImage != null
                               ? Padding(
-                                  padding: leftImagePadding ?? const EdgeInsetsDirectional.only(end: 4),
+                                  padding: leftImagePadding ??
+                                      const EdgeInsetsDirectional.only(end: 4),
                                   child: leftImage!,
                                 )
-                              : icon != null && iconAlignment != ImageAlignment.right
+                              : icon != null &&
+                                      iconAlignment != ImageAlignment.right
                                   ? Padding(
-                                      padding: const EdgeInsets.only(right: 4), // spacing: 8
+                                      padding: const EdgeInsets.only(
+                                          right: 4), // spacing: 8
                                       child: Icon(
                                         icon!,
                                         color: isDisabled
                                             ? Constants.gray600
-                                            : (style == PStyle.tertiary || style == PStyle.link)
+                                            : (style == PStyle.tertiary ||
+                                                    style == PStyle.link)
                                                 ? textColor
                                                 : Constants.white,
                                         size: 20,
                                       ),
                                     )
-                                  : image != null && iconAlignment != ImageAlignment.right
+                                  : image != null &&
+                                          iconAlignment != ImageAlignment.right
                                       ? Padding(
-                                          padding: const EdgeInsets.only(right: 4),
+                                          padding:
+                                              const EdgeInsets.only(right: 4),
                                           child: image!,
                                         )
                                       : const SizedBox.shrink(),
@@ -267,7 +290,8 @@ class PButton extends StatefulWidget {
                                   fontColor: isDisabled
                                       ? Constants.gray600
                                       : textColor ??
-                                          (style == PStyle.tertiary || style == PStyle.link
+                                          (style == PStyle.tertiary ||
+                                                  style == PStyle.link
                                               ? Constants.brand600
                                               : Constants.white),
                                   maxLines: 1,
@@ -281,7 +305,8 @@ class PButton extends StatefulWidget {
                                 fontColor: isDisabled
                                     ? Constants.gray600
                                     : textColor ??
-                                        (style == PStyle.tertiary || style == PStyle.link
+                                        (style == PStyle.tertiary ||
+                                                style == PStyle.link
                                             ? Constants.brand600
                                             : Constants.white),
                                 maxLines: titleMaxLines,
@@ -291,18 +316,21 @@ class PButton extends StatefulWidget {
                       ),
                       icon != null && iconAlignment == ImageAlignment.right
                           ? Padding(
-                              padding: const EdgeInsets.only(left: 4), // spacing: 8
+                              padding:
+                                  const EdgeInsets.only(left: 4), // spacing: 8
                               child: Icon(
                                 icon,
                                 color: isDisabled
                                     ? Constants.gray600
-                                    : (style == PStyle.tertiary || style == PStyle.link)
+                                    : (style == PStyle.tertiary ||
+                                            style == PStyle.link)
                                         ? textColor
                                         : Constants.white,
                                 size: 20,
                               ),
                             )
-                          : image != null && iconAlignment == ImageAlignment.right
+                          : image != null &&
+                                  iconAlignment == ImageAlignment.right
                               ? Padding(
                                   padding: const EdgeInsets.only(left: 4),
                                   child: image!,
@@ -334,7 +362,8 @@ class _PButtonState extends State<PButton> {
     if (_locked) return;
     onPressed();
     setState(() => _locked = true);
-    _unlockTimer = Timer(Duration(seconds: widget.addDelay == true ? 10 : 3), () {
+    _unlockTimer =
+        Timer(Duration(seconds: widget.addDelay == true ? 10 : 3), () {
       if (mounted) setState(() => _locked = false);
     });
   }
@@ -346,5 +375,6 @@ class _PButtonState extends State<PButton> {
   }
 
   @override
-  Widget build(BuildContext context) => widget._build(context, locked: _locked, onTap: _onTap);
+  Widget build(BuildContext context) =>
+      widget._build(context, locked: _locked, onTap: _onTap);
 }

@@ -38,12 +38,15 @@ class PImage extends StatelessWidget {
         ? SvgPicture.asset(
             "assets/imgs_png/$imageName.svg",
             matchTextDirection: matchTextDirection,
-            colorFilter: color == null ? null : ColorFilter.mode(color!, BlendMode.srcIn),
+            colorFilter: color == null
+                ? null
+                : ColorFilter.mode(color!, BlendMode.srcIn),
             fit: fit,
             height: height,
             width: width,
             semanticsLabel: label,
-            placeholderBuilder: placeHolder != null ? (context) => placeHolder! : null,
+            placeholderBuilder:
+                placeHolder != null ? (context) => placeHolder! : null,
             errorBuilder: errorBuilder,
           )
         : Image.asset(

@@ -8,7 +8,11 @@ class PDropdown extends StatefulWidget {
   final List<String> menuNames;
   final List<Widget>? menuIcons;
   final void Function(String? value) onChanged;
-  const PDropdown({super.key, required this.menuNames, this.menuIcons, required this.onChanged});
+  const PDropdown(
+      {super.key,
+      required this.menuNames,
+      this.menuIcons,
+      required this.onChanged});
 
   @override
   State<PDropdown> createState() => _PDropdownState();
@@ -30,7 +34,9 @@ class _PDropdownState extends State<PDropdown> {
                   .mapIndexed((i, item) => DropdownOption<String>(
                         value: item,
                         label: item,
-                        icon: widget.menuIcons != null ? widget.menuIcons![i] : null,
+                        icon: widget.menuIcons != null
+                            ? widget.menuIcons![i]
+                            : null,
                       ))
                   .toList(),
             ),

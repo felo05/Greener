@@ -5,11 +5,8 @@ class CategoriesModel {
   final String image;
   final QueryParametersModel queryParameters;
 
-  const CategoriesModel({
-    required this.name,
-    required this.image,
-    required this.queryParameters
-  });
+  const CategoriesModel(
+      {required this.name, required this.image, required this.queryParameters});
 
   static const List<CategoriesModel> categoriesInHome = [
     CategoriesModel(

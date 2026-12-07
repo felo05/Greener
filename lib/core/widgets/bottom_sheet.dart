@@ -20,7 +20,8 @@ class ModalBottomSheet {
     final isTablet = PDeviceType.isTablet(context);
     showModalBottomSheet<void>(
         context: context,
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width / (isTablet ? 1.5 : 1)),
+        constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width / (isTablet ? 1.5 : 1)),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.only(
             topRight: Radius.circular(40),
@@ -50,33 +51,40 @@ class ModalBottomSheet {
                       .map((e) => Material(
                             type: MaterialType.transparency,
                             child: ListTile(
-                          visualDensity: VisualDensity.compact,
-                          onTap: () {
-                            getType(e);
-                          },
-                          minLeadingWidth: isMinLeadingWidth,
-                          minVerticalPadding: 0,
-                          title: PText(
-                            title: e,
-                            fontColor: e.toLowerCase().contains('delete') ? Constants.red1 : Constants.gray800,
-                            size: fontSize,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          leading: menuItems[e] != null && menuItems[e]!.isNotEmpty
-                              ? iconColor == null
-                                  ? PImage(
-                                      menuItems[e]!,
-                                      width: widthIcon,
-                                      height: heightIcon,
-                                      color: e.toLowerCase().contains('delete') ? Constants.red1 : Constants.gray800,
-                                    )
-                                  : PImage(
-                                      menuItems[e]!,
-                                      width: 30,
-                                      height: 30,
-                                      fit: BoxFit.cover,
-                                    )
-                              : null),
+                                visualDensity: VisualDensity.compact,
+                                onTap: () {
+                                  getType(e);
+                                },
+                                minLeadingWidth: isMinLeadingWidth,
+                                minVerticalPadding: 0,
+                                title: PText(
+                                  title: e,
+                                  fontColor: e.toLowerCase().contains('delete')
+                                      ? Constants.red1
+                                      : Constants.gray800,
+                                  size: fontSize,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                leading: menuItems[e] != null &&
+                                        menuItems[e]!.isNotEmpty
+                                    ? iconColor == null
+                                        ? PImage(
+                                            menuItems[e]!,
+                                            width: widthIcon,
+                                            height: heightIcon,
+                                            color: e
+                                                    .toLowerCase()
+                                                    .contains('delete')
+                                                ? Constants.red1
+                                                : Constants.gray800,
+                                          )
+                                        : PImage(
+                                            menuItems[e]!,
+                                            width: 30,
+                                            height: 30,
+                                            fit: BoxFit.cover,
+                                          )
+                                    : null),
                           ))
                       .toList(),
                 ),

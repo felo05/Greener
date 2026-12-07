@@ -172,7 +172,6 @@ class Constants {
   static const secondary100 = Color(0xffFFF5D3);
   static const secondary200 = Color(0xFFFFE8A5);
 
-
   static const Color darkViolet = Color.fromRGBO(61, 6, 113, 1);
   static double getFixedHorizontalPadding(BuildContext context) {
     return PDeviceType.isTablet(context) ? 20.0.w : 16.0.w;

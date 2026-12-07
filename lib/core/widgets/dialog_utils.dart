@@ -100,7 +100,9 @@ class DialogUtils {
           canPop: barrierDismissible,
           child: Dialog(
             insetPadding: EdgeInsets.symmetric(
-              horizontal: PDeviceType.isTablet(context) ? MediaQuery.of(context).size.width * 0.2 : 16.w,
+              horizontal: PDeviceType.isTablet(context)
+                  ? MediaQuery.of(context).size.width * 0.2
+                  : 16.w,
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
@@ -162,7 +164,9 @@ class DialogUtils {
 
                     // Message
                     Padding(
-                      padding: EdgeInsets.symmetric(horizontal: Constants.getFixedHorizontalPadding(context)),
+                      padding: EdgeInsets.symmetric(
+                          horizontal:
+                              Constants.getFixedHorizontalPadding(context)),
                       child: PText(
                         title: message,
                         size: PSize.textSM,
@@ -180,7 +184,8 @@ class DialogUtils {
                     ),
                     // Single OK button
                     Padding(
-                      padding: EdgeInsets.all(Constants.getFixedHorizontalPadding(context)),
+                      padding: EdgeInsets.all(
+                          Constants.getFixedHorizontalPadding(context)),
                       child: SizedBox(
                         width: double.infinity,
                         child: PButton(
@@ -313,7 +318,9 @@ class DialogUtils {
 
                   // Message
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: Constants.getFixedHorizontalPadding(context)),
+                    padding: EdgeInsets.symmetric(
+                        horizontal:
+                            Constants.getFixedHorizontalPadding(context)),
                     child: PText(
                       title: message,
                       size: PSize.textSM,
@@ -331,7 +338,8 @@ class DialogUtils {
                   ),
                   // Single OK button
                   Padding(
-                    padding: EdgeInsets.all(Constants.getFixedHorizontalPadding(context)),
+                    padding: EdgeInsets.all(
+                        Constants.getFixedHorizontalPadding(context)),
                     child: SizedBox(
                       width: double.infinity,
                       child: PButton(
@@ -390,7 +398,9 @@ class DialogUtils {
       builder: (BuildContext context) {
         return Dialog(
           insetPadding: EdgeInsets.symmetric(
-              horizontal: PDeviceType.isTablet(context) ? MediaQuery.of(context).size.width * 0.2 : 16.w),
+              horizontal: PDeviceType.isTablet(context)
+                  ? MediaQuery.of(context).size.width * 0.2
+                  : 16.w),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -464,7 +474,9 @@ class DialogUtils {
 
                   // Message
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: Constants.getFixedHorizontalPadding(context)),
+                    padding: EdgeInsets.symmetric(
+                        horizontal:
+                            Constants.getFixedHorizontalPadding(context)),
                     child: PText(
                       title: message,
                       size: PSize.textSM,
@@ -482,7 +494,8 @@ class DialogUtils {
                   ),
                   // Single OK button
                   Padding(
-                    padding: EdgeInsets.all(Constants.getFixedHorizontalPadding(context)),
+                    padding: EdgeInsets.all(
+                        Constants.getFixedHorizontalPadding(context)),
                     child: SizedBox(
                       width: double.infinity,
                       child: PButton(
@@ -538,7 +551,9 @@ class DialogUtils {
           canPop: barrierDismissible,
           child: Dialog(
             insetPadding: EdgeInsets.symmetric(
-                horizontal: PDeviceType.isTablet(context) ? MediaQuery.of(context).size.width * 0.2 : 16.w),
+                horizontal: PDeviceType.isTablet(context)
+                    ? MediaQuery.of(context).size.width * 0.2
+                    : 16.w),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -555,12 +570,15 @@ class DialogUtils {
                       Container(
                           width: 56,
                           height: 56,
-                          margin: EdgeInsets.symmetric(horizontal: Constants.getFixedHorizontalPadding(context)),
+                          margin: EdgeInsets.symmetric(
+                              horizontal:
+                                  Constants.getFixedHorizontalPadding(context)),
                           decoration: BoxDecoration(
                             color: iconContainerBgColor ?? Constants.error50,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: iconContainerBorderColor ?? Constants.brand200,
+                              color: iconContainerBorderColor ??
+                                  Constants.brand200,
                               width: 1,
                             ),
                           ),
@@ -588,7 +606,9 @@ class DialogUtils {
                     ],
                     if (iconWidget != null && icon == null) ...[
                       Padding(
-                        padding: EdgeInsets.symmetric(horizontal: Constants.getFixedHorizontalPadding(context)),
+                        padding: EdgeInsets.symmetric(
+                            horizontal:
+                                Constants.getFixedHorizontalPadding(context)),
                         child: iconWidget,
                       ),
                       SizedBox(height: 8.h),
@@ -596,7 +616,9 @@ class DialogUtils {
                     // Title
 
                     Padding(
-                      padding: EdgeInsets.symmetric(horizontal: Constants.getFixedHorizontalPadding(context)),
+                      padding: EdgeInsets.symmetric(
+                          horizontal:
+                              Constants.getFixedHorizontalPadding(context)),
                       child: PText(
                         title: title,
                         size: PSize.textMD,
@@ -608,7 +630,9 @@ class DialogUtils {
                     if (message.isNotEmpty) ...[
                       SizedBox(height: 4.h),
                       Padding(
-                        padding: EdgeInsets.symmetric(horizontal: Constants.getFixedHorizontalPadding(context)),
+                        padding: EdgeInsets.symmetric(
+                            horizontal:
+                                Constants.getFixedHorizontalPadding(context)),
                         child: PText(
                           title: message,
                           size: PSize.textSM,
@@ -621,7 +645,9 @@ class DialogUtils {
                     if (messageBuilder != null) ...[
                       SizedBox(height: 4.h),
                       Padding(
-                        padding: EdgeInsets.symmetric(horizontal: Constants.getFixedHorizontalPadding(context)),
+                        padding: EdgeInsets.symmetric(
+                            horizontal:
+                                Constants.getFixedHorizontalPadding(context)),
                         child: messageBuilder(context),
                       ),
                     ],
@@ -634,7 +660,8 @@ class DialogUtils {
                     // Buttons
                     IntrinsicHeight(
                       child: Padding(
-                        padding: EdgeInsets.all(Constants.getFixedHorizontalPadding(context)),
+                        padding: EdgeInsets.all(
+                            Constants.getFixedHorizontalPadding(context)),
                         child: Row(
                           children: [
                             // Cancel button
@@ -671,7 +698,8 @@ class DialogUtils {
                                 title: confirmText ?? 'Confirm',
                                 size: PSize.textMD,
                                 textColor: Constants.white,
-                                fillColor: confirmButtonColor ?? Constants.brand600,
+                                fillColor:
+                                    confirmButtonColor ?? Constants.brand600,
                                 fontWeight: FontWeight.w600,
                                 titleMaxLines: 1,
                               ),
@@ -750,7 +778,9 @@ class DialogUtils {
                   if (message.isNotEmpty) ...[
                     SizedBox(height: 4.h),
                     Padding(
-                      padding: EdgeInsets.symmetric(horizontal: Constants.getFixedHorizontalPadding(context)),
+                      padding: EdgeInsets.symmetric(
+                          horizontal:
+                              Constants.getFixedHorizontalPadding(context)),
                       child: PText(
                         title: message,
                         size: PSize.textSM,
@@ -763,15 +793,18 @@ class DialogUtils {
                   ],
                   // Buttons
                   Padding(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: Constants.getFixedHorizontalPadding(context), vertical: 20.h),
+                    padding: EdgeInsets.symmetric(
+                        horizontal:
+                            Constants.getFixedHorizontalPadding(context),
+                        vertical: 20.h),
                     child: Column(
                       children: [
                         // First option button
                         SizedBox(
                           width: double.infinity,
                           child: PButton(
-                            onPressed: () => Navigator.of(context).pop(option1Value),
+                            onPressed: () =>
+                                Navigator.of(context).pop(option1Value),
                             title: option1Text,
                             style: PStyle.tertiary,
                             size: PSize.textMD,
@@ -787,7 +820,8 @@ class DialogUtils {
                         SizedBox(
                           width: double.infinity,
                           child: PButton(
-                            onPressed: () => Navigator.of(context).pop(option2Value),
+                            onPressed: () =>
+                                Navigator.of(context).pop(option2Value),
                             title: option2Text,
                             style: PStyle.tertiary,
                             size: PSize.textMD,
@@ -803,7 +837,8 @@ class DialogUtils {
                         SizedBox(
                           width: double.infinity,
                           child: PButton(
-                            onPressed: () => Navigator.of(context).pop(option3Value),
+                            onPressed: () =>
+                                Navigator.of(context).pop(option3Value),
                             title: option3Text,
                             style: PStyle.link,
                             size: PSize.textMD,
@@ -861,7 +896,8 @@ class DialogUtils {
   }
 
   /// Helper method to show force update dialog using modern dialog
-  static void _showForceUpdateDialogWithContext(BuildContext context, String message) {
+  static void _showForceUpdateDialogWithContext(
+      BuildContext context, String message) {
     try {
       showDeleteConfirmation(
         context: context,
@@ -907,7 +943,8 @@ class DialogUtils {
         url = 'https://apps.apple.com/app/parent-child-care-app/id1152401574';
       } else {
         // Android Play Store URL
-        url = 'https://play.google.com/store/apps/details?id=eu.parent.android.app';
+        url =
+            'https://play.google.com/store/apps/details?id=eu.parent.android.app';
       }
 
       final uri = Uri.parse(url);

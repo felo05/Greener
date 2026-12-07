@@ -65,7 +65,8 @@ class _PChipState extends State<PChip> {
       decoration: BoxDecoration(
         color: widget.bgColor,
         borderRadius: BorderRadius.circular(widget.borderRadius ?? 6.r),
-        border: Border.all(color: widget.borderColor ?? Constants.gray300, width: 1),
+        border: Border.all(
+            color: widget.borderColor ?? Constants.gray300, width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

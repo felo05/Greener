@@ -168,9 +168,12 @@ class PaginatedListViewState extends State<PaginatedListView> {
   @override
   Widget build(BuildContext context) {
     // Show skeleton loader if items are empty and we're loading
-    if (widget.items.isEmpty && widget.isLoading && widget.skeletonBuilder != null) {
-      final ScrollPhysics skeletonPhysics =
-          widget.isScrollEnabled ? const AlwaysScrollableScrollPhysics() : const NeverScrollableScrollPhysics();
+    if (widget.items.isEmpty &&
+        widget.isLoading &&
+        widget.skeletonBuilder != null) {
+      final ScrollPhysics skeletonPhysics = widget.isScrollEnabled
+          ? const AlwaysScrollableScrollPhysics()
+          : const NeverScrollableScrollPhysics();
       return _shimmer(
         ListView.builder(
           shrinkWrap: !widget.isScrollEnabled,
@@ -188,7 +191,8 @@ class PaginatedListViewState extends State<PaginatedListView> {
         if (!widget.isScrollEnabled) return false;
         if (scrollInfo is ScrollEndNotification) {
           // Check if we're near the bottom when scrolling ends
-          if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 300) {
+          if (_scrollController.position.pixels >=
+              _scrollController.position.maxScrollExtent - 300) {
             _checkAndFetchNextPage();
           }
         }
@@ -199,8 +203,12 @@ class PaginatedListViewState extends State<PaginatedListView> {
         // shrinkWrap must be false when this list is inside Expanded (bounded height) so the viewport
         // lays out correctly; true only when nested in another scroll view (isScrollEnabled: false).
         shrinkWrap: !widget.isScrollEnabled,
-        physics: widget.isScrollEnabled ? const AlwaysScrollableScrollPhysics() : const NeverScrollableScrollPhysics(),
-        itemCount: widget.items.length + (widget.headerWidget != null ? 1 : 0) + (_isFetchingNextPage ? 10 : 0),
+        physics: widget.isScrollEnabled
+            ? const AlwaysScrollableScrollPhysics()
+            : const NeverScrollableScrollPhysics(),
+        itemCount: widget.items.length +
+            (widget.headerWidget != null ? 1 : 0) +
+            (_isFetchingNextPage ? 10 : 0),
         itemBuilder: (context, index) {
           if (widget.headerWidget != null && index == 0) {
             return widget.headerWidget!;
@@ -211,7 +219,8 @@ class PaginatedListViewState extends State<PaginatedListView> {
           } else if (_isFetchingNextPage) {
             // Show skeleton loaders if skeletonBuilder is provided, otherwise show circular progress
             if (widget.skeletonBuilder != null) {
-              return _shimmer(widget.skeletonBuilder!(index - widget.items.length));
+              return _shimmer(
+                  widget.skeletonBuilder!(index - widget.items.length));
             } else {
               return const Center(
                 child: Padding(
@@ -230,7 +239,9 @@ class PaginatedListViewState extends State<PaginatedListView> {
         ? (widget.emptyWidget ??
             Column(children: [
               widget.headerWidget ?? const SizedBox.shrink(),
-              widget.headerWidget != null ? const SizedBox(height: 32) : const SizedBox.shrink(),
+              widget.headerWidget != null
+                  ? const SizedBox(height: 32)
+                  : const SizedBox.shrink(),
               widget.emptyWidget ??
                   Center(
                     child: Padding(

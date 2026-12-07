@@ -6,7 +6,8 @@ import '../constants/constants.dart';
 
 /// Helper function to get TextStyle matching PText approach
 /// This function provides consistent text styling that matches the PText widget
-TextStyle getPTextStyle(PSize size, {Color? color, FontWeight? fontWeight, double? lineHeight}) {
+TextStyle getPTextStyle(PSize size,
+    {Color? color, FontWeight? fontWeight, double? lineHeight}) {
   final textStyle = getTextStyle(size);
   return TextStyle(
     overflow: TextOverflow.ellipsis,
@@ -79,7 +80,8 @@ class _PTextRichLinks extends StatefulWidget {
 
 class _PTextRichLinksState extends State<_PTextRichLinks> {
   /// (start, end, recognizer) per URL match in [widget.title].
-  final List<(int, int, TapGestureRecognizer)> _urlRanges = <(int, int, TapGestureRecognizer)>[];
+  final List<(int, int, TapGestureRecognizer)> _urlRanges =
+      <(int, int, TapGestureRecognizer)>[];
 
   @override
   void initState() {
@@ -112,7 +114,8 @@ class _PTextRichLinksState extends State<_PTextRichLinks> {
     for (final RegExpMatch match in _pTextUrlRegexp.allMatches(text)) {
       final String raw = text.substring(match.start, match.end);
       final String target = _pTextNormalizeLaunchUrl(raw);
-      final TapGestureRecognizer recognizer = TapGestureRecognizer()..onTap = () => _pTextOpenUrl(target);
+      final TapGestureRecognizer recognizer = TapGestureRecognizer()
+        ..onTap = () => _pTextOpenUrl(target);
       _urlRanges.add((match.start, match.end, recognizer));
     }
   }
@@ -125,7 +128,9 @@ class _PTextRichLinksState extends State<_PTextRichLinks> {
   /// `substring`.
   List<(int, int)> get _safeHighlights {
     final Color? color = widget.highlightColor;
-    if (color == null || widget.highlightRanges.isEmpty) return const <(int, int)>[];
+    if (color == null || widget.highlightRanges.isEmpty) {
+      return const <(int, int)>[];
+    }
     final int len = widget.title.length;
     final List<(int, int)> out = <(int, int)>[];
     for (final (int s, int e) in widget.highlightRanges) {
@@ -188,7 +193,10 @@ class _PTextRichLinksState extends State<_PTextRichLinks> {
           color: widget.highlightTextColor ?? style.color,
         );
       }
-      children.add(TextSpan(text: text.substring(from, to), style: style, recognizer: recognizer));
+      children.add(TextSpan(
+          text: text.substring(from, to),
+          style: style,
+          recognizer: recognizer));
     }
     if (children.isEmpty) {
       children.add(TextSpan(text: text, style: widget.baseStyle));
@@ -249,9 +257,11 @@ class PText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textStyle = size != null ? getTextStyle(size!) : getTextStyle(PSize.textMD);
+    final textStyle =
+        size != null ? getTextStyle(size!) : getTextStyle(PSize.textMD);
     final double fontSize = customFontSize ?? textStyle.fontSize;
-    final double effectiveLineHeight = lineHeight ?? (textStyle.lineHeight / textStyle.fontSize);
+    final double effectiveLineHeight =
+        lineHeight ?? (textStyle.lineHeight / textStyle.fontSize);
     final bool truncated = maxLength != null && title.length > maxLength!;
     final bool highlightsUsable = highlightRanges.isNotEmpty && !truncated;
     final TextStyle effectiveStyle = TextStyle(
@@ -273,7 +283,8 @@ class PText extends StatelessWidget {
             textDirection: TextDirection.ltr,
             // Truncating shifts every offset past the cut, so a truncated string
             // gives up its highlights rather than misplacing them.
-            child: makeLinksClickable || (highlightsUsable && highlightColor != null)
+            child: makeLinksClickable ||
+                    (highlightsUsable && highlightColor != null)
                 ? _PTextRichLinks(
                     title: title,
                     textAlign: alignText ?? TextAlign.start,
@@ -281,12 +292,16 @@ class PText extends StatelessWidget {
                     linkColor: Constants.brand600,
                     maxLines: maxLines,
                     overflow: overflow,
-                    highlightRanges: highlightsUsable ? highlightRanges : const <(int, int)>[],
+                    highlightRanges: highlightsUsable
+                        ? highlightRanges
+                        : const <(int, int)>[],
                     highlightColor: highlightColor,
                     highlightTextColor: highlightTextColor,
                   )
                 : Text(
-                    maxLength != null && title.length > maxLength! ? '${title.substring(0, maxLength)}â€¦' : title,
+                    maxLength != null && title.length > maxLength!
+                        ? '${title.substring(0, maxLength)}â€¦'
+                        : title,
                     textAlign: alignText ?? TextAlign.start,
                     style: effectiveStyle,
                     maxLines: maxLines,
@@ -319,12 +334,14 @@ class PFitText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final PText text = PText(title: title, size: size, fontColor: fontColor, fontWeight: fontWeight);
+    final PText text = PText(
+        title: title, size: size, fontColor: fontColor, fontWeight: fontWeight);
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double maxWidth = constraints.maxWidth;
         if (!maxWidth.isFinite || title.isEmpty) return text;
-        final TextStyle style = getPTextStyle(size, color: fontColor, fontWeight: fontWeight);
+        final TextStyle style =
+            getPTextStyle(size, color: fontColor, fontWeight: fontWeight);
         bool fits(double width) {
           final TextPainter painter = TextPainter(
             text: TextSpan(text: title, style: style),

@@ -18,7 +18,8 @@ class SimilarPlantsCubit extends Cubit<SimilarPlantsState>
 
   /// Loads plants matching [plantQueryParameters], aborting any request still
   /// running.
-  Future<void> getRelatedPlants(QueryParametersModel plantQueryParameters) async {
+  Future<void> getRelatedPlants(
+      QueryParametersModel plantQueryParameters) async {
     final token = newRequestToken();
     _currentQueryParameters = plantQueryParameters;
     emit(SimilarPlantsLoadingState());

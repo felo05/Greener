@@ -114,7 +114,8 @@ class _PSwitchState extends State<PSwitch> with TickerProviderStateMixin {
                   ? const Color(0xFFD0D5DD) // Darker disabled color
                   : widget.value
                       ? (widget.activeTrackColor ?? Constants.brand500)
-                      : Constants.gray100, // Light gray background for inactive state
+                      : Constants
+                          .gray100, // Light gray background for inactive state
             ),
             child: Stack(
               children: [
@@ -184,11 +185,13 @@ class _PSwitchState extends State<PSwitch> with TickerProviderStateMixin {
                     title: widget.title!,
                     size: widget.fontSize ?? PSize.textSM,
                     maxLines: 3,
-                    fontColor: widget.titleColor ?? Constants.gray900, // Keep same color when disabled
+                    fontColor: widget.titleColor ??
+                        Constants.gray900, // Keep same color when disabled
                     fontWeight: widget.fontWeight,
                   ),
                   // Show description if provided
-                  if (widget.description != null && widget.description!.isNotEmpty) ...[
+                  if (widget.description != null &&
+                      widget.description!.isNotEmpty) ...[
                     SizedBox(height: 4.h),
                     if (widget.fitDescription)
                       PFitText(
@@ -201,7 +204,8 @@ class _PSwitchState extends State<PSwitch> with TickerProviderStateMixin {
                         title: widget.description!,
                         size: PSize.small,
                         maxLines: 2,
-                        fontColor: Constants.gray600, // Keep same color when disabled
+                        fontColor:
+                            Constants.gray600, // Keep same color when disabled
                         fontWeight: FontWeight.w400,
                       ),
                   ],
@@ -212,7 +216,8 @@ class _PSwitchState extends State<PSwitch> with TickerProviderStateMixin {
                       title: 'only_one_payment',
                       size: PSize.medium,
                       maxLines: 3,
-                      fontColor: Constants.gray600, // Keep same color when disabled
+                      fontColor:
+                          Constants.gray600, // Keep same color when disabled
                     ),
                   ],
                 ],

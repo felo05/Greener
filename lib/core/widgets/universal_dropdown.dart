@@ -157,7 +157,6 @@ class _UniversalDropdownState<T> extends State<UniversalDropdown<T>> {
     _overlayEntry = null;
   }
 
-
   DropdownOption<T> _optionForSelectedValue(T val) {
     for (final DropdownOptionGroup<T> group in widget.optionGroups) {
       for (final DropdownOption<T> o in group.options) {
@@ -191,10 +190,11 @@ class _UniversalDropdownState<T> extends State<UniversalDropdown<T>> {
     const maxVisibleItems = 5;
     final searchHeight = widget.hasSearch ? 56.0 : 0.0;
     final footerHeight = widget.footerLabel != null ? 48.0 : 0.0;
-    final estimatedMenuHeight =
-        (allOptions.length > maxVisibleItems ? itemHeight * maxVisibleItems : itemHeight * allOptions.length) +
-            searchHeight +
-            footerHeight;
+    final estimatedMenuHeight = (allOptions.length > maxVisibleItems
+            ? itemHeight * maxVisibleItems
+            : itemHeight * allOptions.length) +
+        searchHeight +
+        footerHeight;
 
     // Smart alignment logic for horizontal position
     double dx = 0;
@@ -224,7 +224,8 @@ class _UniversalDropdownState<T> extends State<UniversalDropdown<T>> {
         // Check if there's enough space below
         final spaceBelow = screenHeight - (buttonOffset.dy + size.height);
         final spaceAbove = buttonOffset.dy;
-        shouldShowAbove = spaceBelow < estimatedMenuHeight && spaceAbove > estimatedMenuHeight;
+        shouldShowAbove = spaceBelow < estimatedMenuHeight &&
+            spaceAbove > estimatedMenuHeight;
         break;
     }
 
@@ -247,7 +248,8 @@ class _UniversalDropdownState<T> extends State<UniversalDropdown<T>> {
           CompositedTransformFollower(
             link: _layerLink,
             showWhenUnlinked: false,
-            offset: Offset(widget.offsetX ?? (dx == 0 ? dx + 20 : dx), dy == 0 ? dy + 20 : dy),
+            offset: Offset(widget.offsetX ?? (dx == 0 ? dx + 20 : dx),
+                dy == 0 ? dy + 20 : dy),
             child: Material(
               elevation: 0,
               borderRadius: BorderRadius.circular(8),
@@ -336,8 +338,13 @@ class _UniversalDropdownState<T> extends State<UniversalDropdown<T>> {
       children: _selected.map((val) {
         final DropdownOption<T> option = _optionForSelectedValue(val);
         return Chip(
-          label: PText(title: option.label, size: PSize.small, fontColor: Constants.gray800),
-          onDeleted: widget.isDisabled || widget.isReadOnly ? null : () => _removePill(val),
+          label: PText(
+              title: option.label,
+              size: PSize.small,
+              fontColor: Constants.gray800),
+          onDeleted: widget.isDisabled || widget.isReadOnly
+              ? null
+              : () => _removePill(val),
         );
       }).toList(),
     );
@@ -372,7 +379,8 @@ class _UniversalDropdownState<T> extends State<UniversalDropdown<T>> {
                 const SizedBox(width: 6),
                 GestureDetector(
                   onTap: () => _removePill(val),
-                  child: const PImage("Close", width: 14, height: 14, color: Constants.gray400),
+                  child: const PImage("Close",
+                      width: 14, height: 14, color: Constants.gray400),
                 ),
               ],
             ],
@@ -388,11 +396,13 @@ class _UniversalDropdownState<T> extends State<UniversalDropdown<T>> {
         link: _layerLink,
         child: IconButton(
           icon: widget.prefixIcon ?? const Icon(Icons.more_vert),
-          onPressed: (widget.isDisabled || widget.isReadOnly) ? null : _toggleDropdown,
+          onPressed:
+              (widget.isDisabled || widget.isReadOnly) ? null : _toggleDropdown,
         ),
       );
     }
-    final fillColor = widget.isDisabled ? Constants.gray100 : Constants.baseWhite;
+    final fillColor =
+        widget.isDisabled ? Constants.gray100 : Constants.baseWhite;
     final fieldPadding = getFieldPadding(widget.dropdownSize);
 
     return CompositedTransformTarget(
@@ -407,7 +417,11 @@ class _UniversalDropdownState<T> extends State<UniversalDropdown<T>> {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: widget.hasBorder
-                    ? (_isFocused ? Constants.brand600 : (widget.isDisabled ? Constants.gray300 : Constants.gray300))
+                    ? (_isFocused
+                        ? Constants.brand600
+                        : (widget.isDisabled
+                            ? Constants.gray300
+                            : Constants.gray300))
                     : Colors.transparent,
                 width: widget.hasBorder ? (_isFocused ? 2.0 : 1.0) : 0.0,
               ),
@@ -421,7 +435,9 @@ class _UniversalDropdownState<T> extends State<UniversalDropdown<T>> {
                     const SizedBox(width: 8),
                   ],
                   Expanded(
-                    child: _selected.isEmpty || _selected.first == null || _selected.first.toString().isEmpty
+                    child: _selected.isEmpty ||
+                            _selected.first == null ||
+                            _selected.first.toString().isEmpty
                         ? PText(
                             title: widget.placeholder ?? 'Select',
                             fontColor: widget.placeholderColor,
@@ -442,7 +458,9 @@ class _UniversalDropdownState<T> extends State<UniversalDropdown<T>> {
                   Container(
                     margin: const EdgeInsets.only(left: 4),
                     child: Icon(
-                      _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                      _isExpanded
+                          ? Icons.keyboard_arrow_up
+                          : Icons.keyboard_arrow_down,
                       color: Constants.gray600,
                       size: 28,
                     ),
@@ -503,7 +521,11 @@ class DropdownOptionGroup<T> {
   final Widget? headerIcon;
   final Widget? headerIndicator;
   final List<DropdownOption<T>> options;
-  DropdownOptionGroup({this.header, this.headerIcon, this.headerIndicator, required this.options});
+  DropdownOptionGroup(
+      {this.header,
+      this.headerIcon,
+      this.headerIndicator,
+      required this.options});
 }
 
 /// Option for dropdown
@@ -619,12 +641,15 @@ class _DropdownMenuState<T> extends State<_DropdownMenu<T>> {
                 ? _buildEmpty()
                 : ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxHeight: allFiltered.length > maxVisibleItems ? listMaxHeight : double.infinity,
+                      maxHeight: allFiltered.length > maxVisibleItems
+                          ? listMaxHeight
+                          : double.infinity,
                     ),
                     child: ListView(
                       shrinkWrap: true,
                       padding: EdgeInsets.zero,
-                      children: filteredGroups.expand(_buildGroupChildren).toList(),
+                      children:
+                          filteredGroups.expand(_buildGroupChildren).toList(),
                     ),
                   ),
           ),
@@ -646,7 +671,8 @@ class _DropdownMenuState<T> extends State<_DropdownMenu<T>> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: Row(
           children: [
-            const PImage("Search", width: 16, height: 16, color: Constants.gray500),
+            const PImage("Search",
+                width: 16, height: 16, color: Constants.gray500),
             const SizedBox(width: 8),
             Expanded(
               child: TextField(
@@ -663,7 +689,8 @@ class _DropdownMenuState<T> extends State<_DropdownMenu<T>> {
                   contentPadding: EdgeInsets.zero,
                   border: InputBorder.none,
                   hintText: widget.searchHint ?? 'Search...',
-                  hintStyle: const TextStyle(color: Constants.gray500, fontSize: 14),
+                  hintStyle:
+                      const TextStyle(color: Constants.gray500, fontSize: 14),
                 ),
               ),
             ),
@@ -677,7 +704,9 @@ class _DropdownMenuState<T> extends State<_DropdownMenu<T>> {
     return [
       if (group.header != null)
         Container(
-          padding: EdgeInsets.symmetric(horizontal: Constants.getFixedHorizontalPadding(context), vertical: 8),
+          padding: EdgeInsets.symmetric(
+              horizontal: Constants.getFixedHorizontalPadding(context),
+              vertical: 8),
           color: Constants.gray100,
           child: Row(
             children: [
@@ -706,7 +735,9 @@ class _DropdownMenuState<T> extends State<_DropdownMenu<T>> {
     return InkWell(
       onTap: () => widget.onSelect(option.value),
       child: Container(
-        color: isSelected && !widget.hasTags ? Constants.gray50 : Constants.baseTransparent,
+        color: isSelected && !widget.hasTags
+            ? Constants.gray50
+            : Constants.baseTransparent,
         padding: widget.menuItemPadding,
         child: Row(
           children: [
@@ -722,7 +753,10 @@ class _DropdownMenuState<T> extends State<_DropdownMenu<T>> {
                   ),
                   borderRadius: BorderRadius.circular(3),
                 ),
-                child: isSelected ? const Icon(Icons.check, color: Constants.baseWhite, size: 12) : null,
+                child: isSelected
+                    ? const Icon(Icons.check,
+                        color: Constants.baseWhite, size: 12)
+                    : null,
               ),
               const SizedBox(width: 12),
             ] else if (option.leading != null) ...[
@@ -734,7 +768,9 @@ class _DropdownMenuState<T> extends State<_DropdownMenu<T>> {
                 title: option.label,
                 size: getFieldText(widget.dropdownSize),
                 fontWeight: widget.fontWeight ?? FontWeight.w400,
-                fontColor: option.isDestructive ? Constants.error500 : Constants.gray800,
+                fontColor: option.isDestructive
+                    ? Constants.error500
+                    : Constants.gray800,
               ),
             ),
             if (option.icon != null && !widget.hasTags) ...[
@@ -746,7 +782,8 @@ class _DropdownMenuState<T> extends State<_DropdownMenu<T>> {
               ),
             ] else if (isSelected && !widget.hasTags) ...[
               const SizedBox(width: 8),
-              const PImage('check', color: Constants.brand600, width: 12, height: 12),
+              const PImage('check',
+                  color: Constants.brand600, width: 12, height: 12),
             ],
           ],
         ),

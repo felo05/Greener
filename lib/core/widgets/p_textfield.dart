@@ -27,8 +27,10 @@ class PTextField extends StatefulWidget {
   final FocusNode? focusNode;
   final void Function(String value)? onSubmitted;
   final TextInputAction? textInputAction;
-  final Widget? Function(BuildContext context, {required int currentLength, required bool isFocused, int? maxLength})?
-      buildCounter;
+  final Widget? Function(BuildContext context,
+      {required int currentLength,
+      required bool isFocused,
+      int? maxLength})? buildCounter;
   final String? Function(String? value)? validator;
   final Widget? prefixIcon;
   final bool? numberKeyboard;
@@ -126,7 +128,8 @@ class _PTextFieldState extends State<PTextField> {
                             ? Constants.brand300
                             : const Color(0xFFED4B9E).withValues(alpha: .20)
                         : null,
-                    borderRadius: BorderRadius.all(Radius.circular(widget.borderRadius + 5)),
+                    borderRadius: BorderRadius.all(
+                        Radius.circular(widget.borderRadius + 5)),
                   ),
             child: TextFormField(
                 focusNode: myFocusNode,
@@ -141,8 +144,9 @@ class _PTextFieldState extends State<PTextField> {
                 autovalidateMode: AutovalidateMode.onUserInteraction,
                 controller: widget.controller ?? controller,
                 obscureText: isObscured,
-                keyboardType:
-                    widget.numberKeyboard == true ? TextInputType.number : widget.textInputType ?? TextInputType.text,
+                keyboardType: widget.numberKeyboard == true
+                    ? TextInputType.number
+                    : widget.textInputType ?? TextInputType.text,
                 inputFormatters: widget.numberKeyboard == true
                     ? [FilteringTextInputFormatter.digitsOnly]
                     : widget.inputFormatters ?? [],
@@ -154,7 +158,6 @@ class _PTextFieldState extends State<PTextField> {
                 maxLines: !isObscured ? widget.maxLines : 1,
                 textInputAction: widget.textInputAction ?? TextInputAction.done,
                 onFieldSubmitted: widget.onSubmitted,
-
                 onChanged: (value) {
                   if (widget.validator != null) {
                     res = widget.validator!(value);
@@ -165,11 +168,14 @@ class _PTextFieldState extends State<PTextField> {
                   widget.feedback?.call(value);
                 },
                 validator: (value) {
-                  return widget.shouldUseValidator && widget.validator != null ? widget.validator!(value) : null;
+                  return widget.shouldUseValidator && widget.validator != null
+                      ? widget.validator!(value)
+                      : null;
                 },
                 decoration: InputDecoration(
                   isDense: widget.isDense ?? false,
-                  contentPadding: widget.contentPadding ?? const EdgeInsets.all(20),
+                  contentPadding:
+                      widget.contentPadding ?? const EdgeInsets.all(20),
                   suffixIcon: widget.isObscured
                       ? IconButton(
                           icon: PImage(
@@ -185,26 +191,39 @@ class _PTextFieldState extends State<PTextField> {
                   prefixIcon: widget.prefixIcon,
                   filled: true,
                   fillColor: widget.fillColor,
-                  hintStyle: const TextStyle(fontWeight: FontWeight.w400, fontSize: 16, color: Constants.gray500),
+                  hintStyle: const TextStyle(
+                      fontWeight: FontWeight.w400,
+                      fontSize: 16,
+                      color: Constants.gray500),
                   focusedBorder: widget.focuseInputBorder ??
                       OutlineInputBorder(
                         borderSide: BorderSide(
-                            color: !isValid && !widget.shouldUseValidator ? Constants.red : widget.focusedColor, width: 1),
-                        borderRadius: BorderRadius.all(Radius.circular(widget.borderRadius)),
+                            color: !isValid && !widget.shouldUseValidator
+                                ? Constants.red
+                                : widget.focusedColor,
+                            width: 1),
+                        borderRadius: BorderRadius.all(
+                            Radius.circular(widget.borderRadius)),
                       ),
                   errorBorder: OutlineInputBorder(
                     borderSide: const BorderSide(color: Constants.red1),
-                    borderRadius: BorderRadius.all(Radius.circular(widget.borderRadius)),
+                    borderRadius:
+                        BorderRadius.all(Radius.circular(widget.borderRadius)),
                   ),
                   focusedErrorBorder: OutlineInputBorder(
                     borderSide: const BorderSide(color: Constants.red),
-                    borderRadius: BorderRadius.all(Radius.circular(widget.borderRadius)),
+                    borderRadius:
+                        BorderRadius.all(Radius.circular(widget.borderRadius)),
                   ),
                   enabledBorder: widget.enabledInputBorder ??
                       OutlineInputBorder(
                         borderSide: BorderSide(
-                            color: !isValid && !widget.shouldUseValidator ? Constants.red : widget.borderColor, width: 1),
-                        borderRadius: BorderRadius.all(Radius.circular(widget.borderRadius)),
+                            color: !isValid && !widget.shouldUseValidator
+                                ? Constants.red
+                                : widget.borderColor,
+                            width: 1),
+                        borderRadius: BorderRadius.all(
+                            Radius.circular(widget.borderRadius)),
                       ),
                   disabledBorder: const OutlineInputBorder(
                     borderSide: BorderSide(
@@ -214,10 +233,13 @@ class _PTextFieldState extends State<PTextField> {
                   ),
                   border: OutlineInputBorder(
                     borderSide: BorderSide(
-                      color: !isValid && !widget.shouldUseValidator ? Constants.red : widget.borderColor,
+                      color: !isValid && !widget.shouldUseValidator
+                          ? Constants.red
+                          : widget.borderColor,
                       width: 1,
                     ),
-                    borderRadius: BorderRadius.all(Radius.circular(widget.borderRadius)),
+                    borderRadius:
+                        BorderRadius.all(Radius.circular(widget.borderRadius)),
                   ),
                   hintText: widget.hintText,
                 )),

@@ -21,7 +21,8 @@ class ToastersUtil {
     // Clean up old entries to prevent memory leaks
     _cleanupOldEntries(now);
 
-    if (lastShown == null || now.difference(lastShown) > _toastThrottleDuration) {
+    if (lastShown == null ||
+        now.difference(lastShown) > _toastThrottleDuration) {
       _lastToastTimes[message] = now;
       return true;
     }
@@ -53,19 +54,25 @@ class ToastersUtil {
     final BuildContext? context = MyApp.navigatorKey.currentContext;
     // If there is no context yet, return a no-op controller to avoid crashes
     if (context == null) {
-      final ValueNotifier<_ProgressToastState> dummyState =
-          ValueNotifier<_ProgressToastState>(_ProgressToastState(title: title, subtitle: subtitle, progress: 0.0));
-      return ProgressToastController._(
-          _ProgressToastHandle(entry: OverlayEntry(builder: (_) => const SizedBox.shrink()), state: dummyState));
+      final ValueNotifier<_ProgressToastState> dummyState = ValueNotifier<
+              _ProgressToastState>(
+          _ProgressToastState(title: title, subtitle: subtitle, progress: 0.0));
+      return ProgressToastController._(_ProgressToastHandle(
+          entry: OverlayEntry(builder: (_) => const SizedBox.shrink()),
+          state: dummyState));
     }
-    final OverlayState? overlayState = Overlay.maybeOf(context, rootOverlay: true);
+    final OverlayState? overlayState =
+        Overlay.maybeOf(context, rootOverlay: true);
     if (overlayState == null) {
-      final ValueNotifier<_ProgressToastState> dummyState =
-          ValueNotifier<_ProgressToastState>(_ProgressToastState(title: title, subtitle: subtitle, progress: 0.0));
-      return ProgressToastController._(
-          _ProgressToastHandle(entry: OverlayEntry(builder: (_) => const SizedBox.shrink()), state: dummyState));
+      final ValueNotifier<_ProgressToastState> dummyState = ValueNotifier<
+              _ProgressToastState>(
+          _ProgressToastState(title: title, subtitle: subtitle, progress: 0.0));
+      return ProgressToastController._(_ProgressToastHandle(
+          entry: OverlayEntry(builder: (_) => const SizedBox.shrink()),
+          state: dummyState));
     }
-    final ValueNotifier<_ProgressToastState> state = ValueNotifier<_ProgressToastState>(
+    final ValueNotifier<_ProgressToastState> state =
+        ValueNotifier<_ProgressToastState>(
       _ProgressToastState(title: title, subtitle: subtitle, progress: 0.0),
     );
 
@@ -88,9 +95,13 @@ class ToastersUtil {
                     ),
                     constraints: BoxConstraints(minHeight: 56.h),
                     decoration: const BoxDecoration(
-                      borderRadius: BorderRadius.only(bottomRight: Radius.circular(12), topRight: Radius.circular(12)),
+                      borderRadius: BorderRadius.only(
+                          bottomRight: Radius.circular(12),
+                          topRight: Radius.circular(12)),
                       color: Constants.white,
-                      border: Border(left: BorderSide(color: Constants.brand600, width: 3)),
+                      border: Border(
+                          left:
+                              BorderSide(color: Constants.brand600, width: 3)),
                       boxShadow: Constants.shadowDropdown,
                     ),
                     child: IntrinsicWidth(
@@ -116,7 +127,8 @@ class ToastersUtil {
                                       backgroundColor: trackColor,
                                     ),
                                     PText(
-                                      title: '${(value.progress * 100).toInt()}%',
+                                      title:
+                                          '${(value.progress * 100).toInt()}%',
                                       size: PSize.xSmall,
                                       lineHeight: 1,
                                       fontWeight: FontWeight.w600,
@@ -156,7 +168,10 @@ class ToastersUtil {
                         ),
                       ),
                     ),
-                  ).animate().slideY(duration: const Duration(milliseconds: 200), begin: 0.8, end: 0),
+                  ).animate().slideY(
+                      duration: const Duration(milliseconds: 200),
+                      begin: 0.8,
+                      end: 0),
                 ],
               );
             },
@@ -166,7 +181,8 @@ class ToastersUtil {
     );
 
     overlayState.insert(entry);
-    return ProgressToastController._(_ProgressToastHandle(entry: entry, state: state));
+    return ProgressToastController._(
+        _ProgressToastHandle(entry: entry, state: state));
   }
 
   static Future<void> showDefault({
@@ -184,7 +200,8 @@ class ToastersUtil {
       color: Constants.brand600,
       containerColor: Constants.brand100,
       fontColor: Constants.brand900,
-      icon: const PImage("published", color: Constants.brand600, height: 16, width: 16),
+      icon: const PImage("published",
+          color: Constants.brand600, height: 16, width: 16),
       context: context,
     );
   }
@@ -204,7 +221,8 @@ class ToastersUtil {
       color: Constants.success600,
       containerColor: Constants.success100,
       fontColor: Constants.success800,
-      icon: const PImage("checkmark-big", color: Constants.success600, height: 20, width: 20),
+      icon: const PImage("checkmark-big",
+          color: Constants.success600, height: 20, width: 20),
       context: context,
       shimmer: false,
     );
@@ -227,7 +245,8 @@ class ToastersUtil {
       color: Constants.success600,
       containerColor: Constants.success100,
       fontColor: Constants.success800,
-      icon: const PImage("checkmark-big", color: Constants.success600, height: 20, width: 20),
+      icon: const PImage("checkmark-big",
+          color: Constants.success600, height: 20, width: 20),
       context: context,
       shimmer: false,
     );
@@ -254,7 +273,8 @@ class ToastersUtil {
       color: Constants.success600,
       containerColor: Constants.success100,
       fontColor: Constants.success800,
-      icon: const PImage("checkmark-big", color: Constants.success600, height: 20, width: 20),
+      icon: const PImage("checkmark-big",
+          color: Constants.success600, height: 20, width: 20),
       context: context,
       shimmer: false,
       actionLabel: actionLabel,
@@ -264,7 +284,10 @@ class ToastersUtil {
   }
 
   static Future<void> showFailed(
-      {required String msg, String? status, BuildContext? context, int dismissDuration = 2}) async {
+      {required String msg,
+      String? status,
+      BuildContext? context,
+      int dismissDuration = 2}) async {
     // Check if we should show this toast (deduplication)
     if (!_shouldShowToast(msg)) return;
 
@@ -276,7 +299,8 @@ class ToastersUtil {
       color: Constants.error600,
       containerColor: Constants.error100,
       fontColor: Constants.error800,
-      icon: const PImage("Alert", color: Constants.error600, height: 20, width: 20),
+      icon: const PImage("Alert",
+          color: Constants.error600, height: 20, width: 20),
       context: context,
       shake: false,
     );
@@ -297,7 +321,8 @@ class ToastersUtil {
       backgroundColor: Constants.warning25,
       containerColor: Constants.warning100,
       fontColor: Constants.warning800,
-      icon: const PImage("Alert", color: Constants.warning600, height: 20, width: 20),
+      icon: const PImage("Alert",
+          color: Constants.warning600, height: 20, width: 20),
       context: context,
       shake: false,
     );
@@ -325,15 +350,20 @@ class ToastersUtil {
     }
     // final height = MediaQuery.of(context).size.height;
     // final width = MediaQuery.of(context).size.width;
-    final OverlayState? overlayState = Overlay.maybeOf(context, rootOverlay: true);
+    final OverlayState? overlayState =
+        Overlay.maybeOf(context, rootOverlay: true);
     if (overlayState == null) {
       return; // Can't show without an Overlay
     }
     Widget animatedIcon = icon;
     if (shimmer) {
-      animatedIcon = (icon as PImage).animate().shimmer(duration: const Duration(seconds: 2));
+      animatedIcon = (icon as PImage)
+          .animate()
+          .shimmer(duration: const Duration(seconds: 2));
     } else if (shake) {
-      animatedIcon = (icon as PImage).animate().shake(duration: const Duration(seconds: 1));
+      animatedIcon = (icon as PImage)
+          .animate()
+          .shake(duration: const Duration(seconds: 1));
     }
     late OverlayEntry overlayEntry;
     overlayEntry = OverlayEntry(
@@ -351,14 +381,17 @@ class ToastersUtil {
               child: Container(
                 clipBehavior: Clip.antiAlias,
                 margin: EdgeInsets.only(
-                  bottom:
-                      MediaQuery.of(context).viewInsets.bottom != 0 ? MediaQuery.of(context).viewInsets.bottom + 40 : 80,
+                  bottom: MediaQuery.of(context).viewInsets.bottom != 0
+                      ? MediaQuery.of(context).viewInsets.bottom + 40
+                      : 80,
                 ),
                 constraints: BoxConstraints(
                   minHeight: 40.h,
                 ),
                 decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.only(bottomRight: Radius.circular(12), topRight: Radius.circular(12)),
+                  borderRadius: const BorderRadius.only(
+                      bottomRight: Radius.circular(12),
+                      topRight: Radius.circular(12)),
                   color: backgroundColor,
                   border: Border(
                     left: BorderSide(color: color, width: 3),
@@ -372,7 +405,8 @@ class ToastersUtil {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          margin: EdgeInsets.only(left: 8.w, top: 8.h, bottom: 8.h),
+                          margin:
+                              EdgeInsets.only(left: 8.w, top: 8.h, bottom: 8.h),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: containerColor,
@@ -382,14 +416,16 @@ class ToastersUtil {
                         ),
                         Expanded(
                           child: Container(
-                            padding: EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.h),
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 12.0, vertical: 10.h),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Flexible(
                                   child: PText(
-                                    title: Bidi.stripHtmlIfNeeded(msg.isNotEmpty ? msg : status ?? ''),
+                                    title: Bidi.stripHtmlIfNeeded(
+                                        msg.isNotEmpty ? msg : status ?? ''),
                                     size: PSize.textSM,
                                     overflow: TextOverflow.ellipsis,
                                     fontColor: fontColor,
@@ -398,11 +434,13 @@ class ToastersUtil {
                                     lineHeight: 1,
                                   ),
                                 ),
-                                if (description != null && description.isNotEmpty) ...[
+                                if (description != null &&
+                                    description.isNotEmpty) ...[
                                   const SizedBox(height: 2),
                                   Flexible(
                                     child: PText(
-                                      title: Bidi.stripHtmlIfNeeded(description),
+                                      title:
+                                          Bidi.stripHtmlIfNeeded(description),
                                       size: PSize.textXS,
                                       overflow: TextOverflow.ellipsis,
                                       fontColor: Constants.gray600,
@@ -444,7 +482,10 @@ class ToastersUtil {
                   ),
                 ),
               ),
-            ).animate().slideY(duration: const Duration(milliseconds: 200), begin: 0.8, end: 0),
+            ).animate().slideY(
+                duration: const Duration(milliseconds: 200),
+                begin: 0.8,
+                end: 0),
           ],
         ),
       ),
@@ -472,9 +513,12 @@ class _ProgressToastState {
   final String title;
   final String? subtitle;
   final double progress; // 0.0 .. 1.0
-  const _ProgressToastState({required this.title, required this.progress, this.subtitle});
+  const _ProgressToastState(
+      {required this.title, required this.progress, this.subtitle});
 
-  _ProgressToastState copyWith({String? title, String? subtitle, double? progress}) => _ProgressToastState(
+  _ProgressToastState copyWith(
+          {String? title, String? subtitle, double? progress}) =>
+      _ProgressToastState(
         title: title ?? this.title,
         subtitle: subtitle ?? this.subtitle,
         progress: progress ?? this.progress,

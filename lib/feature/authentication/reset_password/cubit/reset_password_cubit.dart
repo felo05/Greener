@@ -13,7 +13,8 @@ class ResetPasswordCubit extends Cubit<ResetPasswordState> {
 
   Future<void> resetPassword(String email) async {
     emit(ResetPasswordLoadingState());
-    final result = await _authenticationRepository.sendPasswordResetEmail(email);
+    final result =
+        await _authenticationRepository.sendPasswordResetEmail(email);
     if (isClosed) return;
     result.fold(
       (failure) => emit(ResetPasswordErrorState(failure.message)),

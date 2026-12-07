@@ -160,8 +160,9 @@ class VerticalPlantCardListCubit extends Cubit<VerticalPlantCardListState>
       added++;
     }
     _currentPage = pageNumber;
-    _hasReachedMax = page.pageInfo?.isLastPage(rawItemCount: page.rawItemCount) ??
-        page.rawItemCount == 0;
+    _hasReachedMax =
+        page.pageInfo?.isLastPage(rawItemCount: page.rawItemCount) ??
+            page.rawItemCount == 0;
     return added;
   }
 

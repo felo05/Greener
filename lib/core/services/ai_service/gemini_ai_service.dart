@@ -53,8 +53,7 @@ class GeminiAiService implements IAiService {
     ),
   );
 
-  late final GenerativeModel _diseaseModel =
-      _ai.generativeModel(model: _model);
+  late final GenerativeModel _diseaseModel = _ai.generativeModel(model: _model);
 
   @override
   Future<Map<String, dynamic>> getPlantCareSchedule(String? plantName) async {

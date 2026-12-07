@@ -50,7 +50,8 @@ class _PExpandableTextState extends State<PExpandableText> {
     if (text.isEmpty) return const SizedBox.shrink();
 
     final style = DefaultTextStyle.of(context).style.merge(widget.textStyle);
-    final linkStyle = style.copyWith(color: widget.linkColor, fontWeight: FontWeight.w500);
+    final linkStyle =
+        style.copyWith(color: widget.linkColor, fontWeight: FontWeight.w500);
     final textDirection = Directionality.of(context);
     final textScaler = MediaQuery.textScalerOf(context);
 
@@ -86,14 +87,20 @@ class _PExpandableTextState extends State<PExpandableText> {
 
         final position = fullPainter.getPositionForOffset(
           Offset(
-            textDirection == TextDirection.rtl ? linkPainter.width : maxWidth - linkPainter.width,
+            textDirection == TextDirection.rtl
+                ? linkPainter.width
+                : maxWidth - linkPainter.width,
             fullPainter.height,
           ),
         );
-        final cut = (fullPainter.getOffsetBefore(position.offset) ?? position.offset).clamp(0, text.length);
+        final cut =
+            (fullPainter.getOffsetBefore(position.offset) ?? position.offset)
+                .clamp(0, text.length);
         linkPainter.dispose();
 
-        body = TextSpan(text: '${text.substring(0, cut).trimRight()}$_ellipsis', style: style);
+        body = TextSpan(
+            text: '${text.substring(0, cut).trimRight()}$_ellipsis',
+            style: style);
       }
       fullPainter.dispose();
 

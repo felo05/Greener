@@ -15,7 +15,8 @@ class CustomRadio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color borderColor = isDisabled ? Constants.gray300 : Constants.brand600;
+    final Color borderColor =
+        isDisabled ? Constants.gray300 : Constants.brand600;
     final Color fillColor = isDisabled ? Constants.gray300 : Constants.brand600;
 
     return GestureDetector(

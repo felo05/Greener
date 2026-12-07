@@ -73,10 +73,13 @@ class PCircularButton extends StatelessWidget {
         width: width,
         height: height,
         clipBehavior: Clip.antiAlias,
-        padding: padding != null ? EdgeInsets.all(padding!) : getCircularButtonPadding(size),
+        padding: padding != null
+            ? EdgeInsets.all(padding!)
+            : getCircularButtonPadding(size),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: /* style == PStyle.secondary && !isDisabled ? null : */ buttonColor,
+          color: /* style == PStyle.secondary && !isDisabled ? null : */
+              buttonColor,
           /*  gradient: style == PStyle.secondary && !isDisabled
               ? const LinearGradient(
                   begin: Alignment.topCenter,
@@ -108,7 +111,8 @@ class PCircularButton extends StatelessWidget {
                       angle: math.pi,
                       child: Center(
                         child: PImage(imageName!,
-                            height: size == PButtonSizeStyle.button2XL ? 24 : 20,
+                            height:
+                                size == PButtonSizeStyle.button2XL ? 24 : 20,
                             width: size == PButtonSizeStyle.button2XL ? 24 : 20,
                             color: imageColor),
                       ),

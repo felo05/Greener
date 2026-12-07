@@ -32,16 +32,21 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   @override
-  Size get preferredSize => Size.fromHeight(height ?? 64.h); // height from Figma
+  Size get preferredSize =>
+      Size.fromHeight(height ?? 64.h); // height from Figma
 
   @override
   Widget build(BuildContext context) {
     final isTablet = PDeviceType.isTablet(context);
     // No Material AppBar sets the status bar style here, so match it to the
     // bar: dark icons on a light background, light icons on a dark one.
-    final isLightBackground = ThemeData.estimateBrightnessForColor(backgroundColor) == Brightness.light;
+    final isLightBackground =
+        ThemeData.estimateBrightnessForColor(backgroundColor) ==
+            Brightness.light;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isLightBackground ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+      value: isLightBackground
+          ? SystemUiOverlayStyle.dark
+          : SystemUiOverlayStyle.light,
       child: ColoredBox(
         // Paints behind the status bar too, which SafeArea leaves uncovered.
         color: backgroundColor,
@@ -76,18 +81,23 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                     (isBackButton
                         ? PCircularButton(
                             size: PButtonSizeStyle.buttonMD,
-                            onPressed: onBackPressed ?? () => Navigator.pop(context),
+                            onPressed:
+                                onBackPressed ?? () => Navigator.pop(context),
                             imageName: "arrow-left",
                             imageColor: Constants.gray700,
-                            flipImage: Directionality.of(context) == TextDirection.rtl,
+                            flipImage:
+                                Directionality.of(context) == TextDirection.rtl,
                             style: PStyle.tertiary,
                           )
-                        : const SizedBox(width: 16)), // Reserve space for alignment
+                        : const SizedBox(
+                            width: 16)), // Reserve space for alignment
 
                 // Title
                 Expanded(
                   child: Align(
-                    alignment: isCenterTitle ? Alignment.center : AlignmentDirectional.centerStart,
+                    alignment: isCenterTitle
+                        ? Alignment.center
+                        : AlignmentDirectional.centerStart,
                     child: titleWidget ??
                         (title != null
                             ? Padding(

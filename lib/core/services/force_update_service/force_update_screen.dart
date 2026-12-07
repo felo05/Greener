@@ -46,7 +46,8 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
       if (!opened && mounted) {
         // Show error if store couldn't be opened
         await ToastersUtil.showFailed(
-          msg: 'Could not open the ${widget._forceUpdateService.storeName}. Please update manually.',
+          msg:
+              'Could not open the ${widget._forceUpdateService.storeName}. Please update manually.',
           dismissDuration: 4,
         );
       }

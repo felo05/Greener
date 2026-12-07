@@ -110,7 +110,8 @@ class PRadioListTile<T> extends StatelessWidget {
           children: [
             // Radio Button
             Container(
-              margin: EdgeInsets.only(top: 2.h), // Slight adjustment for text alignment
+              margin: EdgeInsets.only(
+                  top: 2.h), // Slight adjustment for text alignment
               child: _buildRadioButton(),
             ),
 
@@ -131,7 +132,9 @@ class PRadioListTile<T> extends StatelessWidget {
                       Flexible(
                         child: PText(
                           title: title,
-                          size: titleStyle?.fontSize != null ? null : PSize.textSM,
+                          size: titleStyle?.fontSize != null
+                              ? null
+                              : PSize.textSM,
                           fontWeight: titleStyle?.fontWeight ?? FontWeight.w500,
                           fontColor: titleStyle?.color ?? Constants.gray900,
                           maxLines: null,
@@ -150,8 +153,11 @@ class PRadioListTile<T> extends StatelessWidget {
                     ),
                     PText(
                       title: description!,
-                      size: descriptionStyle?.fontSize != null ? null : PSize.textSM,
-                      fontWeight: descriptionStyle?.fontWeight ?? FontWeight.w400,
+                      size: descriptionStyle?.fontSize != null
+                          ? null
+                          : PSize.textSM,
+                      fontWeight:
+                          descriptionStyle?.fontWeight ?? FontWeight.w400,
                       fontColor: descriptionStyle?.color ?? Constants.gray600,
                       maxLines: null, // Allow multiple lines for description
                     ),

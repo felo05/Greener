@@ -30,9 +30,11 @@ class ForceUpdateService implements IForceUpdateService {
 
   static const _defaultMinVersion = '1.0.0';
 
-  bool get _isIos => (_platformOverride ?? defaultTargetPlatform) == TargetPlatform.iOS;
+  bool get _isIos =>
+      (_platformOverride ?? defaultTargetPlatform) == TargetPlatform.iOS;
 
-  String get _minVersionKey => _isIos ? _iosMinVersionKey : _androidMinVersionKey;
+  String get _minVersionKey =>
+      _isIos ? _iosMinVersionKey : _androidMinVersionKey;
 
   @override
   String get storeName => _isIos ? 'App Store' : 'Play Store';

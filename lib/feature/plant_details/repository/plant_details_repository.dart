@@ -34,7 +34,8 @@ class PlantDetailsRepository implements IPlantDetailsRepository {
       final careGuidesUrl = asJson(response.data)?.readString('care-guides');
       if (careGuidesUrl is String) {
         // Care guides are optional: a failure here must not fail the page.
-        plant = plant.withCareGuides(await _getCareGuides(careGuidesUrl, cancelToken));
+        plant = plant
+            .withCareGuides(await _getCareGuides(careGuidesUrl, cancelToken));
       }
 
       return Right(plant);
@@ -47,7 +48,8 @@ class PlantDetailsRepository implements IPlantDetailsRepository {
   Future<PlantGuideModel?> _getCareGuides(
       String url, CancelToken? cancelToken) async {
     try {
-      final response = await _apiService.get(path: url, cancelToken: cancelToken);
+      final response =
+          await _apiService.get(path: url, cancelToken: cancelToken);
       final json = asJson(response.data);
       return json == null ? null : PlantGuideModel.fromJson(json);
     } catch (_) {

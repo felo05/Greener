@@ -29,9 +29,10 @@ class DiseaseCard extends StatelessWidget {
                   fontColor: Constants.gray900,
                 ),
                 content: SizedBox(
-                  width: 300
-                      .w
-                      .clamp(200.0, MediaQuery.of(context).size.width * 0.9), // Responsive width
+                  width: 300.w.clamp(
+                      200.0,
+                      MediaQuery.of(context).size.width *
+                          0.9), // Responsive width
                   child: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -64,14 +65,16 @@ class DiseaseCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(12)),
               child: SizedBox(
                 height: 170,
                 width: double.infinity,
                 child: Stack(
                   children: [
                     CustomNetworkImage(
-                      image: diseaseData.image ?? 'https://via.placeholder.com/150',
+                      image: diseaseData.image ??
+                          'https://via.placeholder.com/150',
                       fit: BoxFit.cover,
                     ),
                   ],
@@ -139,7 +142,8 @@ class DiseaseCard extends StatelessWidget {
             fontColor: Constants.gray900,
           )
         ],
-        if (diseaseData.otherName != null && diseaseData.otherName!.isNotEmpty) ...[
+        if (diseaseData.otherName != null &&
+            diseaseData.otherName!.isNotEmpty) ...[
           const PText(
             title: "Other names",
             size: PSize.textLG,

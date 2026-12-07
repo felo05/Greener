@@ -76,5 +76,6 @@ class QueryParametersModel extends Equatable {
     );
   }
   @override
-  List<Object?> get props => [indoor, edible, poisonous, watering, cycle, q, page];
+  List<Object?> get props =>
+      [indoor, edible, poisonous, watering, cycle, q, page];
 }

@@ -17,7 +17,8 @@ class DiseaseModel implements Paginated {
   factory DiseaseModel.fromJson(Object? data) {
     final json = asJson(data) ?? const <String, dynamic>{};
     return DiseaseModel(
-      data: json.readObjectList('data')?.map(DiseaseData.fromJson).toList() ?? [],
+      data:
+          json.readObjectList('data')?.map(DiseaseData.fromJson).toList() ?? [],
       pageInfo: PageInfo.fromJson(json),
     );
   }

@@ -10,7 +10,10 @@ class HorizontalProductsHeader extends StatelessWidget {
   final bool withSeeMore;
 
   const HorizontalProductsHeader(
-      {super.key, required this.text, this.onPressedOnSeeMore, this.withSeeMore = true});
+      {super.key,
+      required this.text,
+      this.onPressedOnSeeMore,
+      this.withSeeMore = true});
 
   @override
   Row build(BuildContext context) {
