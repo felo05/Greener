@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/utils/p_device_type.dart';
+import 'package:greener/core/widgets/p_max_width.dart';
 import 'package:greener/feature/authentication/model/user_model.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository.dart';
 import 'package:greener/feature/favorite/viewmodel/favorite_cubit.dart';
@@ -67,87 +69,101 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = _user;
     return Scaffold(
       appBar: const CustomAppBar(title: "My Profile"),
-      body: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            height: 120.h,
-            decoration: BoxDecoration(
-                color: Constants.brand600,
-                borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(50.r), bottomRight: Radius.circular(50.r))),
-            child: Padding(
-              padding: EdgeInsets.all(16.0.r),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  CircleAvatar(
-                    radius: 40.r,
-                    backgroundImage:
-                        user.image != null ? CachedNetworkImageProvider(user.image!) : null,
-                    backgroundColor: Constants.gray300,
-                    child: user.image == null
-                        ? Icon(Icons.person, size: 60.r, color: Constants.gray600)
-                        : null,
-                  ),
-                  SizedBox(width: 12.5.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        PText(
-                          title: user.name ?? 'User',
-                          size: PSize.textXL,
-                          fontWeight: FontWeight.w700,
-                          fontColor: Constants.white,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        PText(
-                          title: user.email ?? '',
-                          size: PSize.textMD,
-                          fontWeight: FontWeight.w500,
-                          fontColor: Constants.white,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+      body: PFillScrollView(
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              height: 120.h,
+              decoration: BoxDecoration(
+                  color: Constants.brand600,
+                  borderRadius: BorderRadius.only(
+                      bottomLeft: Radius.circular(50.r),
+                      bottomRight: Radius.circular(50.r))),
+              child: Padding(
+                padding: EdgeInsets.all(16.0.r),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    CircleAvatar(
+                      radius: 40.r,
+                      backgroundImage: user.image != null
+                          ? CachedNetworkImageProvider(user.image!)
+                          : null,
+                      backgroundColor: Constants.gray300,
+                      child: user.image == null
+                          ? Icon(Icons.person,
+                              size: 60.r, color: Constants.gray600)
+                          : null,
                     ),
-                  ),
-                ],
+                    SizedBox(width: 12.5.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          PText(
+                            title: user.name ?? 'User',
+                            size: PSize.textXL,
+                            fontWeight: FontWeight.w700,
+                            fontColor: Constants.white,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          PText(
+                            title: user.email ?? '',
+                            size: PSize.textMD,
+                            fontWeight: FontWeight.w500,
+                            fontColor: Constants.white,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          SizedBox(height: 5.h),
-          Padding(
-            padding: EdgeInsets.all(12.0.r),
-            child: PButton(
-              title: "Edit Profile",
-              leftIcon: Icons.edit,
-              style: PStyle.primary,
-              isFitWidth: true,
-              height: 52.h,
-              buttonSizeStyle: PButtonSizeStyle.button2XL,
-              disableSingleTap: true,
-              onPressed: _openEditProfile,
-            ),
-          ),
-          const Spacer(),
-          Padding(
-            padding: EdgeInsets.all(12.0.r),
-            child: PButton(
-              title: "Logout",
-              style: PStyle.secondaryError,
-              isFitWidth: true,
-              height: 52.h,
-              buttonSizeStyle: PButtonSizeStyle.button2XL,
-              disableSingleTap: true,
-              onPressed: _confirmLogout,
-            ),
-          ),
-        ],
+            SizedBox(height: 5.h),
+            _formWidth(Padding(
+              padding: EdgeInsets.all(12.0.r),
+              child: PButton(
+                title: "Edit Profile",
+                leftIcon: Icons.edit,
+                style: PStyle.primary,
+                isFitWidth: true,
+                height: 52.h,
+                buttonSizeStyle: PButtonSizeStyle.button2XL,
+                disableSingleTap: true,
+                onPressed: _openEditProfile,
+              ),
+            )),
+            const Spacer(),
+            _formWidth(Padding(
+              padding: EdgeInsets.all(12.0.r),
+              child: PButton(
+                title: "Logout",
+                style: PStyle.secondaryError,
+                isFitWidth: true,
+                height: 52.h,
+                buttonSizeStyle: PButtonSizeStyle.button2XL,
+                disableSingleTap: true,
+                onPressed: _confirmLogout,
+              ),
+            )),
+          ],
+        ),
       ),
     );
   }
+
+  /// Keeps the buttons form-width on tablets while the banner spans the
+  /// screen. (Not [PMaxWidthBox]: this sits under an IntrinsicHeight.)
+  static Widget _formWidth(Widget child) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: PMaxWidth.form),
+          child: child,
+        ),
+      );
 }

@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/utils/p_device_type.dart';
+import 'package:greener/core/widgets/p_max_width.dart';
 import 'package:greener/core/widgets/custom_app_bar.dart';
 import 'package:greener/core/widgets/loading_indicator.dart';
 import 'package:greener/core/widgets/p_button.dart';
@@ -26,6 +28,7 @@ import '../../../home/model/plant_model.dart';
 import '../../model/disease_model.dart';
 import '../../model/faq_model.dart';
 import '../../viewmodel/search_cubit.dart';
+
 class SearchScreen extends StatelessWidget {
   const SearchScreen({super.key});
 
@@ -99,55 +102,59 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
         isBackButton: true,
         title: "Search",
       ),
-      body: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 8.w),
-        child: Column(
-          children: [
-            const SearchRadioButtons(),
-            PTextField(
-              hintText: "Search",
-              hideColor: true,
-              textInputAction: TextInputAction.search,
-              controller: _searchController,
-              prefixIcon: const Padding(
-                padding: EdgeInsets.all(14),
-                child: PImage("Search", color: Constants.gray500),
-              ),
-              // Rebuilds with the text so the clear button shows only when useful.
-              suffixIcon: ListenableBuilder(
-                listenable: _searchController,
-                builder: (context, _) => _searchController.text.isEmpty
-                    ? const SizedBox.shrink()
-                    : IconButton(
-                        icon: const PImage("Close", width: 18, height: 18, color: Constants.gray500),
-                        onPressed: () {
-                          _searchController.clear();
-                          _cubit.clearSearch();
-                        },
-                      ),
-              ),
-              onSubmitted: (value) {
-                _debounceTimer?.cancel();
-                if (value.trim().isNotEmpty) {
-                  final currentTopic = SearchRadioButtonsState.selectedValue;
-                  _cubit.initiateSearch(value.trim(), currentTopic);
-                }
-              },
-            ),
-            Expanded(
-              child: BlocConsumer<SearchCubit, SearchState>(
-                // Results shorter than the screen can't be scrolled, so check
-                // for the next page once the new items are laid out.
-                listener: (context, state) {
-                  if (state is SearchSuccessState) {
-                    WidgetsBinding.instance.addPostFrameCallback(
-                        (_) => mounted ? _onScroll() : null);
+      body: PMaxWidthBox(
+        maxWidth: PMaxWidth.content,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8.w),
+          child: Column(
+            children: [
+              const SearchRadioButtons(),
+              PTextField(
+                hintText: "Search",
+                hideColor: true,
+                textInputAction: TextInputAction.search,
+                controller: _searchController,
+                prefixIcon: const Padding(
+                  padding: EdgeInsets.all(14),
+                  child: PImage("Search", color: Constants.gray500),
+                ),
+                // Rebuilds with the text so the clear button shows only when useful.
+                suffixIcon: ListenableBuilder(
+                  listenable: _searchController,
+                  builder: (context, _) => _searchController.text.isEmpty
+                      ? const SizedBox.shrink()
+                      : IconButton(
+                          icon: const PImage("Close",
+                              width: 18, height: 18, color: Constants.gray500),
+                          onPressed: () {
+                            _searchController.clear();
+                            _cubit.clearSearch();
+                          },
+                        ),
+                ),
+                onSubmitted: (value) {
+                  _debounceTimer?.cancel();
+                  if (value.trim().isNotEmpty) {
+                    final currentTopic = SearchRadioButtonsState.selectedValue;
+                    _cubit.initiateSearch(value.trim(), currentTopic);
                   }
                 },
-                builder: (context, state) => _buildContent(state),
               ),
-            ),
-          ],
+              Expanded(
+                child: BlocConsumer<SearchCubit, SearchState>(
+                  // Results shorter than the screen can't be scrolled, so check
+                  // for the next page once the new items are laid out.
+                  listener: (context, state) {
+                    if (state is SearchSuccessState) {
+                      WidgetsBinding.instance.addPostFrameCallback(
+                          (_) => mounted ? _onScroll() : null);
+                    }
+                  },
+                  builder: (context, state) => _buildContent(state),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -187,7 +194,8 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
             style: PStyle.primary,
             onPressed: () {
               if (_cubit.currentQuery?.isNotEmpty == true) {
-                _cubit.initiateSearch(_cubit.currentQuery!, _cubit.currentTopic!);
+                _cubit.initiateSearch(
+                    _cubit.currentQuery!, _cubit.currentTopic!);
               }
             },
           ),
@@ -293,12 +301,13 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   Widget _buildResultCard(String searchType, dynamic item, int index) {
     return KeyedSubtree(
       key: ValueKey('${searchType}_$index'),
-      child:
-        KApi.speciesList==searchType?   PlantCard(plantData: item as PlantData):
-        KApi.disease==searchType?  DiseaseCard(diseaseData: item as DiseaseData):
-        KApi.faq ==searchType? FaqCard(faqData: item as FaqData):
-         const SizedBox.shrink(),
-
+      child: KApi.speciesList == searchType
+          ? PlantCard(plantData: item as PlantData)
+          : KApi.disease == searchType
+              ? DiseaseCard(diseaseData: item as DiseaseData)
+              : KApi.faq == searchType
+                  ? FaqCard(faqData: item as FaqData)
+                  : const SizedBox.shrink(),
     );
   }
 
@@ -338,7 +347,8 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.check_circle_outline, size: 16.r, color: Constants.gray600),
+          Icon(Icons.check_circle_outline,
+              size: 16.r, color: Constants.gray600),
           SizedBox(width: 8.w),
           PText(
             title: "All results loaded (${state.products.length} items)",
@@ -377,7 +387,8 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library, color: Constants.gray700),
+              leading:
+                  const Icon(Icons.photo_library, color: Constants.gray700),
               title: const PText(
                 title: 'Choose from Gallery',
                 size: PSize.textMD,
@@ -385,7 +396,8 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
                 fontColor: Constants.gray800,
               ),
               onTap: () async {
-                pickedFile = await picker.pickImage(source: ImageSource.gallery);
+                pickedFile =
+                    await picker.pickImage(source: ImageSource.gallery);
                 if (pickedFile != null) {
                   if (context.mounted) Navigator.pop(context);
                   await _processImage(pickedFile);
@@ -410,7 +422,8 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
     try {
       final analysis = await sl<IAiService>()
           .analyzePlantDisease(await pickedFile.readAsBytes());
-      final result = analysis.fold((failure) => failure.message, (text) => text);
+      final result =
+          analysis.fold((failure) => failure.message, (text) => text);
       if (mounted) {
         Navigator.pop(context);
         _showResultDialog(pickedFile, result);

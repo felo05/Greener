@@ -54,11 +54,13 @@ class HomeScreen extends StatelessWidget {
             SizedBox(height: 5.h),
             Expanded(
               child: GridView.builder(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
+                // Two columns on phones, more as the window widens, instead of
+                // two huge tiles on a tablet.
+                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 220,
                   crossAxisSpacing: 8.w,
                   mainAxisSpacing: 8.h,
-                  childAspectRatio: 0.85, // Added for better aspect ratio
+                  childAspectRatio: 0.85,
                 ),
                 itemBuilder: (context, index) {
                   return CategoryCard(

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:greener/core/widgets/p_max_width.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:greener/core/constants/constants.dart';
 import 'package:greener/feature/favorite/viewmodel/favorite_cubit.dart';
@@ -42,17 +43,14 @@ class FavoriteScreen extends StatelessWidget {
             if (state.plants.isEmpty) {
               return RefreshIndicator(
                 onRefresh: () => favoriteCubit.getFavoritePlants(),
-                child: const SingleChildScrollView(
+                child: const PFillScrollView(
                   physics: AlwaysScrollableScrollPhysics(),
-                  child: SizedBox(
-                    height: 500,
-                    child: Center(
-                      child: PText(
-                        title: 'No favorite plants yet',
-                        size: PSize.displayXS,
-                        fontWeight: FontWeight.w500,
-                        fontColor: Constants.brand600,
-                      ),
+                  child: Center(
+                    child: PText(
+                      title: 'No favorite plants yet',
+                      size: PSize.displayXS,
+                      fontWeight: FontWeight.w500,
+                      fontColor: Constants.brand600,
                     ),
                   ),
                 ),
@@ -69,35 +67,32 @@ class FavoriteScreen extends StatelessWidget {
           if (state is FavoriteErrorState) {
             return RefreshIndicator(
               onRefresh: () => favoriteCubit.getFavoritePlants(),
-              child: SingleChildScrollView(
+              child: PFillScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                child: SizedBox(
-                  height: 500,
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 64,
-                          color: Constants.error500,
-                        ),
-                        const SizedBox(height: 16),
-                        PText(
-                          title: state.message,
-                          size: PSize.textMD,
-                          fontWeight: FontWeight.w400,
-                          fontColor: Constants.error600,
-                          alignText: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        PButton(
-                          title: 'Retry',
-                          style: PStyle.primary,
-                          onPressed: () => favoriteCubit.getFavoritePlants(),
-                        ),
-                      ],
-                    ),
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        size: 64,
+                        color: Constants.error500,
+                      ),
+                      const SizedBox(height: 16),
+                      PText(
+                        title: state.message,
+                        size: PSize.textMD,
+                        fontWeight: FontWeight.w400,
+                        fontColor: Constants.error600,
+                        alignText: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      PButton(
+                        title: 'Retry',
+                        style: PStyle.primary,
+                        onPressed: () => favoriteCubit.getFavoritePlants(),
+                      ),
+                    ],
                   ),
                 ),
               ),

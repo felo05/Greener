@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:greener/core/widgets/p_max_width.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/constants.dart';
@@ -103,7 +104,8 @@ class _VerticalPlantCardListContentState
         isBackButton: true,
         title: widget.title,
       ),
-      body: BlocConsumer<VerticalPlantCardListCubit, VerticalPlantCardListState>(
+      body:
+          BlocConsumer<VerticalPlantCardListCubit, VerticalPlantCardListState>(
         listener: (context, state) {
           if (state is VerticalPlantCardListSuccessState) {
             if (state.refreshError != null) {
@@ -134,39 +136,36 @@ class _VerticalPlantCardListContentState
     return RefreshIndicator(
       onRefresh: _onRefresh,
       color: Constants.brand600,
-      child: SingleChildScrollView(
+      child: PFillScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height * 0.8,
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.error_outline, size: 64.r, color: Constants.error400),
-                SizedBox(height: 16.h),
-                PText(
-                  title: state.errorMessage,
-                  size: PSize.textMD,
-                  fontWeight: FontWeight.w400,
-                  fontColor: Constants.error600,
-                  alignText: TextAlign.center,
-                ),
-                SizedBox(height: 16.h),
-                PButton(
-                  title: 'Retry',
-                  leftIcon: Icons.refresh,
-                  style: PStyle.primary,
-                  onPressed: _onRefresh,
-                ),
-                SizedBox(height: 8.h),
-                const PText(
-                  title: "Pull down to refresh",
-                  size: PSize.textXS,
-                  fontWeight: FontWeight.w400,
-                  fontColor: Constants.gray500,
-                ),
-              ],
-            ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline, size: 64.r, color: Constants.error400),
+              SizedBox(height: 16.h),
+              PText(
+                title: state.errorMessage,
+                size: PSize.textMD,
+                fontWeight: FontWeight.w400,
+                fontColor: Constants.error600,
+                alignText: TextAlign.center,
+              ),
+              SizedBox(height: 16.h),
+              PButton(
+                title: 'Retry',
+                leftIcon: Icons.refresh,
+                style: PStyle.primary,
+                onPressed: _onRefresh,
+              ),
+              SizedBox(height: 8.h),
+              const PText(
+                title: "Pull down to refresh",
+                size: PSize.textXS,
+                fontWeight: FontWeight.w400,
+                fontColor: Constants.gray500,
+              ),
+            ],
           ),
         ),
       ),
@@ -202,40 +201,37 @@ class _VerticalPlantCardListContentState
     return RefreshIndicator(
       onRefresh: _onRefresh,
       color: Constants.brand600,
-      child: SingleChildScrollView(
+      child: PFillScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height * 0.8,
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.nature_people, size: 64.r, color: Constants.gray400),
-                SizedBox(height: 16.h),
-                const PText(
-                  title: "No plants found",
-                  size: PSize.textLG,
-                  fontWeight: FontWeight.w400,
-                  fontColor: Constants.gray500,
-                  alignText: TextAlign.center,
-                ),
-                SizedBox(height: 8.h),
-                const PText(
-                  title: "Try adjusting your search criteria",
-                  size: PSize.textSM,
-                  fontWeight: FontWeight.w400,
-                  fontColor: Constants.gray500,
-                  alignText: TextAlign.center,
-                ),
-                SizedBox(height: 16.h),
-                const PText(
-                  title: "Pull down to refresh",
-                  size: PSize.textXS,
-                  fontWeight: FontWeight.w400,
-                  fontColor: Constants.gray500,
-                ),
-              ],
-            ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.nature_people, size: 64.r, color: Constants.gray400),
+              SizedBox(height: 16.h),
+              const PText(
+                title: "No plants found",
+                size: PSize.textLG,
+                fontWeight: FontWeight.w400,
+                fontColor: Constants.gray500,
+                alignText: TextAlign.center,
+              ),
+              SizedBox(height: 8.h),
+              const PText(
+                title: "Try adjusting your search criteria",
+                size: PSize.textSM,
+                fontWeight: FontWeight.w400,
+                fontColor: Constants.gray500,
+                alignText: TextAlign.center,
+              ),
+              SizedBox(height: 16.h),
+              const PText(
+                title: "Pull down to refresh",
+                size: PSize.textXS,
+                fontWeight: FontWeight.w400,
+                fontColor: Constants.gray500,
+              ),
+            ],
           ),
         ),
       ),
@@ -278,7 +274,8 @@ class _VerticalPlantCardListContentState
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.check_circle_outline, size: 16.r, color: Constants.gray600),
+          Icon(Icons.check_circle_outline,
+              size: 16.r, color: Constants.gray600),
           SizedBox(width: 8.w),
           PText(
             title: "All plants loaded (${_cubit.totalPlants} items)",

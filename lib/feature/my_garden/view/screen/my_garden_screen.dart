@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:greener/core/widgets/p_max_width.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:greener/core/constants/constants.dart';
 import 'package:greener/core/widgets/custom_app_bar.dart';
@@ -47,37 +48,34 @@ class MyGardenScreen extends StatelessWidget {
             if (state.plants.isEmpty) {
               return RefreshIndicator(
                 onRefresh: () => myGardenCubit.getMyGardenPlants(),
-                child: const SingleChildScrollView(
+                child: const PFillScrollView(
                   physics: AlwaysScrollableScrollPhysics(),
-                  child: SizedBox(
-                    height: 500,
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.eco,
-                            size: 64,
-                            color: Constants.brand600,
-                          ),
-                          SizedBox(height: 16),
-                          PText(
-                            title: 'No plants in your garden yet',
-                            size: PSize.displayXS,
-                            fontWeight: FontWeight.w500,
-                            fontColor: Constants.brand600,
-                            alignText: TextAlign.center,
-                          ),
-                          SizedBox(height: 8),
-                          PText(
-                            title: 'Start adding plants to build your garden!',
-                            size: PSize.textMD,
-                            fontWeight: FontWeight.w400,
-                            fontColor: Constants.gray500,
-                            alignText: TextAlign.center,
-                          ),
-                        ],
-                      ),
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.eco,
+                          size: 64,
+                          color: Constants.brand600,
+                        ),
+                        SizedBox(height: 16),
+                        PText(
+                          title: 'No plants in your garden yet',
+                          size: PSize.displayXS,
+                          fontWeight: FontWeight.w500,
+                          fontColor: Constants.brand600,
+                          alignText: TextAlign.center,
+                        ),
+                        SizedBox(height: 8),
+                        PText(
+                          title: 'Start adding plants to build your garden!',
+                          size: PSize.textMD,
+                          fontWeight: FontWeight.w400,
+                          fontColor: Constants.gray500,
+                          alignText: TextAlign.center,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -94,35 +92,32 @@ class MyGardenScreen extends StatelessWidget {
           if (state is MyGardenErrorState) {
             return RefreshIndicator(
               onRefresh: () => myGardenCubit.getMyGardenPlants(),
-              child: SingleChildScrollView(
+              child: PFillScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                child: SizedBox(
-                  height: 500,
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 64,
-                          color: Constants.error500,
-                        ),
-                        const SizedBox(height: 16),
-                        PText(
-                          title: state.message,
-                          size: PSize.textMD,
-                          fontWeight: FontWeight.w400,
-                          fontColor: Constants.error600,
-                          alignText: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        PButton(
-                          title: 'Retry',
-                          style: PStyle.primary,
-                          onPressed: () => myGardenCubit.getMyGardenPlants(),
-                        ),
-                      ],
-                    ),
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        size: 64,
+                        color: Constants.error500,
+                      ),
+                      const SizedBox(height: 16),
+                      PText(
+                        title: state.message,
+                        size: PSize.textMD,
+                        fontWeight: FontWeight.w400,
+                        fontColor: Constants.error600,
+                        alignText: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      PButton(
+                        title: 'Retry',
+                        style: PStyle.primary,
+                        onPressed: () => myGardenCubit.getMyGardenPlants(),
+                      ),
+                    ],
                   ),
                 ),
               ),

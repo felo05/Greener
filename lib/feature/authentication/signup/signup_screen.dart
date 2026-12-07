@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/utils/p_device_type.dart';
+import 'package:greener/core/widgets/p_max_width.dart';
 import 'package:greener/core/widgets/p_button.dart';
 import 'package:greener/core/widgets/p_text.dart';
 import 'package:greener/core/widgets/p_textfield.dart';
@@ -53,129 +55,144 @@ class SignupScreen extends StatelessWidget {
       child: Builder(
         builder: (context) => Scaffold(
           backgroundColor: Constants.whiteBackground,
-          body: SingleChildScrollView(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8.0.w),
-              child: Form(
-                key: formKey,
-                child: Column(
-                  children: [
-                    const AuthenticationHeader(
-                      title: "Create new account",
-                      subTitle: "Set up your email and password",
-                    ),
-                    ProfileImage(onImageChanged: (data) {
-                      image = data;
-                    }),
-                    SizedBox(height: 10.h),
-                    PTextField(
-                      hintText: "Name",
-                      textInputType: TextInputType.name,
-                      textInputAction: TextInputAction.next,
-                      controller: nameController,
-                      validator: (inputText) {
-                        return inputText!.length < 4 ? "Enter a valid name" : null;
-                      },
-                      onSubmitted: (input) {
-                        FocusScope.of(context).requestFocus(emailFocusNode);
-                      },
-                    ),
-                    SizedBox(height: 8.h),
-                    PTextField(
-                      focusNode: emailFocusNode,
-                      hintText: "Email",
-                      textInputType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      controller: emailController,
-                      validator: (inputText) {
-                        return inputText!.isNotEmpty ? null : "Enter a valid email";
-                      },
-                      onSubmitted: (input) {
-                        FocusScope.of(context).requestFocus(passFocusNode);
-                      },
-                    ),
-                    SizedBox(height: 8.h),
-                    PTextField(
-                      focusNode: passFocusNode,
-                      hintText: "Password",
-                      isObscured: true,
-                      textInputType: TextInputType.visiblePassword,
-                      textInputAction: TextInputAction.next,
-                      controller: passController,
-                      validator: (inputText) {
-                        if (inputText!.length < 5) {
-                          return "Password must be at least 5 characters";
-                        }
-                        return null;
-                      },
-                      onSubmitted: (input) {
-                        FocusScope.of(context).requestFocus(checkPassFocusNode);
-                      },
-                    ),
-                    SizedBox(height: 8.h),
-                    PTextField(
-                      focusNode: checkPassFocusNode,
-                      hintText: "Confirm password",
-                      isObscured: true,
-                      textInputType: TextInputType.visiblePassword,
-                      controller: passCheckController,
-                      validator: (inputText) {
-                        return inputText != passController.text ? "Passwords do not match" : null;
-                      },
-                      onSubmitted: (input) => submit(context),
-                    ),
-                    SizedBox(height: 20.h),
-                    BlocConsumer<SignupCubit, SignupState>(
-                      listener: (context, state) {
-                        if (state is SignupErrorState) {
-                          ToastersUtil.showFailed(msg: state.message);
-                        }
-                        if (state is SignupSuccessState) {
-                          Navigator.pushReplacement(context,
-                              MaterialPageRoute<void>(builder: (context) => const MainScreen()));
-                          nameController.dispose();
-                          emailController.dispose();
-                          passController.dispose();
-                          passCheckController.dispose();
-                        }
-                      },
-                      builder: (context, state) {
-                        return PButton(
-                          title: "Sign up",
-                          style: PStyle.primary,
-                          isFitWidth: true,
-                          height: 52.h,
-                          buttonSizeStyle: PButtonSizeStyle.button2XL,
-                          isLoading: state is SignupLoadingState,
-                          disableSingleTap: true,
-                          onPressed: () => submit(context),
-                        );
-                      },
-                    ),
-                    SizedBox(height: 25.h),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const PText(
-                          title: "Already have an account? ",
-                          size: PSize.textSM,
-                          fontWeight: FontWeight.w400,
-                          fontColor: Constants.gray900,
-                        ),
-                        PButton(
-                          title: "Login",
-                          style: PStyle.link,
-                          fontWeight: FontWeight.w500,
-                          buttonSizeStyle: PButtonSizeStyle.buttonSM,
-                          onPressed: () {
-                            Navigator.pushReplacement(context,
-                                MaterialPageRoute<void>(builder: (context) => const LoginScreen()));
-                          },
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 35.h),
-                  ],
+          body: SafeArea(
+            child: PMaxWidthBox(
+              maxWidth: PMaxWidth.form,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(horizontal: 8.0.w),
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    children: [
+                      const AuthenticationHeader(
+                        title: "Create new account",
+                        subTitle: "Set up your email and password",
+                      ),
+                      ProfileImage(onImageChanged: (data) {
+                        image = data;
+                      }),
+                      SizedBox(height: 10.h),
+                      PTextField(
+                        hintText: "Name",
+                        textInputType: TextInputType.name,
+                        textInputAction: TextInputAction.next,
+                        controller: nameController,
+                        validator: (inputText) {
+                          return inputText!.length < 4
+                              ? "Enter a valid name"
+                              : null;
+                        },
+                        onSubmitted: (input) {
+                          FocusScope.of(context).requestFocus(emailFocusNode);
+                        },
+                      ),
+                      SizedBox(height: 8.h),
+                      PTextField(
+                        focusNode: emailFocusNode,
+                        hintText: "Email",
+                        textInputType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        controller: emailController,
+                        validator: (inputText) {
+                          return inputText!.isNotEmpty
+                              ? null
+                              : "Enter a valid email";
+                        },
+                        onSubmitted: (input) {
+                          FocusScope.of(context).requestFocus(passFocusNode);
+                        },
+                      ),
+                      SizedBox(height: 8.h),
+                      PTextField(
+                        focusNode: passFocusNode,
+                        hintText: "Password",
+                        isObscured: true,
+                        textInputType: TextInputType.visiblePassword,
+                        textInputAction: TextInputAction.next,
+                        controller: passController,
+                        validator: (inputText) {
+                          if (inputText!.length < 5) {
+                            return "Password must be at least 5 characters";
+                          }
+                          return null;
+                        },
+                        onSubmitted: (input) {
+                          FocusScope.of(context)
+                              .requestFocus(checkPassFocusNode);
+                        },
+                      ),
+                      SizedBox(height: 8.h),
+                      PTextField(
+                        focusNode: checkPassFocusNode,
+                        hintText: "Confirm password",
+                        isObscured: true,
+                        textInputType: TextInputType.visiblePassword,
+                        controller: passCheckController,
+                        validator: (inputText) {
+                          return inputText != passController.text
+                              ? "Passwords do not match"
+                              : null;
+                        },
+                        onSubmitted: (input) => submit(context),
+                      ),
+                      SizedBox(height: 20.h),
+                      BlocConsumer<SignupCubit, SignupState>(
+                        listener: (context, state) {
+                          if (state is SignupErrorState) {
+                            ToastersUtil.showFailed(msg: state.message);
+                          }
+                          if (state is SignupSuccessState) {
+                            Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute<void>(
+                                    builder: (context) => const MainScreen()));
+                            nameController.dispose();
+                            emailController.dispose();
+                            passController.dispose();
+                            passCheckController.dispose();
+                          }
+                        },
+                        builder: (context, state) {
+                          return PButton(
+                            title: "Sign up",
+                            style: PStyle.primary,
+                            isFitWidth: true,
+                            height: 52.h,
+                            buttonSizeStyle: PButtonSizeStyle.button2XL,
+                            isLoading: state is SignupLoadingState,
+                            disableSingleTap: true,
+                            onPressed: () => submit(context),
+                          );
+                        },
+                      ),
+                      SizedBox(height: 25.h),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const PText(
+                            title: "Already have an account? ",
+                            size: PSize.textSM,
+                            fontWeight: FontWeight.w400,
+                            fontColor: Constants.gray900,
+                          ),
+                          PButton(
+                            title: "Login",
+                            style: PStyle.link,
+                            fontWeight: FontWeight.w500,
+                            buttonSizeStyle: PButtonSizeStyle.buttonSM,
+                            onPressed: () {
+                              Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute<void>(
+                                      builder: (context) =>
+                                          const LoginScreen()));
+                            },
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 35.h),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -12,6 +10,7 @@ import 'package:greener/feature/authentication/repository/authentication_reposit
 import 'package:greener/feature/home/main_screen.dart';
 import 'package:greener/core/di/service_locator.dart';
 import 'package:greener/core/firebase_options.dart';
+import 'package:greener/core/utils/p_device_type.dart';
 import 'package:greener/core/services/api_service/i_api_service.dart';
 import 'package:greener/core/services/crashlytics_service/i_crashlytics_service.dart';
 import 'package:greener/core/services/force_update_service/force_update_screen.dart';
@@ -116,7 +115,7 @@ class MyApp extends StatelessWidget {
         ),
       ],
       child: ScreenUtilInit(
-        designSize: const Size(360, 640),
+        designSize: PDeviceType.designSizeFor(MediaQuery.sizeOf(context)),
         child: MaterialApp(
           navigatorKey: navigatorKey,
           debugShowCheckedModeBanner: false,

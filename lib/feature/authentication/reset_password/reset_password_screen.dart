@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/utils/p_device_type.dart';
+import 'package:greener/core/widgets/p_max_width.dart';
 import 'package:greener/core/widgets/custom_app_bar.dart';
 import 'package:greener/core/widgets/p_button.dart';
 import 'package:greener/core/widgets/p_textfield.dart';
@@ -32,50 +34,57 @@ class ResetPasswordScreen extends StatelessWidget {
         title: "Reset Password",
       ),
       body: BlocProvider(
-        create: (context) => ResetPasswordCubit(sl<IAuthenticationRepository>()),
+        create: (context) =>
+            ResetPasswordCubit(sl<IAuthenticationRepository>()),
         // Builder: submit reads the cubit provided above.
         child: Builder(
-          builder: (context) => Padding(
-            padding: EdgeInsets.all(12.r),
-            child: Column(
-              children: [
-                Form(
-                  key: formKey,
-                  child: PTextField(
-                    hintText: "Email",
-                    textInputType: TextInputType.emailAddress,
-                    controller: emailController,
-                    validator: (inputText) {
-                      return inputText!.isNotEmpty ? null : "Enter a valid email";
-                    },
-                    onSubmitted: (input) => submit(context),
+          builder: (context) => PMaxWidthBox(
+            maxWidth: PMaxWidth.form,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(12.r),
+              child: Column(
+                children: [
+                  Form(
+                    key: formKey,
+                    child: PTextField(
+                      hintText: "Email",
+                      textInputType: TextInputType.emailAddress,
+                      controller: emailController,
+                      validator: (inputText) {
+                        return inputText!.isNotEmpty
+                            ? null
+                            : "Enter a valid email";
+                      },
+                      onSubmitted: (input) => submit(context),
+                    ),
                   ),
-                ),
-                SizedBox(height: 16.h),
-                BlocConsumer<ResetPasswordCubit, ResetPasswordState>(
-                  listener: (context, state) {
-                    if (state is ResetPasswordSuccessState) {
-                      Navigator.pop(context);
-                      emailController.dispose();
-                      ToastersUtil.showSuccess(msg: "Check your email to reset password");
-                    } else if (state is ResetPasswordErrorState) {
-                      ToastersUtil.showFailed(msg: state.message);
-                    }
-                  },
-                  builder: (context, state) {
-                    return PButton(
-                      title: "Send reset link",
-                      style: PStyle.primary,
-                      isFitWidth: true,
-                      height: 52.h,
-                      buttonSizeStyle: PButtonSizeStyle.button2XL,
-                      isLoading: state is ResetPasswordLoadingState,
-                      disableSingleTap: true,
-                      onPressed: () => submit(context),
-                    );
-                  },
-                ),
-              ],
+                  SizedBox(height: 16.h),
+                  BlocConsumer<ResetPasswordCubit, ResetPasswordState>(
+                    listener: (context, state) {
+                      if (state is ResetPasswordSuccessState) {
+                        Navigator.pop(context);
+                        emailController.dispose();
+                        ToastersUtil.showSuccess(
+                            msg: "Check your email to reset password");
+                      } else if (state is ResetPasswordErrorState) {
+                        ToastersUtil.showFailed(msg: state.message);
+                      }
+                    },
+                    builder: (context, state) {
+                      return PButton(
+                        title: "Send reset link",
+                        style: PStyle.primary,
+                        isFitWidth: true,
+                        height: 52.h,
+                        buttonSizeStyle: PButtonSizeStyle.button2XL,
+                        isLoading: state is ResetPasswordLoadingState,
+                        disableSingleTap: true,
+                        onPressed: () => submit(context),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ),

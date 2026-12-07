@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/utils/p_device_type.dart';
+import 'package:greener/core/widgets/p_max_width.dart';
 import 'package:greener/core/widgets/custom_app_bar.dart';
 import 'package:greener/core/widgets/p_button.dart';
 import 'package:greener/core/widgets/p_expandable_text.dart';
@@ -32,13 +34,16 @@ class PlantDetailsScreen extends StatelessWidget {
   /// Common name, else first alternative name, else a generic title.
   /// (`otherName?[0]` used to throw on an empty list.)
   String get _title =>
-      plantData.commonName ?? plantData.otherName?.firstOrNull ?? 'Plant Details';
+      plantData.commonName ??
+      plantData.otherName?.firstOrNull ??
+      'Plant Details';
 
   /// API booleans are often null (e.g. premium-only fields); treat as "No".
   static String _yesNo(bool? value) => value == true ? "Yes" : "No";
 
   /// Similar-plant filter value: 1/0 when known, null (= no filter) otherwise.
-  static int? _filterFlag(bool? value) => value == null ? null : (value ? 1 : 0);
+  static int? _filterFlag(bool? value) =>
+      value == null ? null : (value ? 1 : 0);
 
   @override
   Widget build(BuildContext context) {
@@ -57,19 +62,23 @@ class PlantDetailsScreen extends StatelessWidget {
         ),
         body: SingleChildScrollView(
           padding: EdgeInsets.all(16.r),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildHeaderImage(),
-              SizedBox(height: 16.h),
-              PText(
-                title: _title,
-                size: PSize.displayXS,
-                fontColor: Constants.brand600,
-                fontWeight: FontWeight.w700,
-              ),
-              _buildPlantDetailsSection(context),
-            ],
+          // Readable line length on tablets; the scroll area stays full width.
+          child: PMaxWidthBox(
+            maxWidth: PMaxWidth.content,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildHeaderImage(),
+                SizedBox(height: 16.h),
+                PText(
+                  title: _title,
+                  size: PSize.displayXS,
+                  fontColor: Constants.brand600,
+                  fontWeight: FontWeight.w700,
+                ),
+                _buildPlantDetailsSection(context),
+              ],
+            ),
           ),
         ),
       ),
@@ -77,29 +86,32 @@ class PlantDetailsScreen extends StatelessWidget {
   }
 
   Widget _buildHeaderImage() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12.r),
-      child: SizedBox(
-        height: 200,
-        width: double.infinity,
-        child: Stack(
-          children: [
-            CustomNetworkImage(
-              image:
-                  plantData.defaultImage ?? 'https://via.placeholder.com/150',
-              fit: BoxFit.cover,
-            ),
-            Positioned(
-                top: 5,
-                right: 5,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    MyGardenIcon(plantData: plantData),
-                    FavoriteIcon(plantData: plantData),
-                  ],
-                )),
-          ],
+    // 200 on phones, growing with the width up to 360 on tablets.
+    return LayoutBuilder(
+      builder: (context, constraints) => ClipRRect(
+        borderRadius: BorderRadius.circular(12.r),
+        child: SizedBox(
+          height: (constraints.maxWidth * 0.5).clamp(200.0, 360.0),
+          width: double.infinity,
+          child: Stack(
+            children: [
+              CustomNetworkImage(
+                image:
+                    plantData.defaultImage ?? 'https://via.placeholder.com/150',
+                fit: BoxFit.cover,
+              ),
+              Positioned(
+                  top: 5,
+                  right: 5,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      MyGardenIcon(plantData: plantData),
+                      FavoriteIcon(plantData: plantData),
+                    ],
+                  )),
+            ],
+          ),
         ),
       ),
     );
@@ -285,8 +297,10 @@ class PlantDetailsScreen extends StatelessWidget {
       _buildInfoRow("Tropical", plantDetails.tropical == true ? "Yes" : "No"),
       _buildInfoRow("Maintenance", plantDetails.maintenance),
       (plantDetails.dimensions != null && plantDetails.dimensions!.type != null)
-          ? _buildInfoRow(plantDetails.dimensions!.type!,
-              "Up to ${plantDetails.dimensions!.maxValue} ${plantDetails.dimensions!.unit ?? ''}".trim())
+          ? _buildInfoRow(
+              plantDetails.dimensions!.type!,
+              "Up to ${plantDetails.dimensions!.maxValue} ${plantDetails.dimensions!.unit ?? ''}"
+                  .trim())
           : const SizedBox.shrink(),
     ]);
   }
