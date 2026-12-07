@@ -1,26 +1,35 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:greener/core/utils/failure.dart';
-import 'package:greener/core/pagination/page_info.dart';
+import 'package:greener/core/services/ai_service/i_ai_service.dart';
+import 'package:greener/core/services/notification_service/i_notification_service.dart';
 import 'package:greener/feature/authentication/login/cubit/login_cubit.dart';
+import 'package:greener/feature/authentication/session/session_cubit.dart';
 import 'package:greener/feature/authentication/model/user_model.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository.dart';
 import 'package:greener/feature/authentication/reset_password/cubit/reset_password_cubit.dart';
-import 'package:greener/feature/favorite/repository/i_favorite_repository.dart';
 import 'package:greener/feature/favorite/viewmodel/favorite_cubit.dart';
 import 'package:greener/feature/home/model/plant_model.dart';
-import 'package:greener/feature/my_garden/repository/i_my_garden_repository.dart';
-import 'package:greener/feature/my_garden/viewmodel/my_garden_cubit.dart';
+import 'package:greener/feature/plant_collection/repository/i_plant_collection_repository.dart';
+import 'package:greener/feature/plant_collection/viewmodel/plant_collection_cubit.dart';
 import 'package:greener/feature/profile/repository/i_profile_repository.dart';
 import 'package:greener/feature/profile/viewmodel/edit_profile_cubit.dart';
 import 'package:greener/feature/search/repository/i_search_repository.dart';
+import 'package:greener/feature/search/model/faq_model.dart';
+import 'package:greener/feature/search/model/search_results.dart';
+import 'package:greener/feature/search/model/search_topic.dart';
+import 'package:greener/feature/search/viewmodel/disease_analysis_cubit.dart';
 import 'package:greener/feature/search/viewmodel/search_cubit.dart';
 import 'package:mocktail/mocktail.dart';
 
-class _MockFavoriteRepo extends Mock implements IFavoriteRepository {}
+import 'helpers/fake_crashlytics.dart';
 
-class _MockGardenRepo extends Mock implements IMyGardenRepository {}
+class _MockCollectionRepo extends Mock implements IPlantCollectionRepository {}
 
 class _MockAuthRepo extends Mock implements IAuthenticationRepository {}
 
@@ -28,104 +37,160 @@ class _MockProfileRepo extends Mock implements IProfileRepository {}
 
 class _MockSearchRepo extends Mock implements ISearchRepository {}
 
-PlantModel _page(List<int> ids, {required int page, required int lastPage}) =>
-    PlantModel(
-      data: ids.map((id) => PlantData(id: id)).toList(),
-      rawItemCount: ids.length,
-      pageInfo: PageInfo(currentPage: page, lastPage: lastPage),
+class _MockNotifications extends Mock implements INotificationService {}
+
+class _MockAi extends Mock implements IAiService {}
+
+SearchPage _page(List<int> ids, {required bool last}) => SearchPage(
+      PlantResults([for (final id in ids) PlantData(id: id)]),
+      isLastPage: last,
     );
 
 void main() {
   setUpAll(() {
-    registerFallbackValue(PlantData());
+    registerFallbackValue(const PlantData());
+    registerFallbackValue(Uint8List(0));
+    registerFallbackValue(SearchTopic.plants);
   });
 
-  group('FavoriteCubit', () {
-    late _MockFavoriteRepo repo;
+  group('PlantCollectionCubit', () {
+    late _MockCollectionRepo repo;
     late FavoriteCubit cubit;
+    late List<PlantCollectionState> states;
+    late StreamController<void> signedOut;
+
+    const fern = PlantData(id: 1, commonName: 'Fern');
+    const mint = PlantData(id: 2, commonName: 'Mint');
+
+    Future<void> loadWith(List<PlantData> plants) async {
+      when(() => repo.getPlants()).thenAnswer((_) async => Right(plants));
+      await cubit.load();
+    }
 
     setUp(() {
-      repo = _MockFavoriteRepo();
-      cubit = FavoriteCubit(repo);
+      repo = _MockCollectionRepo();
+      signedOut = StreamController<void>.broadcast();
+      cubit = FavoriteCubit(repo, signedOut: signedOut.stream);
+      states = [];
+      cubit.stream.listen(states.add);
     });
-    tearDown(() => cubit.close());
-
-    test('loads favorites and marks them', () async {
-      when(() => repo.getFavoriteIds()).thenAnswer((_) async => [1]);
-      when(() => repo.getFavorites())
-          .thenAnswer((_) async => Right([PlantData(id: 1)]));
-
-      await cubit.getFavoritePlants();
-
-      final state = cubit.state as FavoriteSuccessState;
-      expect(state.plants.single.inFavorite, isTrue);
-      expect(cubit.isFavorite(1), isTrue);
+    tearDown(() async {
+      await cubit.close();
+      await signedOut.close();
     });
 
-    test('rolls back an optimistic add when the repository fails', () async {
-      when(() => repo.addFavorite(any()))
+    test('loads the list and answers contains', () async {
+      await loadWith([fern]);
+
+      expect(cubit.state, PlantCollectionLoaded(const [fern]));
+      expect(cubit.contains(1), isTrue);
+      expect(cubit.contains(2), isFalse);
+    });
+
+    test('a failed first load is an error state', () async {
+      when(() => repo.getPlants())
           .thenAnswer((_) async => const Left(NetworkFailure()));
-      final plant = PlantData(id: 7);
 
-      final states = <FavoriteState>[];
-      final sub = cubit.stream.listen(states.add);
-      await cubit.addToFavorite(plant);
+      await cubit.load();
+
+      expect(cubit.state, isA<PlantCollectionError>());
+    });
+
+    test('a failed refresh keeps the list and reports once', () async {
+      await loadWith([fern]);
+      when(() => repo.getPlants())
+          .thenAnswer((_) async => const Left(NetworkFailure('offline')));
+
+      await cubit.load();
+      await cubit.load();
       await pumpEventQueue();
-      await sub.cancel();
 
-      expect(cubit.isFavorite(7), isFalse);
-      expect(plant.inFavorite, isFalse);
-      expect(states.map((s) => s.runtimeType), [
-        FavoriteSuccessState, // optimistic
-        FavoriteErrorState,
-        FavoriteSuccessState, // restored
+      expect(cubit.state, PlantCollectionActionFailed(const [fern], 'offline'));
+      expect(states.whereType<PlantCollectionActionFailed>(), hasLength(2));
+    });
+
+    test('add is optimistic and keeps the stored entry', () async {
+      await loadWith([fern]);
+      const stored = PlantData(id: 2, commonName: 'Mint', notification: {'x': 1});
+      when(() => repo.add(mint)).thenAnswer((_) async => const Right(stored));
+
+      await cubit.add(mint);
+      await pumpEventQueue();
+
+      expect(states.reversed.take(2).toList().reversed, [
+        PlantCollectionLoaded(const [mint, fern]), // optimistic
+        PlantCollectionLoaded(const [stored, fern]),
       ]);
     });
 
-    test('reset clears state and the repository cache', () async {
-      when(() => repo.addFavorite(any()))
-          .thenAnswer((_) async => const Right(unit));
-      await cubit.addToFavorite(PlantData(id: 3));
-
-      cubit.reset();
-
-      expect(cubit.isFavorite(3), isFalse);
-      expect(cubit.state, isA<FavoriteInitial>());
-      verify(() => repo.clearCache()).called(1);
-    });
-  });
-
-  group('MyGardenCubit', () {
-    late _MockGardenRepo repo;
-    late MyGardenCubit cubit;
-
-    setUp(() {
-      repo = _MockGardenRepo();
-      cubit = MyGardenCubit(repo);
-    });
-    tearDown(() => cubit.close());
-
-    test('keeps the plant after a successful add', () async {
-      when(() => repo.addPlant(any())).thenAnswer((_) async => const Right(unit));
-      final plant = PlantData(id: 5);
-
-      await cubit.addToMyGarden(plant);
-
-      expect(cubit.isInMyGarden(5), isTrue);
-      expect((cubit.state as MyGardenSuccessState).plants, [plant]);
-    });
-
-    test('rolls back an optimistic remove when the repository fails', () async {
-      when(() => repo.addPlant(any())).thenAnswer((_) async => const Right(unit));
-      when(() => repo.removePlant(any()))
+    test('a failed add is undone and reported', () async {
+      await loadWith([fern]);
+      when(() => repo.add(any()))
           .thenAnswer((_) async => const Left(ServerFailure('boom')));
-      final plant = PlantData(id: 5);
-      await cubit.addToMyGarden(plant);
 
-      await cubit.removeFromMyGarden(plant);
+      await cubit.add(mint);
 
-      expect(cubit.isInMyGarden(5), isTrue);
-      expect(plant.inMyGarden, isTrue);
+      expect(cubit.state, PlantCollectionActionFailed(const [fern], 'boom'));
+      expect(cubit.contains(2), isFalse);
+    });
+
+    test('a failed remove puts the plant back in its place', () async {
+      await loadWith([mint, fern]);
+      when(() => repo.remove(2))
+          .thenAnswer((_) async => const Left(ServerFailure('boom')));
+
+      await cubit.remove(mint);
+
+      expect(cubit.state, PlantCollectionActionFailed(const [mint, fern], 'boom'));
+    });
+
+    test('toggle adds or removes', () async {
+      await loadWith([fern]);
+      when(() => repo.remove(1)).thenAnswer((_) async => const Right(unit));
+
+      await cubit.toggle(fern);
+
+      expect(cubit.contains(1), isFalse);
+      verifyNever(() => repo.add(any()));
+    });
+
+    test('adding before the list loaded fetches the rest of it', () async {
+      when(() => repo.add(mint)).thenAnswer((_) async => const Right(mint));
+      when(() => repo.getPlants())
+          .thenAnswer((_) async => const Right([mint, fern]));
+
+      await cubit.add(mint);
+
+      expect(cubit.state, PlantCollectionLoaded(const [mint, fern]));
+    });
+
+    test('forgets the list when the user signs out', () async {
+      await loadWith([fern]);
+
+      signedOut.add(null);
+      await pumpEventQueue();
+
+      expect(cubit.state, const PlantCollectionInitial());
+      expect(cubit.contains(1), isFalse);
+    });
+
+    test('drops a load that finishes after the sign-out', () async {
+      final pending = Completer<Either<Failure, List<PlantData>>>();
+      when(() => repo.getPlants()).thenAnswer((_) => pending.future);
+
+      final load = cubit.load();
+      signedOut.add(null);
+      await pumpEventQueue();
+      pending.complete(const Right([fern]));
+      await load;
+
+      expect(cubit.state, const PlantCollectionInitial());
+    });
+
+    test('stops observing once closed', () async {
+      await cubit.close();
+
+      expect(signedOut.hasListener, isFalse);
     });
   });
 
@@ -139,39 +204,70 @@ void main() {
     });
     tearDown(() => cubit.close());
 
-    void stubPage(int page, Either<Failure, dynamic> result) {
-      when(() => repo.search('rose', 'species', page,
+    void stubPage(int page, Either<Failure, SearchPage> result,
+        {SearchTopic topic = SearchTopic.plants}) {
+      when(() => repo.search('rose', topic, page,
               cancelToken: any(named: 'cancelToken')))
           .thenAnswer((_) async => result);
     }
 
-    test('paginates until last_page', () async {
-      stubPage(1, Right(_page([1, 2], page: 1, lastPage: 2)));
-      stubPage(2, Right(_page([3], page: 2, lastPage: 2)));
+    List<int?> plantIds() =>
+        ((cubit.state as SearchSuccessState).results as PlantResults)
+            .items
+            .map((p) => p.id)
+            .toList();
 
-      await cubit.initiateSearch('rose', 'species');
+    test('paginates until the last page', () async {
+      stubPage(1, Right(_page([1, 2], last: false)));
+      stubPage(2, Right(_page([3], last: true)));
+
+      await cubit.initiateSearch('rose');
       expect(cubit.hasReachedMax, isFalse);
       await cubit.loadMoreResults();
 
-      final state = cubit.state as SearchSuccessState;
-      expect(state.products.map((p) => (p as PlantData).id), [1, 2, 3]);
-      expect(state.hasReachedMax, isTrue);
+      expect(plantIds(), [1, 2, 3]);
+      expect(cubit.hasReachedMax, isTrue);
     });
 
     test('a failed next page keeps results and reports loadMoreError', () async {
-      stubPage(1, Right(_page([1], page: 1, lastPage: 3)));
+      stubPage(1, Right(_page([1], last: false)));
       stubPage(2, const Left(NetworkFailure()));
 
-      await cubit.initiateSearch('rose', 'species');
+      await cubit.initiateSearch('rose');
       await cubit.loadMoreResults();
 
-      final state = cubit.state as SearchSuccessState;
-      expect(state.products, hasLength(1));
-      expect(state.loadMoreError, isNotNull);
+      expect(plantIds(), [1]);
+      expect((cubit.state as SearchSuccessState).loadMoreError, isNotNull);
+    });
+
+    test('a new topic searches the query again, with its own result type',
+        () async {
+      stubPage(1, Right(_page([1], last: true)));
+      stubPage(
+          1,
+          Right(SearchPage(FaqResults([FaqData(question: 'Q?')]),
+              isLastPage: true)),
+          topic: SearchTopic.faq);
+      await cubit.initiateSearch('rose');
+
+      await cubit.selectTopic(SearchTopic.faq);
+
+      expect(cubit.topic, SearchTopic.faq);
+      final results = (cubit.state as SearchSuccessState).results;
+      expect((results as FaqResults).items.single.question, 'Q?');
+    });
+
+    test('picking a topic with no query only remembers it', () async {
+      await cubit.selectTopic(SearchTopic.diseases);
+
+      expect(cubit.topic, SearchTopic.diseases);
+      expect(cubit.state, isA<SearchInitial>());
+      verifyNever(() => repo.search(any(), any(), any(),
+          cancelToken: any(named: 'cancelToken')));
     });
 
     test('ignores blank queries', () async {
-      await cubit.initiateSearch('   ', 'species');
+      await cubit.initiateSearch('   ');
       expect(cubit.state, isA<SearchInitial>());
       verifyNever(() => repo.search(any(), any(), any(),
           cancelToken: any(named: 'cancelToken')));
@@ -179,13 +275,13 @@ void main() {
 
     test('passes a cancel token and cancels it on close', () async {
       CancelToken? token;
-      when(() => repo.search('rose', 'species', 1,
+      when(() => repo.search('rose', SearchTopic.plants, 1,
           cancelToken: any(named: 'cancelToken'))).thenAnswer((inv) async {
         token = inv.namedArguments[#cancelToken] as CancelToken?;
-        return Right(_page([1], page: 1, lastPage: 1));
+        return Right(_page([1], last: true));
       });
 
-      await cubit.initiateSearch('rose', 'species');
+      await cubit.initiateSearch('rose');
       await cubit.close();
 
       expect(token, isNotNull);
@@ -214,6 +310,43 @@ void main() {
       await cubit.close();
     });
 
+    test('LoginCubit Google sign-in passes the name on', () async {
+      when(() => repo.authenticateWithGoogle())
+          .thenAnswer((_) async => const Right('Gina'));
+      final cubit = LoginCubit(repo);
+
+      await cubit.signInWithGoogle();
+
+      expect((cubit.state as LoginSuccessState).displayName, 'Gina');
+      await cubit.close();
+    });
+
+    test('LoginCubit treats a closed Google sheet as no error', () async {
+      when(() => repo.authenticateWithGoogle())
+          .thenAnswer((_) async => const Left(CancelledFailure()));
+      final cubit = LoginCubit(repo);
+
+      await cubit.signInWithGoogle();
+
+      expect(cubit.state, isA<LoginInitial>());
+      await cubit.close();
+    });
+
+    test('SessionCubit signs out', () async {
+      when(() => repo.logout()).thenAnswer((_) async => const Right(unit));
+      final cubit = SessionCubit(
+        authRepository: repo,
+        notificationService: _MockNotifications(),
+        crashlytics: FakeCrashlytics(),
+      );
+
+      await cubit.logout();
+
+      verify(() => repo.logout()).called(1);
+      expect(cubit.state, const SessionSignedOut());
+      await cubit.close();
+    });
+
     test('ResetPasswordCubit emits success', () async {
       when(() => repo.sendPasswordResetEmail('a@b.c'))
           .thenAnswer((_) async => const Right(unit));
@@ -237,5 +370,92 @@ void main() {
 
     expect((cubit.state as EditProfileSuccess).user, same(updated));
     await cubit.close();
+  });
+
+  group('SessionCubit.start', () {
+    late _MockNotifications notifications;
+    late FakeCrashlytics crashlytics;
+    late SessionCubit cubit;
+
+    setUp(() {
+      notifications = _MockNotifications();
+      crashlytics = FakeCrashlytics();
+      when(() => notifications.initialize()).thenAnswer((_) async {});
+      when(() => notifications.requestPermissions()).thenAnswer((_) async {});
+      when(() => notifications.startDailyNotifications())
+          .thenAnswer((_) async {});
+      cubit = SessionCubit(
+        authRepository: _MockAuthRepo(),
+        notificationService: notifications,
+        crashlytics: crashlytics,
+      );
+    });
+    tearDown(() => cubit.close());
+
+    test('schedules reminders when there are some', () async {
+      when(() => notifications.hasReminders).thenReturn(true);
+
+      await cubit.start();
+
+      expect(cubit.state, const SessionStarted());
+      verify(() => notifications.startDailyNotifications()).called(1);
+    });
+
+    test('a notification failure is reported, not thrown', () async {
+      when(() => notifications.initialize()).thenThrow(StateError('no plugin'));
+
+      await cubit.start();
+
+      expect(crashlytics.nonFatalReasons,
+          ['Could not set up the watering reminders']);
+    });
+  });
+
+  group('DiseaseAnalysisCubit', () {
+    late _MockAi ai;
+    late DiseaseAnalysisCubit cubit;
+    late Directory dir;
+    late String photo;
+
+    setUp(() {
+      ai = _MockAi();
+      cubit = DiseaseAnalysisCubit(ai);
+      dir = Directory.systemTemp.createTempSync('greener_test');
+      photo = '${dir.path}/leaf.jpg';
+      File(photo).writeAsBytesSync([1, 2, 3]);
+    });
+    tearDown(() async {
+      await cubit.close();
+      dir.deleteSync(recursive: true);
+    });
+
+    test('sends the photo and holds the report', () async {
+      when(() => ai.analyzePlantDisease(any()))
+          .thenAnswer((_) async => const Right('# Rust'));
+
+      await cubit.analyze(photo);
+
+      expect(cubit.state, DiseaseAnalysisDone(photo, '# Rust'));
+      final sent = verify(() => ai.analyzePlantDisease(captureAny()))
+          .captured
+          .single as Uint8List;
+      expect(sent, [1, 2, 3]);
+    });
+
+    test('an AI failure becomes a failed state with its message', () async {
+      when(() => ai.analyzePlantDisease(any()))
+          .thenAnswer((_) async => const Left(ServerFailure('busy')));
+
+      await cubit.analyze(photo);
+
+      expect(cubit.state, DiseaseAnalysisFailed(photo, 'busy'));
+    });
+
+    test('a missing photo fails without calling the AI', () async {
+      await cubit.analyze('${dir.path}/missing.jpg');
+
+      expect(cubit.state, isA<DiseaseAnalysisFailed>());
+      verifyNever(() => ai.analyzePlantDisease(any()));
+    });
   });
 }

@@ -109,19 +109,9 @@ void main() {
     });
 
     group('logInWithEmailAndPassword', () {
-      test('saves the user locally and restores garden reminders', () async {
+      test('saves the user locally', () async {
         build(docs: {
-          'users/u1': {
-            'name': 'Ann',
-            'email': 'a@b.c',
-            'garden': [5, 6],
-          },
-          'plant/5': {
-            'common_name': 'Rose',
-            'notification': {'sunlight_duration': 6},
-          },
-          // No reminder data: skipped.
-          'plant/6': {'common_name': 'Fern'},
+          'users/u1': {'name': 'Ann', 'email': 'a@b.c'},
         });
         final u = user('u1');
         when(() => auth.signInWithEmailAndPassword(
@@ -133,13 +123,8 @@ void main() {
         expect(result, const Right<Failure, Unit>(unit));
         expect(storage.id, 'u1');
         expect(storage.user?.name, 'Ann');
-        final reminders = verify(
-                () => notifications.addPlantReminders(captureAny()))
-            .captured
-            .single as List<Map<String, dynamic>>;
-        expect(reminders, [
-          {'sunlight_duration': 6, 'id': 5, 'common_name': 'Rose'},
-        ]);
+        // Reminders come back when the garden loads, not at login.
+        verifyNever(() => notifications.addPlantReminders(any()));
       });
 
       test('maps a wrong password to AuthFailure and saves nothing', () async {
@@ -163,24 +148,6 @@ void main() {
         expect(_left(result).message, 'User data not found');
         expect(storage.id, isNull);
       });
-
-      test('a reminder failure does not fail the login', () async {
-        build(docs: {
-          'users/u1': {'name': 'Ann', 'garden': [5]},
-          'plant/5': {
-            'notification': {'sunlight_duration': 6}
-          },
-        });
-        when(() => notifications.addPlantReminders(any()))
-            .thenThrow(StateError('plugin not ready'));
-        when(() => auth.signInWithEmailAndPassword(
-                email: any(named: 'email'), password: any(named: 'password')))
-            .thenAnswer((_) async => credential(user('u1')));
-
-        final result = await repo.logInWithEmailAndPassword('a@b.c', 'pw');
-
-        expect(result.isRight(), isTrue);
-      });
     });
 
     test('signUp creates one complete user document', () async {
@@ -197,8 +164,6 @@ void main() {
         'name': 'Neo',
         'email': 'n@b.c',
         'image': null,
-        'favorite': <int>[],
-        'garden': <int>[],
       });
       expect(storage.id, 'new');
       verifyNever(() => api.uploadProfileImage(
@@ -320,6 +285,13 @@ void main() {
       verify(() => auth.sendPasswordResetEmail(email: 'a@b.c')).called(1);
     });
 
+    test('signedOut emits only when nobody is signed in', () async {
+      when(() => auth.authStateChanges()).thenAnswer(
+          (_) => Stream.fromIterable([user('u1'), null, user('u2'), null]));
+
+      expect(await repo.signedOut.length, 2);
+    });
+
     group('restoreSession', () {
       test('no Firebase session clears stale local data', () async {
         storage
@@ -363,6 +335,7 @@ void main() {
     late InMemoryFirestore db;
     late InMemoryStorage storage;
     late _MockApi api;
+    late FakeCrashlytics crashlytics;
     late ProfileRepository repo;
 
     setUp(() {
@@ -373,10 +346,15 @@ void main() {
           id: 'u1',
           user: UserModel(name: 'Ann', email: 'a@b.c', image: 'old.jpg'));
       api = _MockApi();
+      crashlytics = FakeCrashlytics();
+      when(() => api.deleteProfileImage(
+          userId: any(named: 'userId'),
+          imageUrl: any(named: 'imageUrl'))).thenAnswer((_) async {});
       repo = ProfileRepository(
           storageService: storage,
           fireStore: db.instance,
-          apiService: api);
+          apiService: api,
+          crashlytics: crashlytics);
     });
 
     test('currentUser reads local storage', () {
@@ -403,6 +381,46 @@ void main() {
       expect(_right(result).image, 'https://storage/new.jpg');
       expect(db.data['users/u1']?['image'], 'https://storage/new.jpg');
       expect(storage.user?.image, 'https://storage/new.jpg');
+      // The replaced photo is removed from Storage.
+      verify(() => api.deleteProfileImage(userId: 'u1', imageUrl: 'old.jpg'))
+          .called(1);
+    });
+
+    test('a name-only change keeps the photo', () async {
+      await repo.updateProfile(newName: 'Anna');
+
+      verifyNever(() => api.deleteProfileImage(
+          userId: any(named: 'userId'), imageUrl: any(named: 'imageUrl')));
+    });
+
+    test('a failed save deletes the photo it just uploaded', () async {
+      final photo = File('photo.jpg');
+      when(() => api.uploadProfileImage(userId: 'u1', image: photo))
+          .thenAnswer((_) async => 'https://storage/new.jpg');
+      db.deniedPrefixes.add('users/u1');
+
+      final result = await repo.updateProfile(newImage: photo);
+
+      expect(result.isLeft(), isTrue);
+      verify(() => api.deleteProfileImage(
+          userId: 'u1', imageUrl: 'https://storage/new.jpg')).called(1);
+      verifyNever(() => api.deleteProfileImage(
+          userId: 'u1', imageUrl: 'old.jpg'));
+    });
+
+    test('a failed clean-up does not fail the update', () async {
+      final photo = File('photo.jpg');
+      when(() => api.uploadProfileImage(userId: 'u1', image: photo))
+          .thenAnswer((_) async => 'https://storage/new.jpg');
+      when(() => api.deleteProfileImage(
+              userId: any(named: 'userId'), imageUrl: any(named: 'imageUrl')))
+          .thenThrow(FirebaseException(plugin: 'firebase_storage'));
+
+      final result = await repo.updateProfile(newImage: photo);
+
+      expect(_right(result).image, 'https://storage/new.jpg');
+      expect(crashlytics.nonFatalReasons,
+          ['Could not delete the old profile picture']);
     });
 
     test('nothing to change skips the network', () async {

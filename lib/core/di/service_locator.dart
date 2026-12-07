@@ -8,9 +8,12 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_it/get_it.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:greener/feature/favorite/repository/favorite_repository.dart';
-import 'package:greener/feature/favorite/repository/i_favorite_repository.dart';
-import 'package:greener/feature/my_garden/repository/i_my_garden_repository.dart';
 import 'package:greener/feature/my_garden/repository/my_garden_repository.dart';
+import 'package:greener/feature/plant_collection/model/plant_collection.dart';
+import 'package:greener/feature/plant_collection/repository/i_plant_care_repository.dart';
+import 'package:greener/feature/plant_collection/repository/i_plant_collection_repository.dart';
+import 'package:greener/feature/plant_collection/repository/plant_care_repository.dart';
+import 'package:greener/feature/plant_details/repository/cached_plant_details_repository.dart';
 import 'package:greener/feature/plant_details/repository/i_plant_details_repository.dart';
 import 'package:greener/feature/plant_details/repository/plant_details_repository.dart';
 import 'package:greener/feature/profile/repository/i_profile_repository.dart';
@@ -85,29 +88,42 @@ Future<void> setupServiceLocator() async {
       crashlytics: sl(),
     ),
   );
-  sl.registerLazySingleton<IFavoriteRepository>(
-    () => FavoriteRepository(
-      storageService: sl(),
-      fireStore: sl(),
+  sl.registerLazySingleton<IPlantCareRepository>(
+    () => PlantCareRepository(
+      firestore: sl(),
       aiService: sl(),
       crashlytics: sl(),
     ),
   );
-  sl.registerLazySingleton<IMyGardenRepository>(
-    () => MyGardenRepository(
+  // Same interface for both lists, told apart by name.
+  sl.registerLazySingleton<IPlantCollectionRepository>(
+    () => FavoriteRepository(
       storageService: sl(),
-      notificationService: sl(),
-      fireStore: sl(),
-      aiService: sl(),
+      firestore: sl(),
       crashlytics: sl(),
     ),
+    instanceName: PlantCollection.favorites.name,
+  );
+  sl.registerLazySingleton<IPlantCollectionRepository>(
+    () => MyGardenRepository(
+      storageService: sl(),
+      firestore: sl(),
+      crashlytics: sl(),
+      plantCareRepository: sl(),
+      notificationService: sl(),
+    ),
+    instanceName: PlantCollection.garden.name,
   );
   sl.registerLazySingleton<IProfileRepository>(
     () => ProfileRepository(
-        storageService: sl(), fireStore: sl(), apiService: sl()),
+      storageService: sl(),
+      fireStore: sl(),
+      apiService: sl(),
+      crashlytics: sl(),
+    ),
   );
   sl.registerLazySingleton<IPlantDetailsRepository>(
-    () => PlantDetailsRepository(sl()),
+    () => CachedPlantDetailsRepository(PlantDetailsRepository(sl())),
   );
   sl.registerLazySingleton<ISearchRepository>(
     () => SearchRepository(sl()),

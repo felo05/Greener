@@ -16,10 +16,13 @@ import 'package:greener/core/services/crashlytics_service/i_crashlytics_service.
 import 'package:greener/core/services/force_update_service/force_update_screen.dart';
 import 'package:greener/core/services/force_update_service/i_force_update_service.dart';
 import 'package:greener/core/services/storage_service/i_storage_service.dart';
-import 'package:greener/feature/favorite/repository/i_favorite_repository.dart';
+import 'package:greener/core/widgets/toasters_util.dart';
+import 'package:greener/feature/authentication/session/session_cubit.dart';
 import 'package:greener/feature/favorite/viewmodel/favorite_cubit.dart';
-import 'package:greener/feature/my_garden/repository/i_my_garden_repository.dart';
 import 'package:greener/feature/my_garden/viewmodel/my_garden_cubit.dart';
+import 'package:greener/feature/plant_collection/model/plant_collection.dart';
+import 'package:greener/feature/plant_collection/repository/i_plant_collection_repository.dart';
+import 'package:greener/feature/plant_collection/viewmodel/plant_collection_cubit.dart';
 import 'package:greener/feature/onboarding/view/screen/onboarding_screen.dart';
 
 void main() async {
@@ -89,7 +92,6 @@ Future<void> _activateAppCheck() async {
 }
 
 class MyApp extends StatelessWidget {
-  
   const MyApp({
     super.key,
     required this.isLoggedIn,
@@ -98,7 +100,8 @@ class MyApp extends StatelessWidget {
 
   final bool isLoggedIn;
   final bool updateRequired;
-  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
 
   @override
   Widget build(BuildContext context) {
@@ -108,26 +111,66 @@ class MyApp extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider<FavoriteCubit>(
-          create: (_) => FavoriteCubit(sl<IFavoriteRepository>()),
+          create: (_) => FavoriteCubit(
+            sl<IPlantCollectionRepository>(
+                instanceName: PlantCollection.favorites.name),
+            signedOut: sl<IAuthenticationRepository>().signedOut,
+          ),
         ),
         BlocProvider<MyGardenCubit>(
-          create: (_) => MyGardenCubit(sl<IMyGardenRepository>()),
+          create: (_) => MyGardenCubit(
+            sl<IPlantCollectionRepository>(
+                instanceName: PlantCollection.garden.name),
+            signedOut: sl<IAuthenticationRepository>().signedOut,
+          ),
+        ),
+        BlocProvider<SessionCubit>(
+          create: (_) => SessionCubit(
+            authRepository: sl(),
+            notificationService: sl(),
+            crashlytics: sl(),
+          ),
         ),
       ],
-      child: ScreenUtilInit(
-        designSize: PDeviceType.designSizeFor(MediaQuery.sizeOf(context)),
-        child: MaterialApp(
-          navigatorKey: navigatorKey,
-          debugShowCheckedModeBanner: false,
-          home: updateRequired
-              ? ForceUpdateScreen(sl<IForceUpdateService>())
-              : storageService.isFirstTime()
-                  ? const OnboardingScreen()
-                  : isLoggedIn
-                      ? const MainScreen()
-                      : const LoginScreen(),
+      child: MultiBlocListener(
+        listeners: [
+          // One place for these, not one per heart / leaf icon on screen.
+          _plantCollectionErrors<FavoriteCubit>(),
+          _plantCollectionErrors<MyGardenCubit>(),
+          BlocListener<SessionCubit, SessionState>(
+            listenWhen: (_, state) => state is SessionSignedOut,
+            // The plant lists clear themselves: they observe the sign-out.
+            listener: (context, _) {
+              navigatorKey.currentState?.pushAndRemoveUntil(
+                MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+                (_) => false,
+              );
+            },
+          ),
+        ],
+        child: ScreenUtilInit(
+          designSize: PDeviceType.designSizeFor(MediaQuery.sizeOf(context)),
+          child: MaterialApp(
+            navigatorKey: navigatorKey,
+            debugShowCheckedModeBanner: false,
+            home: updateRequired
+                ? ForceUpdateScreen(sl<IForceUpdateService>())
+                : storageService.isFirstTime()
+                    ? const OnboardingScreen()
+                    : isLoggedIn
+                        ? const MainScreen()
+                        : const LoginScreen(),
+          ),
         ),
       ),
     );
   }
+
+  static BlocListener<C, PlantCollectionState>
+      _plantCollectionErrors<C extends PlantCollectionCubit>() =>
+          BlocListener<C, PlantCollectionState>(
+            listenWhen: (_, state) => state is PlantCollectionActionFailed,
+            listener: (_, state) => ToastersUtil.showFailed(
+                msg: (state as PlantCollectionActionFailed).message),
+          );
 }
