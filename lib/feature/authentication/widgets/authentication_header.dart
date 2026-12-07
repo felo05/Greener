@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../core/widgets/custom_text.dart';
+import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/widgets/p_text.dart';
 
 class AuthenticationHeader extends StatelessWidget {
   const AuthenticationHeader({
@@ -23,21 +24,21 @@ class AuthenticationHeader extends StatelessWidget {
           height: 75.h,
         )),
       ),
-      CustomText(
-        text: title,
-        textSize: 24,
-        textWeight: FontWeight.bold,
-        textAlign: TextAlign.center,
+      PText(
+        title: title,
+        size: PSize.displayXS,
+        fontWeight: FontWeight.w700,
+        fontColor: Constants.gray900,
+        alignText: TextAlign.center,
       ),
-      const SizedBox(
-        height: 8,
+      const SizedBox(height: 8),
+      PText(
+        title: subTitle,
+        size: PSize.textSM,
+        fontWeight: FontWeight.w400,
+        fontColor: Constants.gray500,
+        alignText: TextAlign.center,
       ),
-      CustomText(
-          text: subTitle,
-          textColor: const Color(0xff9DA49E),
-          textAlign: TextAlign.center,
-          textSize: 14,
-          textWeight: FontWeight.w400),
     ]);
   }
 }

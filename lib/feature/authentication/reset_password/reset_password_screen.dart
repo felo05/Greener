@@ -1,15 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:greener/core/constants/kcolors.dart';
-import 'package:greener/core/widgets/back_appbar.dart';
-import 'package:greener/core/widgets/custom_text_field.dart';
-import 'package:greener/core/widgets/custom_text_snack_bar.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/widgets/custom_app_bar.dart';
+import 'package:greener/core/widgets/p_button.dart';
+import 'package:greener/core/widgets/p_textfield.dart';
+import 'package:greener/core/widgets/toasters_util.dart';
 import 'package:greener/feature/authentication/reset_password/cubit/reset_password_cubit.dart';
 
 import '../../../core/di/service_locator.dart';
-import '../../../core/widgets/custom_text.dart';
 import '../repository/authentication_repository.dart';
-import '../../../core/widgets/loading_indicator.dart';
 
 class ResetPasswordScreen extends StatelessWidget {
   const ResetPasswordScreen({super.key});
@@ -18,81 +18,65 @@ class ResetPasswordScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextEditingController emailController = TextEditingController();
     final GlobalKey<FormState> formKey = GlobalKey<FormState>();
+
+    void submit(BuildContext context) {
+      if (formKey.currentState?.validate() ?? false) {
+        context.read<ResetPasswordCubit>().resetPassword(emailController.text);
+      }
+    }
+
     return Scaffold(
-      appBar: const BackAppBar(
-          title: "Reset Password",
-          backgroundColor: baseColor,
-          textColor: whitenColor),
-      body: Center(
-        child: BlocProvider(
-          create: (context) =>
-              ResetPasswordCubit(sl<IAuthenticationRepository>()),
-          child: Column(
-            children: [
-              Form(
-                key: formKey,
-                child: CustomTextField(
-                  text: "Email",
-                  validator: (inputText) {
-                    return inputText!.isNotEmpty ? null : "Enter a valid email";
-                  },
-                  isPassword: false,
-                  controller: emailController,
-                  onSubmit: (input) {
-                    if (formKey.currentState?.validate() ?? false) {
-                      context
-                          .read<ResetPasswordCubit>()
-                          .resetPassword(emailController.text);
+      backgroundColor: Constants.whiteBackground,
+      appBar: const CustomAppBar(
+        isBackButton: true,
+        title: "Reset Password",
+      ),
+      body: BlocProvider(
+        create: (context) => ResetPasswordCubit(sl<IAuthenticationRepository>()),
+        // Builder: submit reads the cubit provided above.
+        child: Builder(
+          builder: (context) => Padding(
+            padding: EdgeInsets.all(12.r),
+            child: Column(
+              children: [
+                Form(
+                  key: formKey,
+                  child: PTextField(
+                    hintText: "Email",
+                    textInputType: TextInputType.emailAddress,
+                    controller: emailController,
+                    validator: (inputText) {
+                      return inputText!.isNotEmpty ? null : "Enter a valid email";
+                    },
+                    onSubmitted: (input) => submit(context),
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                BlocConsumer<ResetPasswordCubit, ResetPasswordState>(
+                  listener: (context, state) {
+                    if (state is ResetPasswordSuccessState) {
+                      Navigator.pop(context);
+                      emailController.dispose();
+                      ToastersUtil.showSuccess(msg: "Check your email to reset password");
+                    } else if (state is ResetPasswordErrorState) {
+                      ToastersUtil.showFailed(msg: state.message);
                     }
                   },
-                  inputType: TextInputType.emailAddress,
+                  builder: (context, state) {
+                    return PButton(
+                      title: "Send reset link",
+                      style: PStyle.primary,
+                      isFitWidth: true,
+                      height: 52.h,
+                      buttonSizeStyle: PButtonSizeStyle.button2XL,
+                      isLoading: state is ResetPasswordLoadingState,
+                      disableSingleTap: true,
+                      onPressed: () => submit(context),
+                    );
+                  },
                 ),
-              ),
-              BlocConsumer<ResetPasswordCubit, ResetPasswordState>(
-                listener: (context, state) {
-                  if (state is ResetPasswordSuccessState) {
-                    Navigator.pop(context);
-                    emailController.dispose();
-                    CustomTextSnackBar(
-                        context: context,
-                        message: "Check your email to reset password");
-                  } else if (state is ResetPasswordErrorState) {
-                    CustomTextSnackBar(
-                        context: context, message: state.message);
-                  }
-                },
-                builder: (context, state) {
-                  if (state is ResetPasswordLoadingState) {
-                    return const Center(child: LoadingIndicator());
-                  }
-                  return InkWell(
-                    child: Container(
-                      width: double.infinity,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: baseColor,
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: const Center(
-                        child: CustomText(
-                          text: "Sign up",
-                          textColor: Colors.white,
-                          textWeight: FontWeight.w400,
-                          textSize: 18,
-                        ),
-                      ),
-                    ),
-                    onTap: () {
-                      if (formKey.currentState?.validate() ?? false) {
-                        context
-                            .read<ResetPasswordCubit>()
-                            .resetPassword(emailController.text);
-                      }
-                    },
-                  );
-                },
-              )
-            ],
+              ],
+            ),
           ),
         ),
       ),
