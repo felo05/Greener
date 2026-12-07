@@ -7,14 +7,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/feature/authentication/login/login_screen.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository.dart';
-import 'package:greener/feature/home/main_screen.dart';
 import 'package:greener/core/di/service_locator.dart';
 import 'package:greener/core/firebase_options.dart';
 import 'package:greener/core/utils/p_device_type.dart';
 import 'package:greener/core/services/api_service/i_api_service.dart';
 import 'package:greener/core/services/crashlytics_service/i_crashlytics_service.dart';
-import 'package:greener/core/services/force_update_service/force_update_screen.dart';
-import 'package:greener/core/services/force_update_service/i_force_update_service.dart';
 import 'package:greener/core/services/storage_service/i_storage_service.dart';
 import 'package:greener/core/widgets/toasters_util.dart';
 import 'package:greener/feature/authentication/session/session_cubit.dart';
@@ -23,7 +20,7 @@ import 'package:greener/feature/my_garden/viewmodel/my_garden_cubit.dart';
 import 'package:greener/feature/plant_collection/model/plant_collection.dart';
 import 'package:greener/feature/plant_collection/repository/i_plant_collection_repository.dart';
 import 'package:greener/feature/plant_collection/viewmodel/plant_collection_cubit.dart';
-import 'package:greener/feature/onboarding/view/screen/onboarding_screen.dart';
+import 'package:greener/feature/splash/view/splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,11 +33,8 @@ void main() async {
   await _activateAppCheck();
   // Needs Firebase: the Perenual key is read from Firestore.
   sl<IApiService>().initialize();
-  // Checked first: an outdated build shouldn't reach login or the main screen.
-  final updateRequired = await sl<IForceUpdateService>().isUpdateRequired();
-  // Firebase Auth's persisted session decides whether the user is logged in.
-  final isLoggedIn = await sl<IAuthenticationRepository>().restoreSession();
-  runApp(MyApp(isLoggedIn: isLoggedIn, updateRequired: updateRequired));
+  // The force update and session checks run behind SplashScreen.
+  runApp(const MyApp());
 }
 
 /// Sends uncaught errors to Crashlytics and tags reports with the signed-in
@@ -92,20 +86,13 @@ Future<void> _activateAppCheck() async {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({
-    super.key,
-    required this.isLoggedIn,
-    this.updateRequired = false,
-  });
+  const MyApp({super.key});
 
-  final bool isLoggedIn;
-  final bool updateRequired;
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
 
   @override
   Widget build(BuildContext context) {
-    final IStorageService storageService = sl<IStorageService>();
     // Provided above MaterialApp so every pushed route (plant details, plant
     // lists, search) shares the same favorite/garden state as the tabs.
     return MultiBlocProvider(
@@ -153,13 +140,7 @@ class MyApp extends StatelessWidget {
           child: MaterialApp(
             navigatorKey: navigatorKey,
             debugShowCheckedModeBanner: false,
-            home: updateRequired
-                ? ForceUpdateScreen(sl<IForceUpdateService>())
-                : storageService.isFirstTime()
-                    ? const OnboardingScreen()
-                    : isLoggedIn
-                        ? const MainScreen()
-                        : const LoginScreen(),
+            home: const SplashScreen(),
           ),
         ),
       ),
