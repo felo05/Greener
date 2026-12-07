@@ -1,3 +1,4 @@
+import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 import '../../../core/pagination/page_info.dart';
@@ -40,11 +41,17 @@ class PlantModel implements Paginated {
   final int rawItemCount;
 }
 
-/// Stored in Firestore `plant` documents via [toJson]; parsed from both the
-/// API (where `default_image` is an object) and Firestore (plain URL).
+/// One plant, as parsed from the API (where `default_image` is an object) or
+/// from Firestore (plain URL).
+///
+/// Stored in Firestore through [toJson]: in the shared `plant` documents (which
+/// cache the AI care schedule) and in the user's `favorites` / `garden`
+/// entries. Immutable, and compared by value, so it can be shared between
+/// screens and cubits safely. Whether the user saved a plant is not part of it:
+/// ask the cubit (`FavoriteCubit`, `MyGardenCubit`).
 @JsonSerializable(fieldRename: FieldRename.snake, converters: lenientConverters)
-class PlantData {
-  PlantData(
+class PlantData extends Equatable {
+  const PlantData(
       {this.id,
       this.commonName,
       this.scientificName,
@@ -53,32 +60,53 @@ class PlantData {
       this.watering,
       this.sunlight,
       this.notification,
-      this.defaultImage,
-      this.inFavorite,
-      this.inMyGarden});
+      this.defaultImage});
 
   factory PlantData.fromJson(Json json) => _$PlantDataFromJson(json);
 
   Map<String, dynamic> toJson() => _$PlantDataToJson(this);
 
-  int? id;
-  /// Per-user UI state set by the cubits. Never serialized: Firestore `plant`
-  /// documents are shared by all users, so these must not be stored there.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  bool? inFavorite;
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  bool? inMyGarden;
-  String? commonName;
+  final int? id;
+  final String? commonName;
   @JsonKey(fromJson: readStringListOrEmpty)
-  List<String>? scientificName;
+  final List<String>? scientificName;
   @JsonKey(fromJson: readStringListOrEmpty)
-  List<String>? otherName;
-  String? cycle;
-  String? watering;
+  final List<String>? otherName;
+  final String? cycle;
+  final String? watering;
   @JsonKey(fromJson: readStringListOrEmpty)
-  List<String>? sunlight;
+  final List<String>? sunlight;
   @JsonKey(fromJson: readImageUrl)
-  String? defaultImage;
+  final String? defaultImage;
+
+  /// Care schedule (`sunlight_duration`, `average_watering_period`) used for
+  /// the watering reminders; set for garden plants.
   @JsonKey(fromJson: readJsonObject)
-  Map<String, dynamic>? notification;
+  final Map<String, dynamic>? notification;
+
+  /// A copy with [notification] as its care schedule.
+  PlantData withNotification(Map<String, dynamic>? notification) => PlantData(
+        id: id,
+        commonName: commonName,
+        scientificName: scientificName,
+        otherName: otherName,
+        cycle: cycle,
+        watering: watering,
+        sunlight: sunlight,
+        notification: notification,
+        defaultImage: defaultImage,
+      );
+
+  @override
+  List<Object?> get props => [
+        id,
+        commonName,
+        scientificName,
+        otherName,
+        cycle,
+        watering,
+        sunlight,
+        defaultImage,
+        notification,
+      ];
 }
