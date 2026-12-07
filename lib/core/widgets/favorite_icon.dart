@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:greener/core/widgets/toasters_util.dart';
 
 import '../../feature/favorite/viewmodel/favorite_cubit.dart';
 import '../../feature/home/model/plant_model.dart';
 
+/// Heart that adds [plantData] to, or removes it from, the favorites.
+///
+/// Rebuilds only when this plant's membership changes.
 class FavoriteIcon extends StatelessWidget {
   const FavoriteIcon({
     super.key,
@@ -15,31 +17,18 @@ class FavoriteIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<FavoriteCubit, FavoriteState>(
-      listener: (context, state) {
-        if (state is FavoriteErrorState) {
-          ToastersUtil.showFailed(msg: state.message);
-        }
-      },
-      builder: (context, state) {
-        final favoriteCubit = context.read<FavoriteCubit>();
-        final isFavorite = favoriteCubit.isFavorite(plantData.id ?? 0);
+    final isFavorite =
+        context.select((FavoriteCubit c) => c.state.contains(plantData.id));
 
-        return IconButton(
-          icon: Icon(
-            isFavorite ? Icons.favorite : Icons.favorite_border,
-            color: Colors.red,
-            size: 32,
-          ),
-          onPressed: () {
-            if (plantData.id == null) return;
-
-            isFavorite
-                ? favoriteCubit.removeFromFavorite(plantData)
-                : favoriteCubit.addToFavorite(plantData);
-          },
-        );
-      },
+    return IconButton(
+      icon: Icon(
+        isFavorite ? Icons.favorite : Icons.favorite_border,
+        color: Colors.red,
+        size: 32,
+      ),
+      onPressed: plantData.id == null
+          ? null
+          : () => context.read<FavoriteCubit>().toggle(plantData),
     );
   }
 }

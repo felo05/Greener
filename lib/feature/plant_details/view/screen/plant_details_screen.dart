@@ -428,33 +428,20 @@ class ChangeMyGarden extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<MyGardenCubit, MyGardenState>(
-      listener: (context, state) {
-        if (state is MyGardenErrorState) {
-          ToastersUtil.showFailed(msg: state.message);
-        }
-      },
-      builder: (context, state) {
-        final myGardenCubit = context.read<MyGardenCubit>();
-        final isInGarden = myGardenCubit.isInMyGarden(plantData.id ?? 0);
+    final isInGarden =
+        context.select((MyGardenCubit c) => c.state.contains(plantData.id));
 
-        return PButton(
-          title: "${isInGarden ? "Remove from" : "Add to"} my Garden",
-          style: isInGarden ? PStyle.tertiary : PStyle.primary,
-          leftIcon: isInGarden ? Icons.eco_outlined : Icons.eco,
-          textColor: isInGarden ? Constants.brand600 : null,
-          isFitWidth: true,
-          height: 48.h,
-          buttonSizeStyle: PButtonSizeStyle.button2XL,
-          isDisabled: plantData.id == null,
-          disableSingleTap: true,
-          onPressed: () {
-            isInGarden
-                ? myGardenCubit.removeFromMyGarden(plantData)
-                : myGardenCubit.addToMyGarden(plantData);
-          },
-        );
-      },
+    return PButton(
+      title: "${isInGarden ? "Remove from" : "Add to"} my Garden",
+      style: isInGarden ? PStyle.tertiary : PStyle.primary,
+      leftIcon: isInGarden ? Icons.eco_outlined : Icons.eco,
+      textColor: isInGarden ? Constants.brand600 : null,
+      isFitWidth: true,
+      height: 48.h,
+      buttonSizeStyle: PButtonSizeStyle.button2XL,
+      isDisabled: plantData.id == null,
+      disableSingleTap: true,
+      onPressed: () => context.read<MyGardenCubit>().toggle(plantData),
     );
   }
 }

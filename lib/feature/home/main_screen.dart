@@ -2,12 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:greener/core/constants/constants.dart';
 import 'package:greener/core/utils/p_device_type.dart';
 import 'package:greener/core/widgets/p_text.dart';
-import 'package:greener/feature/favorite/repository/i_favorite_repository.dart';
-import 'package:greener/feature/my_garden/repository/i_my_garden_repository.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sliding_clipped_nav_bar/sliding_clipped_nav_bar.dart';
-import '../../core/di/service_locator.dart';
-import '../../core/services/crashlytics_service/i_crashlytics_service.dart';
-import '../../core/services/notification_service/i_notification_service.dart';
+import '../authentication/session/session_cubit.dart';
+import '../favorite/viewmodel/favorite_cubit.dart';
+import '../my_garden/viewmodel/my_garden_cubit.dart';
 import '../favorite/view/screen/favorite_screen.dart';
 import '../my_garden/view/screen/my_garden_screen.dart';
 import '../profile/view/screen/profile_screen.dart';
@@ -30,29 +29,11 @@ class _MainScreenState extends State<MainScreen> {
   @override
   void initState() {
     super.initState();
-    _initializeApp();
-  }
-
-  Future<void> _initializeApp() async {
-    try {
-      // Initialize repositories with pre-loading
-      await Future.wait([
-        sl<IFavoriteRepository>().getFavoriteIds(),
-        sl<IMyGardenRepository>().getMyGardenIds(),
-      ]);
-
-      // Initialize notifications
-      final notificationService = sl<INotificationService>();
-      await notificationService.initialize();
-      await notificationService.requestPermissions();
-
-      if (notificationService.hasReminders) {
-        await notificationService.startDailyNotifications();
-      }
-    } catch (e, stack) {
-      await sl<ICrashlyticsService>().recordNonFatal(e, stack,
-          reason: 'Main screen initialization failed');
-    }
+    // The lists back the heart / leaf icons on every screen, so load them
+    // now rather than when their tab is first opened.
+    context.read<FavoriteCubit>().load();
+    context.read<MyGardenCubit>().load();
+    context.read<SessionCubit>().start();
   }
 
   static const _destinations = [

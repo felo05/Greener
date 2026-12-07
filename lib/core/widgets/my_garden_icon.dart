@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:greener/core/widgets/toasters_util.dart';
 
 import '../../feature/my_garden/viewmodel/my_garden_cubit.dart';
 import '../../feature/home/model/plant_model.dart';
 
+/// Leaf that adds [plantData] to, or removes it from, the garden.
+///
+/// Rebuilds only when this plant's membership changes.
 class MyGardenIcon extends StatelessWidget {
   const MyGardenIcon({
     super.key,
@@ -15,31 +17,18 @@ class MyGardenIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<MyGardenCubit, MyGardenState>(
-      listener: (context, state) {
-        if (state is MyGardenErrorState) {
-          ToastersUtil.showFailed(msg: state.message);
-        }
-      },
-      builder: (context, state) {
-        final myGardenCubit = context.read<MyGardenCubit>();
-        final isInGarden = myGardenCubit.isInMyGarden(plantData.id ?? 0);
+    final isInGarden =
+        context.select((MyGardenCubit c) => c.state.contains(plantData.id));
 
-        return IconButton(
-          icon: Icon(
-            isInGarden ? Icons.eco : Icons.eco_outlined,
-            color: Colors.green,
-            size: 32,
-          ),
-          onPressed: () {
-            if (plantData.id == null) return;
-
-            isInGarden
-                ? myGardenCubit.removeFromMyGarden(plantData)
-                : myGardenCubit.addToMyGarden(plantData);
-          },
-        );
-      },
+    return IconButton(
+      icon: Icon(
+        isInGarden ? Icons.eco : Icons.eco_outlined,
+        color: Colors.green,
+        size: 32,
+      ),
+      onPressed: plantData.id == null
+          ? null
+          : () => context.read<MyGardenCubit>().toggle(plantData),
     );
   }
 }
