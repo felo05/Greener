@@ -26,6 +26,7 @@ class CategoryCard extends StatelessWidget {
             Navigator.push(
               context,
               MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'PlantList'),
                 builder: (context) => VerticalPlantCardListScreen(
                   title: category.name,
                   plantsQueryParameters: category.queryParameters,

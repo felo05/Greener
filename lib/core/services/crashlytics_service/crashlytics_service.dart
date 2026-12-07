@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
@@ -47,11 +48,35 @@ class CrashlyticsService implements ICrashlyticsService {
     required String reason,
   }) async {
     debugPrint('$reason: $error');
-    final failure = mapExceptionToFailure(error);
-    if (failure is NetworkFailure || failure is CancelledFailure) return;
+    if (!isReportable(error)) return;
     try {
       await _crashlytics.recordError(error, stackTrace, reason: reason);
     } catch (_) {}
+  }
+
+  /// Auth errors caused by what the user typed. They are shown to the user
+  /// and are not bugs.
+  static const _userInputAuthCodes = {
+    'invalid-credential',
+    'invalid-email',
+    'wrong-password',
+    'user-not-found',
+    'user-disabled',
+    'email-already-in-use',
+    'weak-password',
+    'too-many-requests',
+  };
+
+  /// False for errors that are expected in normal use: no connection,
+  /// cancellations and wrong sign-in details.
+  @visibleForTesting
+  static bool isReportable(Object error) {
+    if (error is FirebaseAuthException &&
+        _userInputAuthCodes.contains(error.code)) {
+      return false;
+    }
+    final failure = mapExceptionToFailure(error);
+    return failure is! NetworkFailure && failure is! CancelledFailure;
   }
 
   @override

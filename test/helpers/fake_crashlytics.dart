@@ -6,6 +6,14 @@ class FakeCrashlytics implements ICrashlyticsService {
   /// `reason` of every [recordNonFatal] call.
   final List<String> nonFatalReasons = [];
 
+  /// Every [recordError] call's error and context.
+  final List<({Object error, Map<String, Object?>? context})> errors = [];
+
+  /// Every breadcrumb passed to [log].
+  final List<String> logs = [];
+
+  final Map<String, Object?> customKeys = {};
+
   @override
   Future<void> recordNonFatal(Object error, StackTrace stackTrace,
       {required String reason}) async {
@@ -14,7 +22,9 @@ class FakeCrashlytics implements ICrashlyticsService {
 
   @override
   Future<void> recordError(Object error, StackTrace? stackTrace,
-      {bool fatal = false, Map<String, Object?>? context}) async {}
+      {bool fatal = false, Map<String, Object?>? context}) async {
+    errors.add((error: error, context: context));
+  }
 
   @override
   Future<void> recordFlutterError(FlutterErrorDetails details) async {}
@@ -26,10 +36,12 @@ class FakeCrashlytics implements ICrashlyticsService {
   Future<void> setUserId(String userId) async {}
 
   @override
-  Future<void> setCustomKey(String key, Object? value) async {}
+  Future<void> setCustomKey(String key, Object? value) async {
+    customKeys[key] = value;
+  }
 
   @override
-  void log(String message) {}
+  void log(String message) => logs.add(message);
 
   @override
   void sendTestCrash() {}

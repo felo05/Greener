@@ -106,6 +106,7 @@ class LoginScreen extends StatelessWidget {
                                         Navigator.push(
                                             context,
                                             MaterialPageRoute<void>(
+                                                settings: const RouteSettings(name: 'ResetPassword'),
                                                 builder: (context) =>
                                                     const ResetPasswordScreen()));
                                       },
@@ -133,6 +134,7 @@ class LoginScreen extends StatelessWidget {
                               Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute<void>(
+                                      settings: const RouteSettings(name: 'Main'),
                                       builder: (context) =>
                                           const MainScreen()));
                               emailController.dispose();
@@ -188,6 +190,7 @@ class LoginScreen extends StatelessWidget {
                                 Navigator.pushReplacement(
                                     context,
                                     MaterialPageRoute<void>(
+                                        settings: const RouteSettings(name: 'Signup'),
                                         builder: (context) =>
                                             const SignupScreen()));
                               },

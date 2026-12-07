@@ -123,12 +123,12 @@ Future<void> setupServiceLocator() async {
     ),
   );
   sl.registerLazySingleton<IPlantDetailsRepository>(
-    () => CachedPlantDetailsRepository(PlantDetailsRepository(sl())),
+    () => CachedPlantDetailsRepository(PlantDetailsRepository(sl(), sl())),
   );
   sl.registerLazySingleton<ISearchRepository>(
-    () => SearchRepository(sl()),
+    () => SearchRepository(sl(), sl()),
   );
   sl.registerLazySingleton<IVerticalPlantCardListRepository>(
-    () => VerticalPlantCardListRepository(sl()),
+    () => VerticalPlantCardListRepository(sl(), sl()),
   );
 }

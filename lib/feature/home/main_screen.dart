@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/di/service_locator.dart';
+import 'package:greener/core/services/crashlytics_service/i_crashlytics_service.dart';
 import 'package:greener/core/utils/p_device_type.dart';
 import 'package:greener/core/widgets/p_text.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -34,6 +36,7 @@ class _MainScreenState extends State<MainScreen> {
     context.read<FavoriteCubit>().load();
     context.read<MyGardenCubit>().load();
     context.read<SessionCubit>().start();
+    _reportTab();
   }
 
   static const _destinations = [
@@ -43,7 +46,19 @@ class _MainScreenState extends State<MainScreen> {
     (icon: Icons.person, label: 'Profile'),
   ];
 
-  void _select(int index) => setState(() => selectedIndex = index);
+  void _select(int index) {
+    if (index == selectedIndex) return;
+    setState(() => selectedIndex = index);
+    _reportTab();
+  }
+
+  /// Tabs aren't routes, so the navigator observer doesn't see them.
+  void _reportTab() {
+    final tab = _destinations[selectedIndex].label;
+    sl<ICrashlyticsService>()
+      ..log('Tab: $tab')
+      ..setCustomKey('tab', tab);
+  }
 
   @override
   Widget build(BuildContext context) {

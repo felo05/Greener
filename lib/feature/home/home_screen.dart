@@ -31,6 +31,7 @@ class HomeScreen extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute<void>(
+                    settings: const RouteSettings(name: 'Search'),
                     builder: (context) => const SearchScreen(),
                   ),
                 );

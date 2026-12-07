@@ -14,6 +14,7 @@ import '../../../core/services/notification_service/i_notification_service.dart'
 import '../../../core/services/api_service/i_api_service.dart';
 import '../../../core/services/storage_service/i_storage_service.dart';
 import '../model/user_model.dart';
+import '../../../core/services/crashlytics_service/report_failure.dart';
 
 class AuthenticationRepository implements IAuthenticationRepository {
   AuthenticationRepository({
@@ -79,10 +80,12 @@ class AuthenticationRepository implements IAuthenticationRepository {
       final GoogleSignInAccount googleUser;
       try {
         googleUser = await _googleSignIn.authenticate();
-      } on GoogleSignInException catch (e) {
+      } on GoogleSignInException catch (e, stack) {
         if (e.code == GoogleSignInExceptionCode.canceled) {
           return const Left(CancelledFailure('Sign-in cancelled by user'));
         }
+        await _crashlytics.recordNonFatal(e, stack,
+            reason: 'Google sign-in failed (${e.code.name})');
         return Left(AuthFailure(e.description ?? e.code.name));
       }
 
@@ -123,9 +126,10 @@ class AuthenticationRepository implements IAuthenticationRepository {
       }
 
       return Right(user.displayName ?? '');
-    } catch (e) {
-      return Left(
-          mapExceptionToFailure(e, fallbackMessage: 'Authentication error'));
+    } catch (e, stack) {
+      return Left(await _crashlytics.reportFailure(e, stack,
+          reason: 'Google sign-in failed',
+          fallbackMessage: 'Authentication error'));
     }
   }
 
@@ -143,8 +147,9 @@ class AuthenticationRepository implements IAuthenticationRepository {
           credential.user!.uid, UserModel.fromJson(response));
       // Watering reminders are restored when the garden loads.
       return const Right(unit);
-    } catch (e) {
-      return Left(mapExceptionToFailure(e));
+    } catch (e, stack) {
+      return Left(await _crashlytics.reportFailure(e, stack,
+          reason: 'Email log-in failed'));
     }
   }
 
@@ -164,8 +169,9 @@ class AuthenticationRepository implements IAuthenticationRepository {
       await _createUserDocument(userCredential.user!.uid, user);
       await _saveUserLocally(userCredential.user!.uid, user);
       return const Right(unit);
-    } catch (e) {
-      return Left(mapExceptionToFailure(e));
+    } catch (e, stack) {
+      return Left(await _crashlytics.reportFailure(e, stack,
+          reason: 'Email sign-up failed'));
     }
   }
 
@@ -176,8 +182,9 @@ class AuthenticationRepository implements IAuthenticationRepository {
       await _ensureGoogleInitialized();
       await _googleSignIn.signOut();
       return const Right(unit);
-    } catch (e) {
-      return Left(mapExceptionToFailure(e, fallbackMessage: 'Logout failed'));
+    } catch (e, stack) {
+      return Left(await _crashlytics.reportFailure(e, stack,
+          reason: 'Logout failed', fallbackMessage: 'Logout failed'));
     } finally {
       // Always clear local state, even if a remote sign-out failed.
       await _clearLocalSession();
@@ -189,8 +196,9 @@ class AuthenticationRepository implements IAuthenticationRepository {
     try {
       await _firebaseAuth.sendPasswordResetEmail(email: email.trim());
       return const Right(unit);
-    } catch (e) {
-      return Left(mapExceptionToFailure(e,
+    } catch (e, stack) {
+      return Left(await _crashlytics.reportFailure(e, stack,
+          reason: 'Password reset email failed',
           fallbackMessage: 'Could not send the reset email'));
     }
   }

@@ -18,9 +18,9 @@ abstract class ICrashlyticsService {
   });
 
   /// Records an error the app recovered from (fell back to a default,
-  /// skipped a step). [reason] says what was being done. Expected
-  /// connectivity errors and cancellations are not reported: they are not
-  /// bugs and would bury the real ones.
+  /// skipped a step). [reason] says what was being done. Expected errors
+  /// (no connection, cancellations, wrong sign-in details) are not reported:
+  /// they are not bugs and would bury the real ones.
   Future<void> recordNonFatal(
     Object error,
     StackTrace stackTrace, {

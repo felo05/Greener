@@ -10,11 +10,14 @@ import '../../../core/utils/failure.dart';
 import '../../../core/utils/json.dart';
 import '../../home/model/plant_model.dart';
 import '../model/plant_guide_model.dart';
+import '../../../core/services/crashlytics_service/i_crashlytics_service.dart';
+import '../../../core/services/crashlytics_service/report_failure.dart';
 
 class PlantDetailsRepository implements IPlantDetailsRepository {
   final IApiService _apiService;
+  final ICrashlyticsService _crashlytics;
 
-  PlantDetailsRepository(this._apiService);
+  PlantDetailsRepository(this._apiService, this._crashlytics);
 
   @override
   Future<Either<Failure, PlantDetailsModel>> getPlantDetails(int plantId,
@@ -39,8 +42,9 @@ class PlantDetailsRepository implements IPlantDetailsRepository {
       }
 
       return Right(plant);
-    } catch (e) {
-      return Left(mapExceptionToFailure(e,
+    } catch (e, stack) {
+      return Left(await _crashlytics.reportFailure(e, stack,
+          reason: 'Could not load plant $plantId details',
           fallbackMessage: 'Failed to load plant details'));
     }
   }
@@ -52,7 +56,9 @@ class PlantDetailsRepository implements IPlantDetailsRepository {
           await _apiService.get(path: url, cancelToken: cancelToken);
       final json = asJson(response.data);
       return json == null ? null : PlantGuideModel.fromJson(json);
-    } catch (_) {
+    } catch (e, stack) {
+      await _crashlytics.recordNonFatal(e, stack,
+          reason: 'Could not load care guides, showing details without them');
       return null;
     }
   }
@@ -72,8 +78,9 @@ class PlantDetailsRepository implements IPlantDetailsRepository {
       }
 
       return Right(PlantModel.fromJson(response.data));
-    } catch (e) {
-      return Left(mapExceptionToFailure(e,
+    } catch (e, stack) {
+      return Left(await _crashlytics.reportFailure(e, stack,
+          reason: 'Could not load similar plants',
           fallbackMessage: 'Failed to load similar plants'));
     }
   }

@@ -238,6 +238,7 @@ class PlantDetailsScreen extends StatelessWidget {
                     Navigator.push(
                         context,
                         MaterialPageRoute<void>(
+                            settings: const RouteSettings(name: 'SimilarPlants'),
                             builder: (context) => VerticalPlantCardListScreen(
                                   title: "Similar Plants",
                                   plants: state.similarPlants,

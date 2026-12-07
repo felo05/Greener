@@ -11,6 +11,7 @@ import '../../home/model/plant_model.dart';
 import '../model/plant_collection.dart';
 import 'i_plant_collection_repository.dart';
 import 'legacy_plant_list_migration.dart';
+import '../../../core/services/crashlytics_service/report_failure.dart';
 
 /// Stores one [PlantCollection] in `users/{uid}/{collection.path}/{plantId}`.
 ///
@@ -62,8 +63,9 @@ class PlantCollectionRepository implements IPlantCollectionRepository {
           snapshot.docs.map((doc) => PlantData.fromJson(doc.data())).toList();
       await _runHook(() => onLoaded(plants), 'after loading');
       return Right(plants);
-    } catch (e) {
-      return Left(mapExceptionToFailure(e,
+    } catch (e, stack) {
+      return Left(await _crashlytics.reportFailure(e, stack,
+          reason: 'Could not load the ${collection.name} list',
           fallbackMessage: 'Could not load your ${collection.label}'));
     }
   }
@@ -85,8 +87,9 @@ class PlantCollectionRepository implements IPlantCollectionRepository {
       });
       await _runHook(() => onAdded(entry), 'after adding $id');
       return Right(entry);
-    } catch (e) {
-      return Left(mapExceptionToFailure(e,
+    } catch (e, stack) {
+      return Left(await _crashlytics.reportFailure(e, stack,
+          reason: 'Could not add $id to ${collection.name}',
           fallbackMessage: 'Could not add to your ${collection.label}'));
     }
   }
@@ -100,8 +103,9 @@ class PlantCollectionRepository implements IPlantCollectionRepository {
       await _entries(uid).doc('$plantId').delete();
       await _runHook(() => onRemoved(plantId), 'after removing $plantId');
       return const Right(unit);
-    } catch (e) {
-      return Left(mapExceptionToFailure(e,
+    } catch (e, stack) {
+      return Left(await _crashlytics.reportFailure(e, stack,
+          reason: 'Could not remove $plantId from ${collection.name}',
           fallbackMessage: 'Could not remove from your ${collection.label}'));
     }
   }

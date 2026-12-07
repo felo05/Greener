@@ -31,7 +31,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _openEditProfile() async {
     final updated = await Navigator.push<UserModel>(
       context,
-      MaterialPageRoute(builder: (context) => EditProfileScreen(user: _user)),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'EditProfile'),
+        builder: (context) => EditProfileScreen(user: _user),
+      ),
     );
     if (updated != null && mounted) setState(() => _user = updated);
   }

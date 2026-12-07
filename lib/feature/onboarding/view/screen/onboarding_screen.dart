@@ -197,6 +197,7 @@ class _OnboardingBodyState extends State<OnboardingBody> {
                         Navigator.pushReplacement(
                           context,
                           MaterialPageRoute<void>(
+                              settings: const RouteSettings(name: 'Login'),
                               builder: (context) => const LoginScreen()),
                         );
                       } else {
@@ -244,6 +245,7 @@ class _OnboardingBodyState extends State<OnboardingBody> {
                         Navigator.pushReplacement(
                           context,
                           MaterialPageRoute<void>(
+                              settings: const RouteSettings(name: 'Login'),
                               builder: (context) => const LoginScreen()),
                         );
                       }

@@ -12,6 +12,7 @@ import 'package:greener/core/utils/image_mime_type.dart';
 import 'package:greener/core/services/notification_service/notification_service.dart';
 import 'package:greener/feature/plant_details/repository/plant_details_repository.dart';
 import 'package:mocktail/mocktail.dart';
+import 'helpers/fake_crashlytics.dart';
 
 class _MockApi extends Mock implements IApiService {}
 
@@ -85,7 +86,7 @@ void main() {
 
     setUp(() {
       api = _MockApi();
-      repo = PlantDetailsRepository(api);
+      repo = PlantDetailsRepository(api, FakeCrashlytics());
     });
 
     void stubGet(String pathContains, Future<Response<dynamic>> Function() fn) {

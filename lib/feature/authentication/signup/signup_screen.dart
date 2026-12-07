@@ -145,6 +145,7 @@ class SignupScreen extends StatelessWidget {
                             Navigator.pushReplacement(
                                 context,
                                 MaterialPageRoute<void>(
+                                    settings: const RouteSettings(name: 'Main'),
                                     builder: (context) => const MainScreen()));
                             nameController.dispose();
                             emailController.dispose();
@@ -184,6 +185,7 @@ class SignupScreen extends StatelessWidget {
                               Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute<void>(
+                                      settings: const RouteSettings(name: 'Login'),
                                       builder: (context) =>
                                           const LoginScreen()));
                             },

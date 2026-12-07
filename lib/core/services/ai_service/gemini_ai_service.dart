@@ -8,6 +8,7 @@ import '../crashlytics_service/i_crashlytics_service.dart';
 import '../../utils/failure.dart';
 import 'i_ai_service.dart';
 import '../../utils/image_mime_type.dart';
+import '../crashlytics_service/report_failure.dart';
 
 /// [IAiService] backed by Gemini through Firebase AI Logic.
 ///
@@ -91,12 +92,14 @@ class GeminiAiService implements IAiService {
     } on QuotaExceeded {
       return const Left(
           ServerFailure('The AI service is busy, please try again later'));
-    } on FirebaseAIException catch (e) {
-      debugPrint('Firebase AI error: ${e.message}');
+    } on FirebaseAIException catch (e, stack) {
+      await _crashlytics.recordNonFatal(e, stack,
+          reason: 'Disease analysis failed');
       return const Left(
           ServerFailure('Could not analyze the image, please try again'));
-    } catch (e) {
-      return Left(mapExceptionToFailure(e,
+    } catch (e, stack) {
+      return Left(await _crashlytics.reportFailure(e, stack,
+          reason: 'Disease analysis failed',
           fallbackMessage: 'Could not analyze the image, please try again'));
     }
   }

@@ -11,6 +11,8 @@ import 'package:greener/core/di/service_locator.dart';
 import 'package:greener/core/firebase_options.dart';
 import 'package:greener/core/utils/p_device_type.dart';
 import 'package:greener/core/services/api_service/i_api_service.dart';
+import 'package:greener/core/services/crashlytics_service/crashlytics_bloc_observer.dart';
+import 'package:greener/core/services/crashlytics_service/crashlytics_navigator_observer.dart';
 import 'package:greener/core/services/crashlytics_service/i_crashlytics_service.dart';
 import 'package:greener/core/services/storage_service/i_storage_service.dart';
 import 'package:greener/core/widgets/toasters_util.dart';
@@ -40,6 +42,10 @@ void main() async {
 /// Sends uncaught errors to Crashlytics and tags reports with the signed-in
 /// user. Reports are only sent from release/profile builds, so debugging
 /// doesn't fill the console.
+///
+/// Breadcrumbs come from two app-wide observers rather than from each screen:
+/// [CrashlyticsBlocObserver] (every cubit's state changes and errors) and
+/// [CrashlyticsNavigatorObserver] (every route, set on MaterialApp).
 Future<void> _setUpCrashReporting() async {
   final crashlytics = sl<ICrashlyticsService>();
   await crashlytics.setCollectionEnabled(!kDebugMode);
@@ -54,6 +60,7 @@ Future<void> _setUpCrashReporting() async {
     crashlytics.recordError(error, stack, fatal: true);
     return true;
   };
+  Bloc.observer = CrashlyticsBlocObserver(crashlytics);
 
   // Covers login, logout and the restored session in one place.
   sl<FirebaseAuth>()
@@ -79,9 +86,10 @@ Future<void> _activateAppCheck() async {
           ? const AppleDebugProvider()
           : const AppleAppAttestWithDeviceCheckFallbackProvider(),
     );
-  } catch (e) {
+  } catch (e, stack) {
     // Don't block startup; protected calls will fail until App Check works.
-    debugPrint('App Check activation failed: $e');
+    await sl<ICrashlyticsService>()
+        .recordNonFatal(e, stack, reason: 'App Check activation failed');
   }
 }
 
@@ -129,7 +137,10 @@ class MyApp extends StatelessWidget {
             // The plant lists clear themselves: they observe the sign-out.
             listener: (context, _) {
               navigatorKey.currentState?.pushAndRemoveUntil(
-                MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+                MaterialPageRoute<void>(
+                  settings: const RouteSettings(name: 'Login'),
+                  builder: (_) => const LoginScreen(),
+                ),
                 (_) => false,
               );
             },
@@ -139,6 +150,9 @@ class MyApp extends StatelessWidget {
           designSize: PDeviceType.designSizeFor(MediaQuery.sizeOf(context)),
           child: MaterialApp(
             navigatorKey: navigatorKey,
+            navigatorObservers: [
+              CrashlyticsNavigatorObserver(sl<ICrashlyticsService>()),
+            ],
             debugShowCheckedModeBanner: false,
             home: const SplashScreen(),
           ),

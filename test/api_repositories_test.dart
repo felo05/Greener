@@ -9,6 +9,7 @@ import 'package:greener/feature/search/repository/search_repository.dart';
 import 'package:greener/feature/vertical_plant_card_list/model/query_parameters_model.dart';
 import 'package:greener/feature/vertical_plant_card_list/repository/vertical_plant_card_list_repository.dart';
 import 'package:mocktail/mocktail.dart';
+import 'helpers/fake_crashlytics.dart';
 
 class _MockApi extends Mock implements IApiService {}
 
@@ -34,7 +35,7 @@ void main() {
   group('SearchRepository', () {
     late SearchRepository repo;
 
-    setUp(() => repo = SearchRepository(api));
+    setUp(() => repo = SearchRepository(api, FakeCrashlytics()));
 
     test('sends the query, page and cancel token to the topic path', () async {
       stubGet(() async => _ok({'data': <Object>[]}));
@@ -100,7 +101,7 @@ void main() {
   group('VerticalPlantCardListRepository', () {
     late VerticalPlantCardListRepository repo;
 
-    setUp(() => repo = VerticalPlantCardListRepository(api));
+    setUp(() => repo = VerticalPlantCardListRepository(api, FakeCrashlytics()));
 
     test('requests the species list with the query parameters', () async {
       stubGet(() async => _ok({

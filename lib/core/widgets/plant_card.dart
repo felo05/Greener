@@ -24,6 +24,7 @@ class PlantCard extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute<void>(
+            settings: const RouteSettings(name: 'PlantDetails'),
             builder: (context) => PlantDetailsScreen(plantData: plantData),
           ),
         );

@@ -10,6 +10,7 @@ import '../../../core/services/crashlytics_service/i_crashlytics_service.dart';
 import '../../../core/services/storage_service/i_storage_service.dart';
 import '../../authentication/model/user_model.dart';
 import 'i_profile_repository.dart';
+import '../../../core/services/crashlytics_service/report_failure.dart';
 
 /// Profile updates. A new photo replaces the old one in Storage: the old file
 /// is deleted once the profile points at the new one, and a new upload is
@@ -78,13 +79,14 @@ class ProfileRepository implements IProfileRepository {
             reason: 'Could not delete the old profile picture');
       }
       return Right(updated);
-    } catch (e) {
+    } catch (e, stack) {
       // Not saved: nothing refers to the new upload.
       if (uploaded != null && !saved) {
         await _deleteImage(userId, uploaded,
             reason: 'Could not delete an unused profile picture');
       }
-      return Left(mapExceptionToFailure(e,
+      return Left(await _crashlytics.reportFailure(e, stack,
+          reason: 'Could not update profile',
           fallbackMessage: 'Could not update profile'));
     }
   }

@@ -9,11 +9,14 @@ import '../model/faq_model.dart';
 import '../model/search_results.dart';
 import '../model/search_topic.dart';
 import 'i_search_repository.dart';
+import '../../../core/services/crashlytics_service/i_crashlytics_service.dart';
+import '../../../core/services/crashlytics_service/report_failure.dart';
 
 class SearchRepository implements ISearchRepository {
   final IApiService _apiService;
+  final ICrashlyticsService _crashlytics;
 
-  SearchRepository(this._apiService);
+  SearchRepository(this._apiService, this._crashlytics);
 
   @override
   Future<Either<Failure, SearchPage>> search(
@@ -26,8 +29,9 @@ class SearchRepository implements ISearchRepository {
         cancelToken: cancelToken,
       );
       return Right(_parse(topic, response.data));
-    } catch (e) {
-      return Left(mapExceptionToFailure(e));
+    } catch (e, stack) {
+      return Left(await _crashlytics.reportFailure(e, stack,
+          reason: 'Search failed (${topic.name}, page $page)'));
     }
   }
 
