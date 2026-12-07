@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:greener/core/constants/kcolors.dart';
+import 'package:greener/core/constants/constants.dart';
 
 class CustomNetworkImage extends StatelessWidget {
   const CustomNetworkImage({
@@ -25,7 +25,7 @@ class CustomNetworkImage extends StatelessWidget {
       fit: fit ?? BoxFit.contain,
       placeholder: (context, url) => const Center(
           child: CircularProgressIndicator(
-        color: baseColor,
+        color: Constants.brand600,
       )),
       errorWidget: (context, url, error) =>
           const Center(child: Icon(Icons.error)),

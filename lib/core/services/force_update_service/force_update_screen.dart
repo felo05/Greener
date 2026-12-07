@@ -1,5 +1,8 @@
-import 'package:greener/core/constants/kcolors.dart';
+import 'package:greener/core/constants/constants.dart';
 import 'package:greener/core/services/force_update_service/i_force_update_service.dart';
+import 'package:greener/core/widgets/p_button.dart';
+import 'package:greener/core/widgets/p_text.dart';
+import 'package:greener/core/widgets/toasters_util.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -42,14 +45,9 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
 
       if (!opened && mounted) {
         // Show error if store couldn't be opened
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Could not open the ${widget._forceUpdateService.storeName}. Please update manually.',
-            ),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 4),
-          ),
+        await ToastersUtil.showFailed(
+          msg: 'Could not open the ${widget._forceUpdateService.storeName}. Please update manually.',
+          dismissDuration: 4,
         );
       }
     } finally {
@@ -69,7 +67,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
     return PopScope(
       canPop: false, // Prevent back button
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: Constants.white,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -86,33 +84,29 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                       return Icon(
                         Icons.update,
                         size: 120.sp,
-                        color: baseColor,
+                        color: Constants.brand600,
                       );
                     },
                   ),
                   SizedBox(height: 32.h),
 
                   // Update Required Title
-                  Text(
-                    'Update Required',
-                    style: TextStyle(
-                      fontSize: 24.sp,
-                      fontWeight: FontWeight.bold,
-                      color: baseColor,
-                    ),
-                    textAlign: TextAlign.center,
+                  const PText(
+                    title: 'Update Required',
+                    size: PSize.displayXS,
+                    fontWeight: FontWeight.w700,
+                    fontColor: Constants.brand600,
+                    alignText: TextAlign.center,
                   ),
                   SizedBox(height: 16.h),
 
                   // Update Message
-                  Text(
-                    updateMessage,
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      color: Colors.grey[700],
-                      height: 1.5,
-                    ),
-                    textAlign: TextAlign.center,
+                  PText(
+                    title: updateMessage,
+                    size: PSize.textMD,
+                    fontWeight: FontWeight.w400,
+                    fontColor: Constants.gray700,
+                    alignText: TextAlign.center,
                   ),
                   SizedBox(height: 24.h),
 
@@ -120,24 +114,24 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                   Container(
                     padding: EdgeInsets.all(16.w),
                     decoration: BoxDecoration(
-                      color: Colors.grey[100],
+                      color: Constants.gray100,
                       borderRadius: BorderRadius.circular(12.r),
-                      border: Border.all(color: Colors.grey[300]!, width: 1),
+                      border: Border.all(color: Constants.gray300, width: 1),
                     ),
                     child: Column(
                       children: [
                         _buildVersionRow(
                           'Current Version',
                           _currentVersion.isNotEmpty ? _currentVersion : '...',
-                          Colors.orange[700]!,
+                          Constants.warning600,
                         ),
                         SizedBox(height: 8.h),
-                        Divider(height: 1, color: Colors.grey[300]),
+                        const Divider(height: 1, color: Constants.gray300),
                         SizedBox(height: 8.h),
                         _buildVersionRow(
                           'Required Version',
                           _minimumVersion.isNotEmpty ? _minimumVersion : '...',
-                          Colors.green[700]!,
+                          Constants.brand700,
                         ),
                       ],
                     ),
@@ -145,51 +139,26 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                   SizedBox(height: 32.h),
 
                   // Update Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56.h,
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _handleUpdatePressed,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: baseColor,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                        elevation: 2,
-                      ),
-                      child: _isLoading
-                          ? SizedBox(
-                              width: 24.w,
-                              height: 24.w,
-                              child: const CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.system_update, size: 24.sp),
-                                SizedBox(width: 8.w),
-                                Text(
-                                  'Update Now',
-                                  style: TextStyle(
-                                    fontSize: 18.sp,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
+                  PButton(
+                    title: 'Update Now',
+                    leftIcon: Icons.system_update,
+                    style: PStyle.primary,
+                    isFitWidth: true,
+                    height: 52.h,
+                    buttonSizeStyle: PButtonSizeStyle.button2XL,
+                    isLoading: _isLoading,
+                    disableSingleTap: true,
+                    onPressed: _handleUpdatePressed,
                   ),
                   SizedBox(height: 16.h),
 
                   // Store Info
-                  Text(
-                    'You will be redirected to $storeName',
-                    style: TextStyle(fontSize: 12.sp, color: Colors.grey[600]),
-                    textAlign: TextAlign.center,
+                  PText(
+                    title: 'You will be redirected to $storeName',
+                    size: PSize.textXS,
+                    fontWeight: FontWeight.w400,
+                    fontColor: Constants.gray600,
+                    alignText: TextAlign.center,
                   ),
                 ],
               ),
@@ -204,21 +173,17 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14.sp,
-            color: Colors.grey[700],
-            fontWeight: FontWeight.w500,
-          ),
+        PText(
+          title: label,
+          size: PSize.textSM,
+          fontWeight: FontWeight.w500,
+          fontColor: Constants.gray700,
         ),
-        Text(
-          version,
-          style: TextStyle(
-            fontSize: 16.sp,
-            color: color,
-            fontWeight: FontWeight.bold,
-          ),
+        PText(
+          title: version,
+          size: PSize.textMD,
+          fontWeight: FontWeight.w700,
+          fontColor: color,
         ),
       ],
     );

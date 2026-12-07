@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:greener/core/constants/kcolors.dart';
+import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/widgets/p_text.dart';
 
 import '../../feature/home/model/plant_model.dart';
 import '../../feature/plant_details/view/screen/plant_details_screen.dart';
@@ -28,7 +29,7 @@ class PlantCard extends StatelessWidget {
         );
       },
       child: Card(
-        color: whitenColor,
+        color: Constants.whiteBackground,
         elevation: 4,
         margin: EdgeInsets.all(8.0.r),
         shape:
@@ -68,46 +69,38 @@ class PlantCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    plantData.commonName ?? 'Unknown Plant',
+                  PText(
+                    title: plantData.commonName ?? 'Unknown Plant',
+                    size: PSize.textLG,
+                    fontWeight: FontWeight.w700,
+                    fontColor: Constants.blueGrey,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xff37474F)),
                   ),
                   SizedBox(height: 3.h),
-                  Text(
-                    plantData.scientificName?.join(', ') ??
+                  PText(
+                    title: plantData.scientificName?.join(', ') ??
                         'Scientific name not available',
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontStyle: FontStyle.italic,
-                      color: Color(0xFF81C784),
-                    ),
+                    size: PSize.textSM,
+                    fontWeight: FontWeight.w400,
+                    fontStyle: FontStyle.italic,
+                    fontColor: Constants.brand400,
                     maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   SizedBox(height: 5.h),
-                  if (plantData.cycle != null)
-                    Text(
-                      'Cycle: ${plantData.cycle}',
-                      style: const TextStyle(color: textColor),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  if (plantData.watering != null)
-                    Text(
+                  for (final line in [
+                    if (plantData.cycle != null) 'Cycle: ${plantData.cycle}',
+                    if (plantData.watering != null)
                       'Watering: ${plantData.watering}',
-                      style: const TextStyle(color: textColor),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  if (plantData.sunlight != null &&
-                      plantData.sunlight!.isNotEmpty)
-                    Text(
+                    if (plantData.sunlight?.isNotEmpty ?? false)
                       'Sunlight: ${plantData.sunlight!.join(', ')}',
-                      style: const TextStyle(color: textColor),
+                  ])
+                    PText(
+                      title: line,
+                      size: PSize.textSM,
+                      fontWeight: FontWeight.w400,
+                      fontColor: Constants.blueGrey,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

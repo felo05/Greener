@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../constants/kcolors.dart';
+import '../constants/constants.dart';
 
 class LoadingIndicator extends StatelessWidget {
   const LoadingIndicator({
@@ -11,7 +11,7 @@ class LoadingIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Center(
       child: CircularProgressIndicator(
-        color: baseColor,
+        color: Constants.brand600,
       ),
     );
   }

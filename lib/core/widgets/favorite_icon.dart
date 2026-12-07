@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:greener/core/widgets/toasters_util.dart';
 
 import '../../feature/favorite/viewmodel/favorite_cubit.dart';
 import '../../feature/home/model/plant_model.dart';
@@ -17,12 +18,7 @@ class FavoriteIcon extends StatelessWidget {
     return BlocConsumer<FavoriteCubit, FavoriteState>(
       listener: (context, state) {
         if (state is FavoriteErrorState) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: Colors.red,
-            ),
-          );
+          ToastersUtil.showFailed(msg: state.message);
         }
       },
       builder: (context, state) {

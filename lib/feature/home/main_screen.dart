@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:greener/core/constants/kcolors.dart';
+import 'package:greener/core/constants/constants.dart';
 import 'package:greener/feature/favorite/repository/i_favorite_repository.dart';
 import 'package:greener/feature/my_garden/repository/i_my_garden_repository.dart';
 import 'package:sliding_clipped_nav_bar/sliding_clipped_nav_bar.dart';
@@ -87,8 +87,8 @@ class _MainScreenState extends State<MainScreen> {
             selectedIndex = index;
           });
         },
-        activeColor: baseColor,
-        backgroundColor: whitenColor,
+        activeColor: Constants.brand600,
+        backgroundColor: Constants.whiteBackground,
       ),
     );
   }
