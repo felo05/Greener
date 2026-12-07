@@ -67,6 +67,7 @@ class EditProfileScreen extends StatelessWidget {
               child: Column(
                 children: [
                   ProfileImage(
+                      initialImageUrl: user.image,
                       onImageChanged: (data) {
                         image = data;
                       }),

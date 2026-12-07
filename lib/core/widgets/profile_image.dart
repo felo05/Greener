@@ -1,10 +1,9 @@
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
-
-import 'custom_network_image.dart';
 
 class ProfileImage extends StatefulWidget {
   const ProfileImage({
@@ -55,8 +54,9 @@ class _ProfileImageState extends State<ProfileImage> {
                   backgroundImage: _image != null
                       ? FileImage(File(_image!.path))
                       : widget.initialImageUrl != null
-                          ? CustomNetworkImage(image: widget.initialImageUrl!)
-                              as ImageProvider
+                          // An ImageProvider, not a widget: casting the
+                          // CustomNetworkImage widget here threw at runtime.
+                          ? CachedNetworkImageProvider(widget.initialImageUrl!)
                           : null,
                   backgroundColor: Colors.grey[300],
                   child: _image == null && widget.initialImageUrl == null
