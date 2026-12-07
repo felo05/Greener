@@ -3,9 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:greener/core/constants/kapi.dart';
 import 'package:greener/core/utils/failure.dart';
 import 'package:greener/core/services/api_service/i_api_service.dart';
-import 'package:greener/feature/home/model/plant_model.dart';
-import 'package:greener/feature/search/model/disease_model.dart';
-import 'package:greener/feature/search/model/faq_model.dart';
+import 'package:greener/feature/search/model/search_results.dart';
+import 'package:greener/feature/search/model/search_topic.dart';
 import 'package:greener/feature/search/repository/search_repository.dart';
 import 'package:greener/feature/vertical_plant_card_list/model/query_parameters_model.dart';
 import 'package:greener/feature/vertical_plant_card_list/repository/vertical_plant_card_list_repository.dart';
@@ -41,7 +40,7 @@ void main() {
       stubGet(() async => _ok({'data': <Object>[]}));
       final token = CancelToken();
 
-      await repo.search('rose', KApi.faq, 3, cancelToken: token);
+      await repo.search('rose', SearchTopic.faq, 3, cancelToken: token);
 
       verify(() => api.get(
             path: KApi.faq,
@@ -50,7 +49,7 @@ void main() {
           )).called(1);
     });
 
-    test('parses each topic into its model', () async {
+    test('each topic gets its own typed results', () async {
       stubGet(() async => _ok({
             'data': [
               {
@@ -61,36 +60,37 @@ void main() {
               }
             ],
             'current_page': 1,
-            'last_page': 1,
+            'last_page': 2,
           }));
 
-      final plants = (await repo.search('r', KApi.speciesList, 1))
-          .getOrElse(() => fail('expected Right'));
-      final diseases = (await repo.search('r', KApi.disease, 1))
-          .getOrElse(() => fail('expected Right'));
-      final faqs = (await repo.search('r', KApi.faq, 1))
-          .getOrElse(() => fail('expected Right'));
+      Future<SearchResults<Object?>> resultsFor(SearchTopic topic) async =>
+          (await repo.search('r', topic, 1))
+              .getOrElse(() => fail('expected Right'))
+              .results;
 
-      expect(plants, isA<PlantModel>());
-      expect((plants as PlantModel).data!.single.commonName, 'Rose');
-      expect(diseases, isA<DiseaseModel>());
-      expect((diseases as DiseaseModel).data!.single.commonName, 'Rose');
-      expect(faqs, isA<FaqModel>());
-      expect((faqs as FaqModel).data!.single.question, 'Q?');
+      final plants = await resultsFor(SearchTopic.plants);
+      final diseases = await resultsFor(SearchTopic.diseases);
+      final faqs = await resultsFor(SearchTopic.faq);
+
+      expect((plants as PlantResults).items.single.commonName, 'Rose');
+      expect((diseases as DiseaseResults).items.single.commonName, 'Rose');
+      expect((faqs as FaqResults).items.single.question, 'Q?');
     });
 
-    test('returns the raw body for other topics', () async {
-      stubGet(() async => _ok({'anything': true}));
+    test('reads the end of the list from last_page', () async {
+      stubGet(() async =>
+          _ok({'data': <Object>[], 'current_page': 2, 'last_page': 2}));
 
-      final result = await repo.search('r', 'other', 1);
+      final page = (await repo.search('r', SearchTopic.faq, 2))
+          .getOrElse(() => fail('expected Right'));
 
-      expect(result.getOrElse(() => null), {'anything': true});
+      expect(page.isLastPage, isTrue);
     });
 
     test('maps request errors to a Failure', () async {
       stubGet(() async => throw _timeout());
 
-      final result = await repo.search('r', KApi.faq, 1);
+      final result = await repo.search('r', SearchTopic.faq, 1);
 
       result.fold((f) => expect(f, isA<NetworkFailure>()),
           (_) => fail('expected Left'));

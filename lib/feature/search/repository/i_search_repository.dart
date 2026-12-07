@@ -2,8 +2,13 @@ import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 
 import '../../../core/utils/failure.dart';
+import '../model/search_results.dart';
+import '../model/search_topic.dart';
 
-abstract class ISearchRepository {
-  Future<Either<Failure, dynamic>> search(String query, String topic, int page,
+abstract interface class ISearchRepository {
+  /// Page [page] (from 1) of the [topic] results for [query]. The results'
+  /// type follows the topic, e.g. [PlantResults] for [SearchTopic.plants].
+  Future<Either<Failure, SearchPage>> search(
+      String query, SearchTopic topic, int page,
       {CancelToken? cancelToken});
 }

@@ -1,12 +1,13 @@
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 
-import '../../../core/constants/kapi.dart';
 import '../../../core/utils/failure.dart';
 import '../../../core/services/api_service/i_api_service.dart';
 import '../../home/model/plant_model.dart';
 import '../model/disease_model.dart';
 import '../model/faq_model.dart';
+import '../model/search_results.dart';
+import '../model/search_topic.dart';
 import 'i_search_repository.dart';
 
 class SearchRepository implements ISearchRepository {
@@ -15,27 +16,34 @@ class SearchRepository implements ISearchRepository {
   SearchRepository(this._apiService);
 
   @override
-  Future<Either<Failure, dynamic>> search(
-      String query, String topic, int page,
+  Future<Either<Failure, SearchPage>> search(
+      String query, SearchTopic topic, int page,
       {CancelToken? cancelToken}) async {
     try {
       final response = await _apiService.get(
-        path: topic,
+        path: topic.path,
         queryParameters: {'q': query, 'page': page},
         cancelToken: cancelToken,
       );
-
-      if (topic == KApi.speciesList) {
-        return Right(PlantModel.fromJson(response.data));
-      } else if (topic == KApi.disease) {
-        return Right(DiseaseModel.fromJson(response.data));
-      } else if (topic == KApi.faq) {
-        return Right(FaqModel.fromJson(response.data));
-      } else {
-        return Right(response.data);
-      }
+      return Right(_parse(topic, response.data));
     } catch (e) {
       return Left(mapExceptionToFailure(e));
+    }
+  }
+
+  /// One parser per topic. The switch is exhaustive, so a new topic doesn't
+  /// compile until it has one.
+  static SearchPage _parse(SearchTopic topic, Object? json) {
+    switch (topic) {
+      case SearchTopic.plants:
+        final model = PlantModel.fromJson(json);
+        return SearchPage.from(PlantResults(model.data ?? const []), model);
+      case SearchTopic.diseases:
+        final model = DiseaseModel.fromJson(json);
+        return SearchPage.from(DiseaseResults(model.data ?? const []), model);
+      case SearchTopic.faq:
+        final model = FaqModel.fromJson(json);
+        return SearchPage.from(FaqResults(model.data ?? const []), model);
     }
   }
 }

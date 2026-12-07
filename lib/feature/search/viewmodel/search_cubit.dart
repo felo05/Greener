@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/pagination/page_info.dart';
 import '../../../core/utils/cancelable_requests.dart';
+import '../model/search_results.dart';
+import '../model/search_topic.dart';
 import '../repository/i_search_repository.dart';
 
 part 'search_state.dart';
@@ -19,10 +20,10 @@ class SearchCubit extends Cubit<SearchState>
 
   static const int _firstPage = 1;
 
+  SearchTopic _topic = SearchTopic.plants;
   String? _currentQuery;
-  String? _currentTopic;
   int _currentPage = 0;
-  final List<dynamic> _items = [];
+  SearchResults<Object?>? _results;
   bool _hasReachedMax = false;
   bool _isLoadingMore = false;
   String? _loadMoreError;
@@ -31,24 +32,23 @@ class SearchCubit extends Cubit<SearchState>
   bool get isLoadingMore => _isLoadingMore;
   bool get hasReachedMax => _hasReachedMax;
   String? get currentQuery => _currentQuery;
-  String? get currentTopic => _currentTopic;
-  int get totalItems => _items.length;
+  SearchTopic get topic => _topic;
+  int get totalItems => _results?.items.length ?? 0;
 
-  Future<void> initiateSearch(String query, String topic) async {
+  /// Searches [query] in the current [topic].
+  Future<void> initiateSearch(String query) async {
     if (query.trim().isEmpty) return;
     _reset();
     _currentQuery = query.trim();
-    _currentTopic = topic;
     await _loadFirstPage();
   }
 
-  Future<void> changeSearchTopic(String newTopic) async {
-    if (_currentQuery == null || newTopic == _currentTopic) return;
+  /// Switches topic, and searches the current query again if there is one.
+  Future<void> selectTopic(SearchTopic topic) async {
+    if (topic == _topic) return;
+    _topic = topic;
     final query = _currentQuery;
-    _reset();
-    _currentQuery = query;
-    _currentTopic = newTopic;
-    await _loadFirstPage();
+    if (query != null) await initiateSearch(query);
   }
 
   /// Loads the next page. Also used as "retry" after a failed page.
@@ -56,7 +56,6 @@ class SearchCubit extends Cubit<SearchState>
     if (_isLoadingMore ||
         _hasReachedMax ||
         _currentQuery == null ||
-        _currentTopic == null ||
         state is! SearchSuccessState) {
       return;
     }
@@ -68,14 +67,14 @@ class SearchCubit extends Cubit<SearchState>
     final generation = _generation;
     final nextPage = _currentPage + 1;
     final result = await _searchRepository.search(
-        _currentQuery!, _currentTopic!, nextPage,
+        _currentQuery!, _topic, nextPage,
         cancelToken: newRequestToken());
     if (_isStale(generation)) return;
 
     _isLoadingMore = false;
     result.fold(
       (failure) => _loadMoreError = failure.message,
-      (data) => _applyPage(data, nextPage),
+      (page) => _applyPage(page, nextPage),
     );
     _emitSuccess();
   }
@@ -83,7 +82,6 @@ class SearchCubit extends Cubit<SearchState>
   void clearSearch() {
     _reset();
     _currentQuery = null;
-    _currentTopic = null;
     emit(SearchInitial());
   }
 
@@ -91,35 +89,30 @@ class SearchCubit extends Cubit<SearchState>
     emit(SearchLoadingState());
     final generation = _generation;
     final result = await _searchRepository.search(
-        _currentQuery!, _currentTopic!, _firstPage,
+        _currentQuery!, _topic, _firstPage,
         cancelToken: newRequestToken());
     if (_isStale(generation)) return;
 
     result.fold(
       (failure) => emit(SearchErrorState(failure.message)),
-      (data) {
-        _applyPage(data, _firstPage);
+      (page) {
+        _applyPage(page, _firstPage);
         _emitSuccess();
       },
     );
   }
 
-  void _applyPage(dynamic data, int pageNumber) {
-    final List<dynamic> newItems =
-        (data is Paginated && (data as dynamic).data is List)
-            ? List<dynamic>.from((data as dynamic).data as List)
-            : const [];
-    _items.addAll(newItems);
+  void _applyPage(SearchPage page, int pageNumber) {
+    final current = _results;
+    _results =
+        current == null ? page.results : current.followedBy(page.results);
     _currentPage = pageNumber;
-    _hasReachedMax = data is Paginated
-        ? (data.pageInfo?.isLastPage(rawItemCount: data.rawItemCount) ??
-            data.rawItemCount == 0)
-        : true; // unknown response type: don't paginate
+    _hasReachedMax = page.isLastPage;
   }
 
   void _emitSuccess() {
     emit(SearchSuccessState(
-      List.unmodifiable(_items),
+      _results!,
       _hasReachedMax,
       isLoadingMore: _isLoadingMore,
       loadMoreError: _loadMoreError,
@@ -129,7 +122,7 @@ class SearchCubit extends Cubit<SearchState>
   void _reset() {
     cancelRequests();
     _generation++;
-    _items.clear();
+    _results = null;
     _hasReachedMax = false;
     _isLoadingMore = false;
     _loadMoreError = null;

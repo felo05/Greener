@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/constants/kapi.dart';
 import '../../../../core/constants/constants.dart';
 import '../../../../core/widgets/p_text.dart';
+import '../../model/search_topic.dart';
 import '../../viewmodel/search_cubit.dart';
-
 
 class SearchRadioButtons extends StatefulWidget {
   const SearchRadioButtons({super.key});
@@ -14,13 +13,10 @@ class SearchRadioButtons extends StatefulWidget {
   State<SearchRadioButtons> createState() => SearchRadioButtonsState();
 }
 
+/// Picks the [SearchTopic]. The cubit owns the topic; this only mirrors it
+/// for the selection highlight.
 class SearchRadioButtonsState extends State<SearchRadioButtons> {
-  static String selectedValue = KApi.speciesList;
-  static  final List<Map<String, String>> _radioOptions = [
-    {"title": "Plant", "value": KApi.speciesList},
-    {"title": "Disease", "value": KApi.disease},
-    {"title": "FAQ", "value": KApi.faq},
-  ];
+  late SearchTopic _selected = context.read<SearchCubit>().topic;
 
   @override
   Widget build(BuildContext context) {
@@ -28,16 +24,19 @@ class SearchRadioButtonsState extends State<SearchRadioButtons> {
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: _radioOptions.map((button) {
-          final isSelected = selectedValue == button["value"];
+        children: SearchTopic.values.map((topic) {
+          final isSelected = _selected == topic;
           return Expanded(
             child: InkWell(
-              onTap: () => _onTopicChanged(button["value"]!),
+              onTap: () => _onTopicChanged(topic),
               borderRadius: BorderRadius.circular(8),
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                 decoration: BoxDecoration(
-                  color: isSelected ? Constants.brand600.withValues(alpha: 0.1) : Colors.transparent,
+                  color: isSelected
+                      ? Constants.brand600.withValues(alpha: 0.1)
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: isSelected ? Constants.brand600 : Constants.gray300,
@@ -53,9 +52,13 @@ class SearchRadioButtonsState extends State<SearchRadioButtons> {
                       height: 16,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: isSelected ? Constants.brand600 : Colors.transparent,
+                        color: isSelected
+                            ? Constants.brand600
+                            : Colors.transparent,
                         border: Border.all(
-                          color: isSelected ? Constants.brand600 : Constants.gray400,
+                          color: isSelected
+                              ? Constants.brand600
+                              : Constants.gray400,
                           width: 2,
                         ),
                       ),
@@ -75,10 +78,12 @@ class SearchRadioButtonsState extends State<SearchRadioButtons> {
                     const SizedBox(width: 6),
                     Flexible(
                       child: PText(
-                        title: button["title"]!,
+                        title: topic.label,
                         size: PSize.textSM,
-                        fontColor: isSelected ? Constants.brand600 : Constants.gray800,
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                        fontColor:
+                            isSelected ? Constants.brand600 : Constants.gray800,
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.w400,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -93,15 +98,9 @@ class SearchRadioButtonsState extends State<SearchRadioButtons> {
     );
   }
 
-  void _onTopicChanged(String value) {
-    if (value == selectedValue) return;
-
-    setState(() {
-      selectedValue = value;
-    });
-    final cubit = context.read<SearchCubit>();
-    if (cubit.currentQuery?.isNotEmpty == true) {
-      cubit.changeSearchTopic(selectedValue);
-    }
+  void _onTopicChanged(SearchTopic topic) {
+    if (topic == _selected) return;
+    setState(() => _selected = topic);
+    context.read<SearchCubit>().selectTopic(topic);
   }
 }

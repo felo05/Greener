@@ -20,13 +20,11 @@ import 'package:greener/feature/search/view/widget/faq_card.dart';
 import 'package:greener/feature/search/view/widget/search_radio_buttons.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../../core/constants/kapi.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/services/ai_service/i_ai_service.dart';
 import '../../../../core/pagination/scroll_pagination.dart';
-import '../../../home/model/plant_model.dart';
-import '../../model/disease_model.dart';
-import '../../model/faq_model.dart';
+import '../../model/search_results.dart';
+import '../../viewmodel/disease_analysis_cubit.dart';
 import '../../viewmodel/search_cubit.dart';
 
 class SearchScreen extends StatelessWidget {
@@ -34,8 +32,11 @@ class SearchScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => SearchCubit(sl<ISearchRepository>()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => SearchCubit(sl<ISearchRepository>())),
+        BlocProvider(create: (_) => DiseaseAnalysisCubit(sl<IAiService>())),
+      ],
       child: const _SearchScreenContent(),
     );
   }
@@ -86,8 +87,7 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
     _debounceTimer = Timer(_debounceDelay, () {
       final query = _searchController.text.trim();
       if (query.isNotEmpty) {
-        final currentTopic = SearchRadioButtonsState.selectedValue;
-        _cubit.initiateSearch(query, currentTopic);
+        _cubit.initiateSearch(query);
       } else {
         _cubit.clearSearch();
       }
@@ -96,6 +96,33 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<DiseaseAnalysisCubit, DiseaseAnalysisState>(
+      listener: _onDiseaseAnalysis,
+      child: _buildScaffold(context),
+    );
+  }
+
+  /// Shows a blocking spinner while the photo is analyzed, then the result.
+  void _onDiseaseAnalysis(BuildContext context, DiseaseAnalysisState state) {
+    switch (state) {
+      case DiseaseAnalysisInProgress():
+        showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => const LoadingIndicator(),
+        );
+      case DiseaseAnalysisDone(:final imagePath, :final report):
+        Navigator.pop(context); // the spinner
+        _showResultDialog(imagePath, report);
+      case DiseaseAnalysisFailed(:final imagePath, :final message):
+        Navigator.pop(context);
+        _showResultDialog(imagePath, message);
+      case DiseaseAnalysisIdle():
+        break;
+    }
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: Constants.whiteBackground,
       appBar: const CustomAppBar(
@@ -135,8 +162,7 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
                 onSubmitted: (value) {
                   _debounceTimer?.cancel();
                   if (value.trim().isNotEmpty) {
-                    final currentTopic = SearchRadioButtonsState.selectedValue;
-                    _cubit.initiateSearch(value.trim(), currentTopic);
+                    _cubit.initiateSearch(value.trim());
                   }
                 },
               ),
@@ -193,10 +219,8 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
             leftIcon: Icons.refresh,
             style: PStyle.primary,
             onPressed: () {
-              if (_cubit.currentQuery?.isNotEmpty == true) {
-                _cubit.initiateSearch(
-                    _cubit.currentQuery!, _cubit.currentTopic!);
-              }
+              final query = _cubit.currentQuery;
+              if (query != null) _cubit.initiateSearch(query);
             },
           ),
         ],
@@ -205,7 +229,8 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   }
 
   Widget _buildSuccessState(SearchSuccessState state) {
-    if (state.products.isEmpty) {
+    final results = state.results;
+    if (results.items.isEmpty) {
       return _buildEmptyState();
     }
 
@@ -215,14 +240,15 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
           child: ListView.builder(
             controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: state.products.length + (state.isLoadingMore ? 1 : 0),
+            itemCount: results.items.length + (state.isLoadingMore ? 1 : 0),
             itemBuilder: (context, index) {
-              if (index == state.products.length) {
+              if (index == results.items.length) {
                 return _buildPaginationLoader();
               }
-
-              final item = state.products[index];
-              return _buildResultCard(_cubit.currentTopic!, item, index);
+              return KeyedSubtree(
+                key: ValueKey('${results.topic.name}_$index'),
+                child: _buildResultCard(results, index),
+              );
             },
           ),
         ),
@@ -298,17 +324,13 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
     );
   }
 
-  Widget _buildResultCard(String searchType, dynamic item, int index) {
-    return KeyedSubtree(
-      key: ValueKey('${searchType}_$index'),
-      child: KApi.speciesList == searchType
-          ? PlantCard(plantData: item as PlantData)
-          : KApi.disease == searchType
-              ? DiseaseCard(diseaseData: item as DiseaseData)
-              : KApi.faq == searchType
-                  ? FaqCard(faqData: item as FaqData)
-                  : const SizedBox.shrink(),
-    );
+  /// Typed per topic; the compiler checks every topic has a card.
+  Widget _buildResultCard(SearchResults<Object?> results, int index) {
+    return switch (results) {
+      PlantResults(:final items) => PlantCard(plantData: items[index]),
+      DiseaseResults(:final items) => DiseaseCard(diseaseData: items[index]),
+      FaqResults(:final items) => FaqCard(faqData: items[index]),
+    };
   }
 
   Widget _buildPaginationFooter(SearchSuccessState state) {
@@ -338,7 +360,7 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
       );
     }
 
-    if (!state.hasReachedMax || state.products.isEmpty) {
+    if (!state.hasReachedMax || state.results.items.isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -351,7 +373,7 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
               size: 16.r, color: Constants.gray600),
           SizedBox(width: 8.w),
           PText(
-            title: "All results loaded (${state.products.length} items)",
+            title: "All results loaded (${state.results.items.length} items)",
             size: PSize.textXS,
             fontWeight: FontWeight.w400,
             fontColor: Constants.gray600,
@@ -382,7 +404,7 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
                 pickedFile = await picker.pickImage(source: ImageSource.camera);
                 if (pickedFile != null) {
                   if (context.mounted) Navigator.pop(context);
-                  await _processImage(pickedFile);
+                  _processImage(pickedFile);
                 }
               },
             ),
@@ -400,7 +422,7 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
                     await picker.pickImage(source: ImageSource.gallery);
                 if (pickedFile != null) {
                   if (context.mounted) Navigator.pop(context);
-                  await _processImage(pickedFile);
+                  _processImage(pickedFile);
                 }
               },
             ),
@@ -410,33 +432,12 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
     );
   }
 
-  Future<void> _processImage(XFile? pickedFile) async {
+  void _processImage(XFile? pickedFile) {
     if (pickedFile == null || !mounted) return;
-
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const LoadingIndicator(),
-    );
-
-    try {
-      final analysis = await sl<IAiService>()
-          .analyzePlantDisease(await pickedFile.readAsBytes());
-      final result =
-          analysis.fold((failure) => failure.message, (text) => text);
-      if (mounted) {
-        Navigator.pop(context);
-        _showResultDialog(pickedFile, result);
-      }
-    } catch (e) {
-      if (mounted) {
-        Navigator.pop(context);
-        _showResultDialog(pickedFile, "Error analyzing image: $e");
-      }
-    }
+    context.read<DiseaseAnalysisCubit>().analyze(pickedFile.path);
   }
 
-  void _showResultDialog(XFile? imageFile, String result) {
+  void _showResultDialog(String imagePath, String result) {
     showDialog<void>(
       context: context,
       builder: (dialogContext) {
@@ -455,18 +456,16 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (imageFile != null) ...[
-                    SizedBox(
+                  SizedBox(
+                    width: double.infinity,
+                    height: 200.h,
+                    child: Image.file(
+                      File(imagePath),
+                      fit: BoxFit.cover,
                       width: double.infinity,
-                      height: 200.h,
-                      child: Image.file(
-                        File(imageFile.path),
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                      ),
                     ),
-                    SizedBox(height: 16.h),
-                  ],
+                  ),
+                  SizedBox(height: 16.h),
                   MarkdownBody(
                     data: result,
                     selectable: true,

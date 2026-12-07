@@ -16,13 +16,14 @@ final class SearchLoadingState extends SearchState {}
 
 final class SearchSuccessState extends SearchState {
   SearchSuccessState(
-    this.products,
+    this.results,
     this.hasReachedMax, {
     this.isLoadingMore = false,
     this.loadMoreError,
   });
 
-  final List<dynamic> products;
+  /// Every page loaded so far; its type says which topic it is.
+  final SearchResults<Object?> results;
   final bool hasReachedMax;
   final bool isLoadingMore;
 
