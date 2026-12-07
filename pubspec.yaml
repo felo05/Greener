@@ -48,6 +48,9 @@ dependencies:
   # 2.6 adds a native zlib build hook that needs Visual Studio C++ tools to
   # run `flutter test` on Windows; its speedup only matters for large boxes.
   hive_ce_flutter: ">=2.5.0 <2.6.0"
+  shimmer: ^4.0.0
+  flutter_animate: ^4.5.2
+  collection: ^1.19.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -66,6 +69,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/imgs_png/
 
   fonts:
     - family: Poppins

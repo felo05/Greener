@@ -90,6 +90,7 @@ Future<void> _activateAppCheck() async {
 }
 
 class MyApp extends StatelessWidget {
+  
   const MyApp({
     super.key,
     required this.isLoggedIn,
@@ -98,6 +99,7 @@ class MyApp extends StatelessWidget {
 
   final bool isLoggedIn;
   final bool updateRequired;
+  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
   @override
   Widget build(BuildContext context) {
@@ -116,6 +118,7 @@ class MyApp extends StatelessWidget {
       child: ScreenUtilInit(
         designSize: const Size(360, 640),
         child: MaterialApp(
+          navigatorKey: navigatorKey,
           debugShowCheckedModeBanner: false,
           home: updateRequired
               ? ForceUpdateScreen(sl<IForceUpdateService>())
