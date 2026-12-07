@@ -49,3 +49,6 @@ app.*.map.json
 
 # Android native (CMake/NDK) build cache
 /android/app/.cxx/
+
+# Claude Code local config
+.claude/
