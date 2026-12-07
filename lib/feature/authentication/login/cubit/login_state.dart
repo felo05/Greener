@@ -11,6 +11,11 @@ final class LoginErrorState extends LoginState {
   LoginErrorState(this.message);
 }
 
-final class LoginSuccessState extends LoginState {}
+final class LoginSuccessState extends LoginState {
+  /// Set after a Google sign-in, for the welcome message (may be empty).
+  LoginSuccessState({this.displayName});
+
+  final String? displayName;
+}
 
 final class LoginLoadingState extends LoginState {}

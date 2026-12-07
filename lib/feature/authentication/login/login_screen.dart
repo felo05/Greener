@@ -12,7 +12,6 @@ import 'package:greener/feature/authentication/signup/signup_screen.dart';
 import 'package:greener/feature/home/main_screen.dart';
 
 import '../../../core/di/service_locator.dart';
-import '../../../core/utils/failure.dart';
 import '../repository/authentication_repository.dart';
 import '../reset_password/reset_password_screen.dart';
 import '../widgets/authentication_header.dart';
@@ -125,6 +124,12 @@ class LoginScreen extends StatelessWidget {
                               ToastersUtil.showFailed(msg: state.message);
                             }
                             if (state is LoginSuccessState) {
+                              final name = state.displayName;
+                              if (name != null) {
+                                ToastersUtil.showSuccess(
+                                    msg:
+                                        "You have logged in successfully${name.isEmpty ? "" : " as $name"}");
+                              }
                               Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute<void>(
@@ -158,25 +163,8 @@ class LoginScreen extends StatelessWidget {
                         SizedBox(height: 40.h),
                         Center(
                           child: InkWell(
-                            onTap: () async {
-                              final result =
-                                  await sl<IAuthenticationRepository>()
-                                      .authenticateWithGoogle();
-                              if (!context.mounted) return;
-                              result.fold((failure) {
-                                if (failure is CancelledFailure) return;
-                                ToastersUtil.showFailed(msg: failure.message);
-                              }, (name) {
-                                ToastersUtil.showSuccess(
-                                    msg:
-                                        "You have logged in successfully${name.isEmpty ? "" : " as $name"}");
-                                Navigator.pushReplacement(
-                                    context,
-                                    MaterialPageRoute<void>(
-                                        builder: (context) =>
-                                            const MainScreen()));
-                              });
-                            },
+                            onTap: () =>
+                                context.read<LoginCubit>().signInWithGoogle(),
                             child: Image.asset("assets/images/google.png",
                                 height: 50.h, width: 50.w),
                           ),

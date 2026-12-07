@@ -25,4 +25,9 @@ abstract class IAuthenticationRepository {
   /// persisted session as the source of truth (not the locally stored id).
   /// Clears stale local data when Firebase has no session.
   Future<bool> restoreSession();
+
+  /// Emits whenever no user is signed in any more: after [logout], and also
+  /// when Firebase ends the session itself (e.g. the account was disabled).
+  /// Also emits once on listen if nobody is signed in.
+  Stream<void> get signedOut;
 }

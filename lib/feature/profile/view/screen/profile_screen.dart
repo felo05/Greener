@@ -6,9 +6,7 @@ import 'package:greener/core/constants/constants.dart';
 import 'package:greener/core/utils/p_device_type.dart';
 import 'package:greener/core/widgets/p_max_width.dart';
 import 'package:greener/feature/authentication/model/user_model.dart';
-import 'package:greener/feature/authentication/repository/authentication_repository.dart';
-import 'package:greener/feature/favorite/viewmodel/favorite_cubit.dart';
-import 'package:greener/feature/my_garden/viewmodel/my_garden_cubit.dart';
+import 'package:greener/feature/authentication/session/session_cubit.dart';
 import 'package:greener/feature/profile/repository/i_profile_repository.dart';
 
 import '../../../../core/di/service_locator.dart';
@@ -16,7 +14,6 @@ import '../../../../core/widgets/custom_app_bar.dart';
 import '../../../../core/widgets/p_alert_dialog.dart';
 import '../../../../core/widgets/p_button.dart';
 import '../../../../core/widgets/p_text.dart';
-import '../../../authentication/login/login_screen.dart';
 import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -40,8 +37,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _confirmLogout() async {
-    final favoriteCubit = context.read<FavoriteCubit>();
-    final myGardenCubit = context.read<MyGardenCubit>();
+    final session = context.read<SessionCubit>();
     await PAlertDialog.showConfirmation(
       context: context,
       title: 'Logout',
@@ -49,17 +45,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       confirmText: 'Yes',
       onConfirm: () async {
         Navigator.of(context).pop();
-        // Signs out of Firebase + Google and clears local data/reminders.
-        await sl<IAuthenticationRepository>().logout();
-        // App-wide cubits outlive the session; drop the old user's data.
-        favoriteCubit.reset();
-        myGardenCubit.reset();
-        if (!mounted) return;
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute<void>(builder: (context) => const LoginScreen()),
-          (route) => false,
-        );
+        // MyApp clears the user's data and opens the login screen.
+        await session.logout();
       },
     );
   }
