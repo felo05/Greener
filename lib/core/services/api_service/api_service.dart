@@ -138,6 +138,36 @@ class ApiService implements IApiService {
     return ref.getDownloadURL();
   }
 
+  @override
+  Future<void> deleteProfileImage({
+    required String userId,
+    required String imageUrl,
+  }) async {
+    final path = storagePathFromDownloadUrl(imageUrl);
+    if (path == null || !path.startsWith('users/$userId/')) return;
+    await _storage.ref(path).delete();
+  }
+
+  /// The object path in a Firebase Storage download URL
+  /// (`https://firebasestorage.googleapis.com/v0/b/<bucket>/o/<path>?...`),
+  /// or null for any other URL.
+  ///
+  /// Parsed here rather than with `FirebaseStorage.refFromURL`, which only
+  /// checks the URL in debug builds.
+  static String? storagePathFromDownloadUrl(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.host != 'firebasestorage.googleapis.com') {
+      return null;
+    }
+    // pathSegments are decoded: users%2Fu1%2Fa.jpg is one segment.
+    final segments = uri.pathSegments;
+    if (segments.length != 5 || segments[0] != 'v0' || segments[1] != 'b' ||
+        segments[3] != 'o') {
+      return null;
+    }
+    return segments[4];
+  }
+
   static Future<String> _contentType(File image) async {
     final header = <int>[];
     await for (final chunk in image.openRead(0, 12)) {

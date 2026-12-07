@@ -165,4 +165,22 @@ void main() {
         ApiService.profileImagePath('u1', 42, 'image/jpeg'),
         'users/u1/profile_42.jpeg');
   });
+
+  test('reads the object path from a Storage download URL only', () {
+    expect(
+        ApiService.storagePathFromDownloadUrl(
+            'https://firebasestorage.googleapis.com/v0/b/greener.appspot.com'
+            '/o/users%2Fu1%2Fprofile_42.png?alt=media&token=abc'),
+        'users/u1/profile_42.png');
+    // A Google account photo, or anything else, is not ours to delete.
+    expect(
+        ApiService.storagePathFromDownloadUrl(
+            'https://lh3.googleusercontent.com/a/photo.jpg'),
+        isNull);
+    expect(ApiService.storagePathFromDownloadUrl('not a url'), isNull);
+    expect(
+        ApiService.storagePathFromDownloadUrl(
+            'https://firebasestorage.googleapis.com/v0/b/bucket'),
+        isNull);
+  });
 }

@@ -26,4 +26,11 @@ abstract class IApiService {
     required String userId,
     required File image,
   });
+
+  /// Deletes a profile picture of [userId] by its download URL. Does nothing
+  /// for any other URL (e.g. a Google account photo). Throws on failure.
+  Future<void> deleteProfileImage({
+    required String userId,
+    required String imageUrl,
+  });
 }

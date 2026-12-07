@@ -3,24 +3,32 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
 
+import '../../../core/constants/firestore_paths.dart';
 import '../../../core/utils/failure.dart';
 import '../../../core/services/api_service/i_api_service.dart';
+import '../../../core/services/crashlytics_service/i_crashlytics_service.dart';
 import '../../../core/services/storage_service/i_storage_service.dart';
 import '../../authentication/model/user_model.dart';
 import 'i_profile_repository.dart';
 
+/// Profile updates. A new photo replaces the old one in Storage: the old file
+/// is deleted once the profile points at the new one, and a new upload is
+/// deleted again if the profile can't be saved, so no unused files pile up.
 class ProfileRepository implements IProfileRepository {
   ProfileRepository({
     required IStorageService storageService,
     required FirebaseFirestore fireStore,
     required IApiService apiService,
+    required ICrashlyticsService crashlytics,
   })  : _storageService = storageService,
         _fireStore = fireStore,
-        _apiService = apiService;
+        _apiService = apiService,
+        _crashlytics = crashlytics;
 
   final IStorageService _storageService;
   final FirebaseFirestore _fireStore;
   final IApiService _apiService;
+  final ICrashlyticsService _crashlytics;
 
   @override
   UserModel? currentUser() => _storageService.getUser();
@@ -35,31 +43,59 @@ class ProfileRepository implements IProfileRepository {
       return const Left(AuthFailure('You are not logged in'));
     }
 
+    final current = _storageService.getUser() ?? UserModel();
+    String? uploaded;
+    var saved = false;
     try {
       final updates = <String, dynamic>{};
       final name = newName?.trim();
       if (name != null && name.isNotEmpty) updates['name'] = name;
 
       if (newImage != null) {
-        updates['image'] = await _apiService.uploadProfileImage(
+        uploaded = await _apiService.uploadProfileImage(
             userId: userId, image: newImage);
+        updates['image'] = uploaded;
       }
 
-      final current = _storageService.getUser() ?? UserModel();
       if (updates.isEmpty) return Right(current);
 
-      await _fireStore.collection('users').doc(userId).update(updates);
+      await _fireStore
+          .collection(FirestorePaths.users)
+          .doc(userId)
+          .update(updates);
+      saved = true;
 
       final updated = UserModel(
         email: current.email,
         name: updates['name'] as String? ?? current.name,
-        image: updates['image'] as String? ?? current.image,
+        image: uploaded ?? current.image,
       );
       await _storageService.setUser(updated);
+
+      final oldImage = current.image;
+      if (uploaded != null && oldImage != null && oldImage != uploaded) {
+        await _deleteImage(userId, oldImage,
+            reason: 'Could not delete the old profile picture');
+      }
       return Right(updated);
     } catch (e) {
+      // Not saved: nothing refers to the new upload.
+      if (uploaded != null && !saved) {
+        await _deleteImage(userId, uploaded,
+            reason: 'Could not delete an unused profile picture');
+      }
       return Left(mapExceptionToFailure(e,
           fallbackMessage: 'Could not update profile'));
+    }
+  }
+
+  /// Best effort: a leftover file costs a little storage, not a failed update.
+  Future<void> _deleteImage(String userId, String imageUrl,
+      {required String reason}) async {
+    try {
+      await _apiService.deleteProfileImage(userId: userId, imageUrl: imageUrl);
+    } catch (e, stack) {
+      await _crashlytics.recordNonFatal(e, stack, reason: reason);
     }
   }
 }
