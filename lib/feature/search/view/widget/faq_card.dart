@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:greener/core/constants/kcolors.dart';
-import 'package:greener/core/widgets/custom_text.dart';
+import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/widgets/p_expandable_text.dart';
+import 'package:greener/core/widgets/p_text.dart';
 import 'package:greener/feature/search/model/faq_model.dart';
 
 class FaqCard extends StatelessWidget {
@@ -19,11 +20,13 @@ class FaqCard extends StatelessWidget {
       child: ExpansionTile(
         tilePadding: EdgeInsets.all(16.r),
         childrenPadding: EdgeInsets.only(left: 16.w, right: 16.w, bottom: 16.h),
-        title: CustomText(
-          text: faqData.question ?? 'No question available',
-          textSize: 16,
-          textWeight: FontWeight.w600,
-          textColor: baseColor,
+        iconColor: Constants.brand600,
+        collapsedIconColor: Constants.brand600,
+        title: PText(
+          title: faqData.question ?? 'No question available',
+          size: PSize.textMD,
+          fontWeight: FontWeight.w600,
+          fontColor: Constants.brand600,
         ),
         children: [
           Image.network(
@@ -38,6 +41,7 @@ class FaqCard extends StatelessWidget {
                 color: Colors.grey[300],
                 child: Center(
                   child: CircularProgressIndicator(
+                    color: Constants.brand600,
                     value: loadingProgress.expectedTotalBytes != null
                         ? loadingProgress.cumulativeBytesLoaded /
                             loadingProgress.expectedTotalBytes!
@@ -57,11 +61,12 @@ class FaqCard extends StatelessWidget {
           SizedBox(height: 8.h),
           Align(
             alignment: Alignment.centerLeft,
-            child: CustomText(
+            child: PExpandableText(
               text: faqData.answer ?? 'No answer available',
-              textSize: 14,
-              textAlign: TextAlign.justify,
-              textColor: Colors.black87,
+              maxLines: 6,
+              linkColor: Constants.brand600,
+              textStyle: getPTextStyle(PSize.textSM,
+                  color: Constants.gray800, fontWeight: FontWeight.w400),
             ),
           ),
         ],

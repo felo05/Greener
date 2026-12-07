@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:greener/core/constants/kcolors.dart';
-import 'package:greener/core/widgets/custom_text.dart';
+import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/widgets/p_button.dart';
+import 'package:greener/core/widgets/p_text.dart';
 import 'package:greener/feature/authentication/login/login_screen.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
@@ -77,7 +78,7 @@ class _OnboardingBodyState extends State<OnboardingBody> {
         height: double.infinity,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24.r),
-          color: whitenColor.withValues(alpha: 0.97),
+          color: Constants.whiteBackground.withValues(alpha: 0.97),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.08),
@@ -107,21 +108,22 @@ class _OnboardingBodyState extends State<OnboardingBody> {
                         child: SvgPicture.asset("assets/images/onboarding${index + 1}.svg"),
                       ),
                       SizedBox(height: 18.h),
-                      CustomText(
-                        text: title[index],
-                        textSize: 26,
-                        textWeight: FontWeight.bold,
-                        textColor: const Color(0xff28332D),
-                        textAlign: TextAlign.center,
+                      PText(
+                        title: title[index],
+                        size: PSize.displayXS,
+                        fontWeight: FontWeight.w700,
+                        fontColor: const Color(0xff28332D),
+                        alignText: TextAlign.center,
                       ),
                       SizedBox(height: 16.h),
                       SizedBox(
                         width: 253.w,
-                        child: CustomText(
-                          text: body[index],
-                          textSize: 16,
-                          textColor: const Color(0xff28332D).withValues(alpha: .7),
-                          textAlign: TextAlign.center,
+                        child: PText(
+                          title: body[index],
+                          size: PSize.textMD,
+                          fontWeight: FontWeight.w400,
+                          fontColor: const Color(0xff28332D).withValues(alpha: .7),
+                          alignText: TextAlign.center,
                         ),
                       ),
                     ],
@@ -144,7 +146,12 @@ class _OnboardingBodyState extends State<OnboardingBody> {
             SizedBox(height: 32.h),
             Row(
               children: [
-                TextButton(
+                PButton(
+                  title: previousButton[counter],
+                  style: PStyle.link,
+                  textColor: const Color(0xff28332D),
+                  fontWeight: FontWeight.w500,
+                  disableSingleTap: true,
                   onPressed: () async {
                     if (counter == 0) {
                       await storageService.inFirstTime();
@@ -160,16 +167,31 @@ class _OnboardingBodyState extends State<OnboardingBody> {
                       );
                     }
                   },
-                  child: CustomText(
-                    text: previousButton[counter],
-                    textSize: 16,
-                    textColor: const Color(0xff28332D),
-                    textWeight: FontWeight.w500,
-                  ),
                 ),
                 const Spacer(),
-                InkWell(
-                  onTap: () async {
+                PButton(
+                  title: nextButton[counter],
+                  style: PStyle.primary,
+                  icon: counter == 0 ? Icons.arrow_forward_rounded : Icons.check_rounded,
+                  iconAlignment: ImageAlignment.right,
+                  width: 140.w,
+                  height: 44.h,
+                  borderRadius: 8.r,
+                  titleMaxLines: 1,
+                  disableSingleTap: true,
+                  gradient: const LinearGradient(
+                    colors: [Color(0xff1BBC65), Color(0xff17994C)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xff1BBC65).withValues(alpha: 0.18),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                  onPressed: () async {
                     if (counter == 0) {
                       await _pageController.nextPage(
                         duration: const Duration(milliseconds: 400),
@@ -184,45 +206,6 @@ class _OnboardingBodyState extends State<OnboardingBody> {
                       );
                     }
                   },
-                  borderRadius: BorderRadius.circular(8.r),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xff1BBC65), Color(0xff17994C)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(8.r),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xff1BBC65).withValues(alpha: 0.18),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    width: 140.w,
-                    height: 44.h,
-                    child: Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          CustomText(
-                            text: nextButton[counter],
-                            textSize: 17,
-                            textColor: whitenColor,
-                            textWeight: FontWeight.w600,
-                          ),
-                          SizedBox(width: 8.w),
-                          Icon(
-                            counter == 0 ? Icons.arrow_forward_rounded : Icons.check_rounded,
-                            color: whitenColor,
-                            size: 22.r,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
                 ),
               ],
             ),

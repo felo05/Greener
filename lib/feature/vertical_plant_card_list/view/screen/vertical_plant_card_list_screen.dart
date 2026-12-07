@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:greener/core/constants/kcolors.dart';
-import 'package:greener/core/widgets/custom_text.dart';
+import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/widgets/loading_indicator.dart';
+import 'package:greener/core/widgets/p_button.dart';
+import 'package:greener/core/widgets/p_text.dart';
+import 'package:greener/core/widgets/toasters_util.dart';
 import 'package:greener/core/widgets/vertical_card_list.dart';
 import 'package:greener/feature/home/model/plant_model.dart';
 import 'package:greener/feature/vertical_plant_card_list/model/query_parameters_model.dart';
@@ -10,8 +13,7 @@ import 'package:greener/feature/vertical_plant_card_list/repository/i_vertical_p
 import 'package:greener/feature/vertical_plant_card_list/viewmodel/vertical_plant_card_list_cubit.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/pagination/scroll_pagination.dart';
-import '../../../../core/widgets/back_appbar.dart';
-import '../../../../core/widgets/custom_text_snack_bar.dart';
+import '../../../../core/widgets/custom_app_bar.dart';
 
 class VerticalPlantCardListScreen extends StatelessWidget {
   const VerticalPlantCardListScreen({
@@ -97,16 +99,15 @@ class _VerticalPlantCardListContentState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: BackAppBar(
+      appBar: CustomAppBar(
+        isBackButton: true,
         title: widget.title,
-        backgroundColor: baseColor,
-        textColor: whitenColor,
       ),
       body: BlocConsumer<VerticalPlantCardListCubit, VerticalPlantCardListState>(
         listener: (context, state) {
           if (state is VerticalPlantCardListSuccessState) {
             if (state.refreshError != null) {
-              CustomTextSnackBar(context: context, message: state.refreshError!);
+              ToastersUtil.showFailed(msg: state.refreshError!);
             }
             // If the page doesn't fill the screen there is nothing to scroll,
             // so check once the new items are laid out.
@@ -126,15 +127,13 @@ class _VerticalPlantCardListContentState
   }
 
   Widget _buildLoadingState() {
-    return const Center(
-      child: CircularProgressIndicator(color: baseColor),
-    );
+    return const LoadingIndicator();
   }
 
   Widget _buildErrorState(VerticalPlantCardListErrorState state) {
     return RefreshIndicator(
       onRefresh: _onRefresh,
-      color: baseColor,
+      color: Constants.brand600,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: SizedBox(
@@ -143,26 +142,28 @@ class _VerticalPlantCardListContentState
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.error_outline, size: 64.r, color: Colors.red[300]),
+                Icon(Icons.error_outline, size: 64.r, color: Constants.error400),
                 SizedBox(height: 16.h),
-                CustomText(
-                  text: state.errorMessage,
-                  textSize: 16,
-                  textColor: Colors.red,
-                  textAlign: TextAlign.center,
+                PText(
+                  title: state.errorMessage,
+                  size: PSize.textMD,
+                  fontWeight: FontWeight.w400,
+                  fontColor: Constants.error600,
+                  alignText: TextAlign.center,
                 ),
                 SizedBox(height: 16.h),
-                ElevatedButton.icon(
+                PButton(
+                  title: 'Retry',
+                  leftIcon: Icons.refresh,
+                  style: PStyle.primary,
                   onPressed: _onRefresh,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
-                  style: ElevatedButton.styleFrom(backgroundColor: baseColor),
                 ),
                 SizedBox(height: 8.h),
-                const CustomText(
-                  text: "Pull down to refresh",
-                  textSize: 12,
-                  textColor: Colors.grey,
+                const PText(
+                  title: "Pull down to refresh",
+                  size: PSize.textXS,
+                  fontWeight: FontWeight.w400,
+                  fontColor: Constants.gray500,
                 ),
               ],
             ),
@@ -181,7 +182,7 @@ class _VerticalPlantCardListContentState
 
     return RefreshIndicator(
       onRefresh: _onRefresh,
-      color: baseColor,
+      color: Constants.brand600,
       child: Column(
         children: [
           Expanded(
@@ -200,7 +201,7 @@ class _VerticalPlantCardListContentState
   Widget _buildEmptyState() {
     return RefreshIndicator(
       onRefresh: _onRefresh,
-      color: baseColor,
+      color: Constants.brand600,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: SizedBox(
@@ -209,26 +210,29 @@ class _VerticalPlantCardListContentState
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.nature_people, size: 64.r, color: Colors.grey[400]),
+                Icon(Icons.nature_people, size: 64.r, color: Constants.gray400),
                 SizedBox(height: 16.h),
-                const CustomText(
-                  text: "No plants found",
-                  textSize: 18,
-                  textAlign: TextAlign.center,
-                  textColor: Colors.grey,
+                const PText(
+                  title: "No plants found",
+                  size: PSize.textLG,
+                  fontWeight: FontWeight.w400,
+                  fontColor: Constants.gray500,
+                  alignText: TextAlign.center,
                 ),
                 SizedBox(height: 8.h),
-                const CustomText(
-                  text: "Try adjusting your search criteria",
-                  textSize: 14,
-                  textAlign: TextAlign.center,
-                  textColor: Colors.grey,
+                const PText(
+                  title: "Try adjusting your search criteria",
+                  size: PSize.textSM,
+                  fontWeight: FontWeight.w400,
+                  fontColor: Constants.gray500,
+                  alignText: TextAlign.center,
                 ),
                 SizedBox(height: 16.h),
-                const CustomText(
-                  text: "Pull down to refresh",
-                  textSize: 12,
-                  textColor: Colors.grey,
+                const PText(
+                  title: "Pull down to refresh",
+                  size: PSize.textXS,
+                  fontWeight: FontWeight.w400,
+                  fontColor: Constants.gray500,
                 ),
               ],
             ),
@@ -244,18 +248,21 @@ class _VerticalPlantCardListContentState
         padding: EdgeInsets.symmetric(horizontal: 16.r, vertical: 8.r),
         child: Row(
           children: [
-            Icon(Icons.error_outline, size: 18.r, color: Colors.red[300]),
+            Icon(Icons.error_outline, size: 18.r, color: Constants.error400),
             SizedBox(width: 8.w),
-            Expanded(
-              child: CustomText(
-                text: "Couldn't load more plants",
-                textSize: 13,
-                textColor: Colors.grey[700]!,
+            const Expanded(
+              child: PText(
+                title: "Couldn't load more plants",
+                size: PSize.textSM,
+                fontWeight: FontWeight.w400,
+                fontColor: Constants.gray700,
               ),
             ),
-            TextButton(
+            PButton(
+              title: 'Retry',
+              style: PStyle.link,
+              buttonSizeStyle: PButtonSizeStyle.buttonSM,
               onPressed: _cubit.loadMorePlants,
-              child: const Text('Retry', style: TextStyle(color: baseColor)),
             ),
           ],
         ),
@@ -271,12 +278,13 @@ class _VerticalPlantCardListContentState
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.check_circle_outline, size: 16.r, color: Colors.grey[600]),
+          Icon(Icons.check_circle_outline, size: 16.r, color: Constants.gray600),
           SizedBox(width: 8.w),
-          CustomText(
-            text: "All plants loaded (${_cubit.totalPlants} items)",
-            textSize: 12,
-            textColor: Colors.grey[600]!,
+          PText(
+            title: "All plants loaded (${_cubit.totalPlants} items)",
+            size: PSize.textXS,
+            fontWeight: FontWeight.w400,
+            fontColor: Constants.gray600,
           ),
         ],
       ),

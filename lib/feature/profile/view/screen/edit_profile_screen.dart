@@ -3,18 +3,17 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:greener/core/constants/kcolors.dart';
-import 'package:greener/core/widgets/custom_text_snack_bar.dart';
-import 'package:greener/core/widgets/loading_indicator.dart';
+import 'package:greener/core/constants/constants.dart';
 import 'package:greener/core/widgets/profile_image.dart';
+import 'package:greener/core/widgets/toasters_util.dart';
 import 'package:greener/feature/profile/viewmodel/edit_profile_cubit.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/di/service_locator.dart';
-import '../../../../core/widgets/back_appbar.dart';
-import '../../../../core/widgets/custom_text.dart';
-import '../../../../core/widgets/custom_text_alert_dialog.dart';
-import '../../../../core/widgets/custom_text_field.dart';
+import '../../../../core/widgets/custom_app_bar.dart';
+import '../../../../core/widgets/p_alert_dialog.dart';
+import '../../../../core/widgets/p_button.dart';
+import '../../../../core/widgets/p_textfield.dart';
 import '../../../authentication/model/user_model.dart';
 import '../../repository/i_profile_repository.dart';
 
@@ -32,18 +31,19 @@ class EditProfileScreen extends StatelessWidget {
     _nameController.text = user.name ?? '';
     XFile? image;
     return Scaffold(
-      appBar: BackAppBar(
+      backgroundColor: Constants.whiteBackground,
+      appBar: CustomAppBar(
+        isBackButton: true,
         title: 'Edit Profile',
-        backgroundColor: baseColor,
-        textColor: Colors.white,
-        onPressBack: () {
+        onBackPressed: () {
           if (user.name != _nameController.text) {
-            CustomTextAlertDialog(
-              context,
+            PAlertDialog.showConfirmation(
+              context: context,
               title: 'Discard Changes',
-              content: 'Are you sure you want to discard changes?',
-              buttonText: 'Discard',
-              onPressed: () {
+              body: 'Are you sure you want to discard changes?',
+              cancelText: 'Close',
+              confirmText: 'Discard',
+              onConfirm: () {
                 _nameController.dispose();
                 Navigator.pop(context);
                 Navigator.pop(context);
@@ -65,11 +65,10 @@ class EditProfileScreen extends StatelessWidget {
               SizedBox(height: 10.h),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20.w),
-                child: CustomTextField(
+                child: PTextField(
                   controller: _nameController,
-                  text: 'Name',
-                  inputType: TextInputType.text,
-                  floatingLabel: true,
+                  hintText: 'Name',
+                  textInputType: TextInputType.text,
                   validator: (value) {
                     if (value == null || value.isEmpty || value.length < 3) {
                       return 'Please enter a valid name';
@@ -90,44 +89,31 @@ class EditProfileScreen extends StatelessWidget {
                       Navigator.pop(context, state.user);
                     }
                     if (state is EditProfileError) {
-                      CustomTextSnackBar(
-                          context: context, message: state.errorMessage);
+                      ToastersUtil.showFailed(msg: state.errorMessage);
                     }
                   },
                   builder: (context, state) {
-                    if (state is EditProfileLoading) {
-                      return const Center(
-                        child: LoadingIndicator(),
-                      );
-                    }
-                    return InkWell(
-                      child: Container(
-                        margin: EdgeInsets.all(12.0.r),
-                        width: double.infinity,
-                        height: 56.h,
-                        decoration: BoxDecoration(
-                          color: baseColor,
-                          borderRadius: BorderRadius.circular(15.r),
-                        ),
-                        child: const Center(
-                          child: CustomText(
-                            text: "Save Changes",
-                            textColor: Colors.white,
-                            textWeight: FontWeight.w500,
-                            textSize: 20,
-                          ),
-                        ),
+                    return Padding(
+                      padding: EdgeInsets.all(12.0.r),
+                      child: PButton(
+                        title: "Save Changes",
+                        style: PStyle.primary,
+                        isFitWidth: true,
+                        height: 52.h,
+                        buttonSizeStyle: PButtonSizeStyle.button2XL,
+                        isLoading: state is EditProfileLoading,
+                        disableSingleTap: true,
+                        onPressed: () {
+                          if (_formKey.currentState!.validate()) {
+                            final name = _nameController.text.trim();
+                            context.read<EditProfileCubit>().editProfile(
+                                  // Only send fields that actually changed.
+                                  newName: name == user.name ? null : name,
+                                  image: image == null ? null : File(image!.path),
+                                );
+                          }
+                        },
                       ),
-                      onTap: () {
-                        if (_formKey.currentState!.validate()) {
-                          final name = _nameController.text.trim();
-                          context.read<EditProfileCubit>().editProfile(
-                                // Only send fields that actually changed.
-                                newName: name == user.name ? null : name,
-                                image: image == null ? null : File(image!.path),
-                              );
-                        }
-                      },
                     );
                   },
                 ),

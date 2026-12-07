@@ -1,13 +1,13 @@
-
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:greener/core/constants/kcolors.dart';
+import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/widgets/custom_app_bar.dart';
 import 'package:greener/core/widgets/horizontal_products_header.dart';
+import 'package:greener/core/widgets/p_image.dart';
+import 'package:greener/core/widgets/p_textfield.dart';
 import 'package:greener/feature/home/model/categories_model.dart';
 import 'package:greener/feature/home/widgets/category_card.dart';
 
-import '../../core/widgets/custom_text_field.dart';
 import '../search/view/screen/search_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -16,21 +16,17 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: whitenColor,
-      appBar: AppBar(
-        title: Image.asset('assets/images/White logo.png', height: 35.h),
-        backgroundColor: baseColor,
+      backgroundColor: Constants.whiteBackground,
+      appBar: CustomAppBar(
+        titleWidget: Image.asset('assets/images/Green logo.png', height: 35.h),
       ),
       body: Padding(
         padding: EdgeInsets.all(8.0.r),
         child: Column(
           children: [
+            // A search field look-alike: tapping anywhere on it opens Search.
             GestureDetector(
-              child: const CustomTextField(
-                isEnabled: false,
-                prefixIcon: CupertinoIcons.search,
-                text: "Search",
-              ),
+              behavior: HitTestBehavior.opaque,
               onTap: () {
                 Navigator.push(
                   context,
@@ -39,6 +35,16 @@ class HomeScreen extends StatelessWidget {
                   ),
                 );
               },
+              child: const IgnorePointer(
+                child: PTextField(
+                  hintText: "Search",
+                  hideColor: true,
+                  prefixIcon: Padding(
+                    padding: EdgeInsets.all(14),
+                    child: PImage("Search", color: Constants.gray500),
+                  ),
+                ),
+              ),
             ),
             SizedBox(height: 10.h),
             const HorizontalProductsHeader(

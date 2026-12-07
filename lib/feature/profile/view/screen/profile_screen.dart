@@ -2,16 +2,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:greener/core/constants/constants.dart';
 import 'package:greener/feature/authentication/model/user_model.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository.dart';
 import 'package:greener/feature/favorite/viewmodel/favorite_cubit.dart';
 import 'package:greener/feature/my_garden/viewmodel/my_garden_cubit.dart';
 import 'package:greener/feature/profile/repository/i_profile_repository.dart';
 
-import '../../../../core/constants/kcolors.dart';
 import '../../../../core/di/service_locator.dart';
-import '../../../../core/widgets/custom_text.dart';
-import '../../../../core/widgets/custom_text_alert_dialog.dart';
+import '../../../../core/widgets/custom_app_bar.dart';
+import '../../../../core/widgets/p_alert_dialog.dart';
+import '../../../../core/widgets/p_button.dart';
+import '../../../../core/widgets/p_text.dart';
 import '../../../authentication/login/login_screen.dart';
 import 'edit_profile_screen.dart';
 
@@ -35,30 +37,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (updated != null && mounted) setState(() => _user = updated);
   }
 
+  Future<void> _confirmLogout() async {
+    final favoriteCubit = context.read<FavoriteCubit>();
+    final myGardenCubit = context.read<MyGardenCubit>();
+    await PAlertDialog.showConfirmation(
+      context: context,
+      title: 'Logout',
+      body: 'Are you sure you want to logout?',
+      confirmText: 'Yes',
+      onConfirm: () async {
+        Navigator.of(context).pop();
+        // Signs out of Firebase + Google and clears local data/reminders.
+        await sl<IAuthenticationRepository>().logout();
+        // App-wide cubits outlive the session; drop the old user's data.
+        favoriteCubit.reset();
+        myGardenCubit.reset();
+        if (!mounted) return;
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute<void>(builder: (context) => const LoginScreen()),
+          (route) => false,
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = _user;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: baseColor,
-        centerTitle: true,
-        title: const CustomText(
-          text: "My Profile",
-          textSize: 22,
-          textColor: Colors.white,
-          textWeight: FontWeight.bold,
-        ),
-      ),
+      appBar: const CustomAppBar(title: "My Profile"),
       body: Column(
         children: [
           Container(
             width: double.infinity,
             height: 120.h,
             decoration: BoxDecoration(
-                color: baseColor,
+                color: Constants.brand600,
                 borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(50.r),
-                    bottomRight: Radius.circular(50.r))),
+                    bottomLeft: Radius.circular(50.r), bottomRight: Radius.circular(50.r))),
             child: Padding(
               padding: EdgeInsets.all(16.0.r),
               child: Row(
@@ -66,35 +83,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   CircleAvatar(
                     radius: 40.r,
-                    backgroundImage: user.image != null
-                        ? CachedNetworkImageProvider(user.image!)
-                        : null,
-                    backgroundColor: Colors.grey[300],
+                    backgroundImage:
+                        user.image != null ? CachedNetworkImageProvider(user.image!) : null,
+                    backgroundColor: Constants.gray300,
                     child: user.image == null
-                        ? Icon(Icons.person,
-                            size: 60.r, color: Colors.grey[600])
+                        ? Icon(Icons.person, size: 60.r, color: Constants.gray600)
                         : null,
                   ),
                   SizedBox(width: 12.5.w),
-                  SizedBox(
-                    width: 235.w,
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        CustomText(
-                          text: user.name ?? 'User',
-                          textSize: 20,
+                        PText(
+                          title: user.name ?? 'User',
+                          size: PSize.textXL,
+                          fontWeight: FontWeight.w700,
+                          fontColor: Constants.white,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          textWeight: FontWeight.bold,
-                          textColor: Colors.white,
                         ),
-                        CustomText(
-                          text: user.email ?? '',
+                        PText(
+                          title: user.email ?? '',
+                          size: PSize.textMD,
+                          fontWeight: FontWeight.w500,
+                          fontColor: Constants.white,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          textColor: Colors.white,
-                          textSize: 18,
-                          textWeight: FontWeight.w500,
                         ),
                       ],
                     ),
@@ -104,79 +120,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           SizedBox(height: 5.h),
-          InkWell(
-            onTap: _openEditProfile,
-            child: Container(
-              margin: EdgeInsets.all(12.0.r),
-              width: double.infinity,
-              height: 56.h,
-              decoration: BoxDecoration(
-                color: baseColor,
-                borderRadius: BorderRadius.circular(15.r),
-              ),
-              child: Center(
-                child: Row(
-                  spacing: 30.w,
-                  children: [
-                    SizedBox(width: 1.w),
-                    Icon(
-                      Icons.edit,
-                      color: Colors.white,
-                      size: 32.r,
-                    ),
-                    const CustomText(
-                      text: "Edit Profile",
-                      textColor: Colors.white,
-                      textWeight: FontWeight.w600,
-                      textSize: 24,
-                    ),
-                  ],
-                ),
-              ),
+          Padding(
+            padding: EdgeInsets.all(12.0.r),
+            child: PButton(
+              title: "Edit Profile",
+              leftIcon: Icons.edit,
+              style: PStyle.primary,
+              isFitWidth: true,
+              height: 52.h,
+              buttonSizeStyle: PButtonSizeStyle.button2XL,
+              disableSingleTap: true,
+              onPressed: _openEditProfile,
             ),
           ),
-          SizedBox(height: 15.h),
           const Spacer(),
-          InkWell(
-            child: Container(
-              margin: EdgeInsets.all(12.0.r),
-              width: double.infinity,
-              height: 50.h,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFD0000),
-                borderRadius: BorderRadius.circular(15.r),
-              ),
-              child: const Center(
-                child: CustomText(
-                  text: "Logout",
-                  textColor: Colors.white,
-                  textWeight: FontWeight.w500,
-                  textSize: 20,
-                ),
-              ),
+          Padding(
+            padding: EdgeInsets.all(12.0.r),
+            child: PButton(
+              title: "Logout",
+              style: PStyle.secondaryError,
+              isFitWidth: true,
+              height: 52.h,
+              buttonSizeStyle: PButtonSizeStyle.button2XL,
+              disableSingleTap: true,
+              onPressed: _confirmLogout,
             ),
-            onTap: () {
-              CustomTextAlertDialog(context,
-                  title: 'Logout',
-                  content: 'Are you sure you want to logout?',
-                  buttonText: 'Yes', onPressed: () async {
-                // Signs out of Firebase + Google and clears local data/reminders.
-                final favoriteCubit = context.read<FavoriteCubit>();
-                final myGardenCubit = context.read<MyGardenCubit>();
-                await sl<IAuthenticationRepository>().logout();
-                // App-wide cubits outlive the session; drop the old user's data.
-                favoriteCubit.reset();
-                myGardenCubit.reset();
-                if (!context.mounted) return;
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute<void>(builder: (context) => const LoginScreen()),
-                  (route) => false,
-                );
-              });
-            },
           ),
-          //SizedBox(height: 12.h),
         ],
       ),
     );

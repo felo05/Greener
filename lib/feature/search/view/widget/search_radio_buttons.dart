@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/kapi.dart';
-import '../../../../core/constants/kcolors.dart';
-import '../../../../core/widgets/custom_text.dart';
+import '../../../../core/constants/constants.dart';
+import '../../../../core/widgets/p_text.dart';
 import '../../viewmodel/search_cubit.dart';
 
 
@@ -37,10 +37,10 @@ class SearchRadioButtonsState extends State<SearchRadioButtons> {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                 decoration: BoxDecoration(
-                  color: isSelected ? baseColor.withValues(alpha: 0.1) : Colors.transparent,
+                  color: isSelected ? Constants.brand600.withValues(alpha: 0.1) : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: isSelected ? baseColor : Colors.grey.shade300,
+                    color: isSelected ? Constants.brand600 : Constants.gray300,
                     width: isSelected ? 2 : 1,
                   ),
                 ),
@@ -53,9 +53,9 @@ class SearchRadioButtonsState extends State<SearchRadioButtons> {
                       height: 16,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: isSelected ? baseColor : Colors.transparent,
+                        color: isSelected ? Constants.brand600 : Colors.transparent,
                         border: Border.all(
-                          color: isSelected ? baseColor : Colors.grey,
+                          color: isSelected ? Constants.brand600 : Constants.gray400,
                           width: 2,
                         ),
                       ),
@@ -74,11 +74,13 @@ class SearchRadioButtonsState extends State<SearchRadioButtons> {
                     ),
                     const SizedBox(width: 6),
                     Flexible(
-                      child: CustomText(
-                        text: button["title"]!,
-                        textSize: 14,
-                        textColor: isSelected ? baseColor : Colors.black87,
-                        textWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                      child: PText(
+                        title: button["title"]!,
+                        size: PSize.textSM,
+                        fontColor: isSelected ? Constants.brand600 : Constants.gray800,
+                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],

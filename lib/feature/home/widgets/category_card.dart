@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:greener/core/constants/kcolors.dart';
+import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/widgets/p_text.dart';
 import 'package:greener/feature/home/model/categories_model.dart';
 import 'package:greener/feature/vertical_plant_card_list/view/screen/vertical_plant_card_list_screen.dart';
 
 import '../../../core/widgets/custom_network_image.dart';
-import '../../../core/widgets/custom_text.dart';
 
 class CategoryCard extends StatelessWidget {
   const CategoryCard({
@@ -61,13 +61,16 @@ class CategoryCard extends StatelessWidget {
                   flex: 1,
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                    child: CustomText(
-                      text: category.name,
-                      textSize: 14,
-                      textWeight: FontWeight.bold,
-                      textColor: baseColor,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
+                    child: Center(
+                      child: PText(
+                        title: category.name,
+                        size: PSize.textSM,
+                        fontWeight: FontWeight.w700,
+                        fontColor: Constants.brand600,
+                        alignText: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ),

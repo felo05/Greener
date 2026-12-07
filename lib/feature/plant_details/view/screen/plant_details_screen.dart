@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:greener/core/constants/kcolors.dart';
-import 'package:greener/core/widgets/back_appbar.dart';
-import 'package:greener/core/widgets/custom_text.dart';
-import 'package:greener/core/widgets/custom_text_snack_bar.dart';
+import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/widgets/custom_app_bar.dart';
+import 'package:greener/core/widgets/p_button.dart';
+import 'package:greener/core/widgets/p_expandable_text.dart';
+import 'package:greener/core/widgets/p_text.dart';
+import 'package:greener/core/widgets/toasters_util.dart';
 import 'package:greener/core/widgets/favorite_icon.dart';
 import 'package:greener/core/widgets/horizontal_products_header.dart';
 import 'package:greener/core/widgets/loading_indicator.dart';
@@ -48,11 +50,10 @@ class PlantDetailsScreen extends StatelessWidget {
         return cubit;
       },
       child: Scaffold(
-        backgroundColor: whitenColor,
-        appBar: BackAppBar(
+        backgroundColor: Constants.whiteBackground,
+        appBar: CustomAppBar(
+          isBackButton: true,
           title: _title,
-          backgroundColor: baseColor,
-          textColor: whitenColor,
         ),
         body: SingleChildScrollView(
           padding: EdgeInsets.all(16.r),
@@ -61,11 +62,11 @@ class PlantDetailsScreen extends StatelessWidget {
             children: [
               _buildHeaderImage(),
               SizedBox(height: 16.h),
-              CustomText(
-                text: _title,
-                textSize: 24,
-                textColor: baseColor,
-                textWeight: FontWeight.bold,
+              PText(
+                title: _title,
+                size: PSize.displayXS,
+                fontColor: Constants.brand600,
+                fontWeight: FontWeight.w700,
               ),
               _buildPlantDetailsSection(context),
             ],
@@ -108,7 +109,7 @@ class PlantDetailsScreen extends StatelessWidget {
     return BlocConsumer<PlantDetailsCubit, PlantDetailsState>(
       listener: (context, state) {
         if (state is PlantDetailsErrorState) {
-          CustomTextSnackBar(message: state.message, context: context);
+          ToastersUtil.showFailed(msg: state.message);
         }
       },
       builder: (context, state) {
@@ -135,10 +136,12 @@ class PlantDetailsScreen extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(top: 75.h),
       child: Center(
-        child: CustomText(
-          text: message,
-          textSize: 16,
-          textColor: baseColor,
+        child: PText(
+          title: message,
+          size: PSize.textMD,
+          fontWeight: FontWeight.w400,
+          fontColor: Constants.brand600,
+          alignText: TextAlign.center,
         ),
       ),
     );
@@ -150,18 +153,21 @@ class PlantDetailsScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (plantDetails.scientificName?.isNotEmpty ?? false)
-          CustomText(
-            text: plantDetails.scientificName!.join('\n'),
-            textSize: 16,
-            textColor: const Color(0xFF81C784),
+          PText(
+            title: plantDetails.scientificName!.join('\n'),
+            size: PSize.textMD,
+            fontWeight: FontWeight.w400,
+            fontStyle: FontStyle.italic,
+            fontColor: Constants.brand400,
           ),
         SizedBox(height: 8.h),
         if (plantDetails.description != null)
-          CustomText(
+          PExpandableText(
             text: plantDetails.description!,
-            textSize: 16,
-            textColor: textColor,
-            textAlign: TextAlign.justify,
+            maxLines: 5,
+            linkColor: Constants.brand600,
+            textStyle: getPTextStyle(PSize.textMD,
+                color: Constants.blueGrey, fontWeight: FontWeight.w400),
           ),
         SizedBox(height: 16.h),
         _buildExpandableSection(
@@ -201,7 +207,7 @@ class PlantDetailsScreen extends StatelessWidget {
       child: BlocConsumer<SimilarPlantsCubit, SimilarPlantsState>(
         listener: (context, state) {
           if (state is SimilarPlantsErrorState) {
-            CustomTextSnackBar(message: state.message, context: context);
+            ToastersUtil.showFailed(msg: state.message);
           }
         },
         builder: (context, state) {
@@ -253,14 +259,14 @@ class PlantDetailsScreen extends StatelessWidget {
 
   Widget _buildExpandableSection(String title, Widget content) {
     return ExpansionTile(
-      title: CustomText(
-        text: title,
-        textSize: 18,
-        textColor: baseColor,
-        textWeight: FontWeight.bold,
+      title: PText(
+        title: title,
+        size: PSize.textLG,
+        fontColor: Constants.brand600,
+        fontWeight: FontWeight.w700,
       ),
-      iconColor: baseColor,
-      textColor: baseColor,
+      iconColor: Constants.brand600,
+      collapsedIconColor: Constants.brand600,
       children: [
         ConstrainedBox(
             constraints:
@@ -380,19 +386,19 @@ class PlantDetailsScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CustomText(
-            text: "$title: ",
-            textSize: 18,
-            textColor: baseColor,
-            textWeight: FontWeight.bold,
+          PText(
+            title: "$title: ",
+            size: PSize.textLG,
+            fontColor: Constants.brand600,
+            fontWeight: FontWeight.w700,
           ),
           SizedBox(height: 5.h),
-          CustomText(
-            text: value,
-            textSize: 16,
-            textColor: textColor,
-            textWeight: FontWeight.w600,
-            textAlign: TextAlign.justify,
+          PText(
+            title: value,
+            size: PSize.textMD,
+            fontColor: Constants.blueGrey,
+            fontWeight: FontWeight.w500,
+            alignText: TextAlign.justify,
           ),
           SizedBox(height: 5.h),
         ],
@@ -411,38 +417,28 @@ class ChangeMyGarden extends StatelessWidget {
     return BlocConsumer<MyGardenCubit, MyGardenState>(
       listener: (context, state) {
         if (state is MyGardenErrorState) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: Colors.red,
-            ),
-          );
+          ToastersUtil.showFailed(msg: state.message);
         }
       },
       builder: (context, state) {
         final myGardenCubit = context.read<MyGardenCubit>();
         final isInGarden = myGardenCubit.isInMyGarden(plantData.id ?? 0);
 
-        return Container(
-          alignment: Alignment.center,
-          height: 45.h,
-          decoration: BoxDecoration(
-            color: baseColor,
-            borderRadius: BorderRadius.circular(8.r),
-          ),
-          child: TextButton(
-            onPressed: plantData.id == null ? null : () {
-              isInGarden
-                  ? myGardenCubit.removeFromMyGarden(plantData)
-                  : myGardenCubit.addToMyGarden(plantData);
-            },
-            child: CustomText(
-              text: "${isInGarden ? "Remove from" : "Add to"} my Garden",
-              textColor: whitenColor,
-              textWeight: FontWeight.w600,
-              textSize: 22,
-            ),
-          ),
+        return PButton(
+          title: "${isInGarden ? "Remove from" : "Add to"} my Garden",
+          style: isInGarden ? PStyle.tertiary : PStyle.primary,
+          leftIcon: isInGarden ? Icons.eco_outlined : Icons.eco,
+          textColor: isInGarden ? Constants.brand600 : null,
+          isFitWidth: true,
+          height: 48.h,
+          buttonSizeStyle: PButtonSizeStyle.button2XL,
+          isDisabled: plantData.id == null,
+          disableSingleTap: true,
+          onPressed: () {
+            isInGarden
+                ? myGardenCubit.removeFromMyGarden(plantData)
+                : myGardenCubit.addToMyGarden(plantData);
+          },
         );
       },
     );

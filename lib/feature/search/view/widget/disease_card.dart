@@ -3,8 +3,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/widgets/custom_network_image.dart';
 import 'package:greener/feature/search/model/disease_model.dart';
 
-import '../../../../core/widgets/custom_text.dart';
-
+import '../../../../core/constants/constants.dart';
+import '../../../../core/widgets/p_button.dart';
+import '../../../../core/widgets/p_text.dart';
 
 class DiseaseCard extends StatelessWidget {
   const DiseaseCard({super.key, required this.diseaseData});
@@ -21,16 +22,16 @@ class DiseaseCard extends StatelessWidget {
               return AlertDialog(
                 insetPadding: EdgeInsets.all(20.r),
                 scrollable: true,
-                title: CustomText(
-                  text: diseaseData.commonName ?? 'Disease',
-                  textSize: 20,
-                  textWeight: FontWeight.bold,
+                title: PText(
+                  title: diseaseData.commonName ?? 'Disease',
+                  size: PSize.textXL,
+                  fontWeight: FontWeight.w700,
+                  fontColor: Constants.gray900,
                 ),
                 content: SizedBox(
-                  width: 300.w.clamp(
-                      200.0,
-                      MediaQuery.of(context).size.width *
-                          0.9), // Responsive width
+                  width: 300
+                      .w
+                      .clamp(200.0, MediaQuery.of(context).size.width * 0.9), // Responsive width
                   child: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -45,9 +46,10 @@ class DiseaseCard extends StatelessWidget {
                   ),
                 ),
                 actions: [
-                  TextButton(
+                  PButton(
+                    title: 'Close',
+                    style: PStyle.link,
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Close'),
                   ),
                 ],
               );
@@ -62,16 +64,14 @@ class DiseaseCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(12)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
               child: SizedBox(
                 height: 170,
                 width: double.infinity,
                 child: Stack(
                   children: [
                     CustomNetworkImage(
-                      image: diseaseData.image ??
-                          'https://via.placeholder.com/150',
+                      image: diseaseData.image ?? 'https://via.placeholder.com/150',
                       fit: BoxFit.cover,
                     ),
                   ],
@@ -80,11 +80,11 @@ class DiseaseCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.all(8.0),
-              child: CustomText(
-                text: diseaseData.commonName ?? '',
-                textSize: 16,
-                textColor: Colors.black,
-                textWeight: FontWeight.bold,
+              child: PText(
+                title: diseaseData.commonName ?? '',
+                size: PSize.textMD,
+                fontWeight: FontWeight.w700,
+                fontColor: Constants.gray900,
               ),
             ),
           ],
@@ -112,59 +112,73 @@ class DiseaseCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (diseaseData.commonName != null) ...[
-          const CustomText(
-            text: "Common name",
-            textSize: 18,
-            textWeight: FontWeight.bold,
+          const PText(
+            title: "Common name",
+            size: PSize.textLG,
+            fontWeight: FontWeight.w700,
+            fontColor: Constants.gray900,
           ),
-          CustomText(
-            text: diseaseData.commonName!,
-            textSize: 18,
+          PText(
+            title: diseaseData.commonName!,
+            size: PSize.textLG,
+            fontWeight: FontWeight.w400,
+            fontColor: Constants.gray900,
           )
         ],
         if (diseaseData.scientificName != null) ...[
-          const CustomText(
-            text: "Scientific name",
-            textSize: 18,
-            textWeight: FontWeight.bold,
+          const PText(
+            title: "Scientific name",
+            size: PSize.textLG,
+            fontWeight: FontWeight.w700,
+            fontColor: Constants.gray900,
           ),
-          CustomText(
-            text: diseaseData.scientificName!,
-            textSize: 18,
+          PText(
+            title: diseaseData.scientificName!,
+            size: PSize.textLG,
+            fontWeight: FontWeight.w400,
+            fontColor: Constants.gray900,
           )
         ],
-        if (diseaseData.otherName != null &&
-            diseaseData.otherName!.isNotEmpty) ...[
-          const CustomText(
-            text: "Other names",
-            textSize: 18,
-            textWeight: FontWeight.bold,
+        if (diseaseData.otherName != null && diseaseData.otherName!.isNotEmpty) ...[
+          const PText(
+            title: "Other names",
+            size: PSize.textLG,
+            fontWeight: FontWeight.w700,
+            fontColor: Constants.gray900,
           ),
-          CustomText(
-            text: diseaseData.otherName!.join(".\n"),
-            textSize: 18,
+          PText(
+            title: diseaseData.otherName!.join(".\n"),
+            size: PSize.textLG,
+            fontWeight: FontWeight.w400,
+            fontColor: Constants.gray900,
           )
         ],
         if (diseaseData.family != null) ...[
-          const CustomText(
-            text: "Family",
-            textSize: 18,
-            textWeight: FontWeight.bold,
+          const PText(
+            title: "Family",
+            size: PSize.textLG,
+            fontWeight: FontWeight.w700,
+            fontColor: Constants.gray900,
           ),
-          CustomText(
-            text: diseaseData.family!,
-            textSize: 18,
+          PText(
+            title: diseaseData.family!,
+            size: PSize.textLG,
+            fontWeight: FontWeight.w400,
+            fontColor: Constants.gray900,
           ),
         ],
         if (diseaseData.hosts != null && diseaseData.hosts!.isNotEmpty) ...[
-          const CustomText(
-            text: "Hosts",
-            textSize: 18,
-            textWeight: FontWeight.bold,
+          const PText(
+            title: "Hosts",
+            size: PSize.textLG,
+            fontWeight: FontWeight.w700,
+            fontColor: Constants.gray900,
           ),
-          CustomText(
-            text: diseaseData.hosts!.join(", "),
-            textSize: 18,
+          PText(
+            title: diseaseData.hosts!.join(", "),
+            size: PSize.textLG,
+            fontWeight: FontWeight.w400,
+            fontColor: Constants.gray900,
           )
         ],
         if (diseaseData.commonName != null ||
@@ -185,25 +199,29 @@ class DiseaseCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const CustomText(
-          text: "Descriptions",
-          textSize: 18,
-          textWeight: FontWeight.bold,
+        const PText(
+          title: "Descriptions",
+          size: PSize.textLG,
+          fontWeight: FontWeight.w700,
+          fontColor: Constants.gray900,
         ),
         SizedBox(height: 5.h),
         ...diseaseData.descriptions!.map((desc) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CustomText(
-                  text: desc.title ?? '',
-                  textSize: 18,
-                  textWeight: FontWeight.w600,
-                  textAlign: TextAlign.justify,
+                PText(
+                  title: desc.title ?? '',
+                  size: PSize.textLG,
+                  fontWeight: FontWeight.w600,
+                  fontColor: Constants.gray900,
+                  alignText: TextAlign.justify,
                 ),
-                CustomText(
-                  text: desc.description ?? '',
-                  textSize: 16,
-                  textAlign: TextAlign.justify,
+                PText(
+                  title: desc.description ?? '',
+                  size: PSize.textMD,
+                  fontWeight: FontWeight.w400,
+                  fontColor: Constants.gray900,
+                  alignText: TextAlign.justify,
                 ),
                 SizedBox(height: 8.h),
               ],
@@ -219,23 +237,27 @@ class DiseaseCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const CustomText(
-          text: "Solutions",
-          textSize: 18,
-          textWeight: FontWeight.bold,
+        const PText(
+          title: "Solutions",
+          size: PSize.textLG,
+          fontWeight: FontWeight.w700,
+          fontColor: Constants.gray900,
         ),
         SizedBox(height: 5.h),
         ...diseaseData.solutions!.map((solution) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CustomText(
-                  text: solution.title ?? '',
-                  textSize: 18,
-                  textWeight: FontWeight.w600,
+                PText(
+                  title: solution.title ?? '',
+                  size: PSize.textLG,
+                  fontWeight: FontWeight.w600,
+                  fontColor: Constants.gray900,
                 ),
-                CustomText(
-                  text: solution.description ?? '',
-                  textSize: 16,
+                PText(
+                  title: solution.description ?? '',
+                  size: PSize.textMD,
+                  fontWeight: FontWeight.w400,
+                  fontColor: Constants.gray900,
                 ),
                 SizedBox(height: 8.h),
               ],

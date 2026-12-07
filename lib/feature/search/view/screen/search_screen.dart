@@ -1,14 +1,16 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:greener/core/constants/kcolors.dart';
-import 'package:greener/core/widgets/back_appbar.dart';
-import 'package:greener/core/widgets/custom_text.dart';
-import 'package:greener/core/widgets/custom_text_field.dart';
+import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/widgets/custom_app_bar.dart';
+import 'package:greener/core/widgets/loading_indicator.dart';
+import 'package:greener/core/widgets/p_button.dart';
+import 'package:greener/core/widgets/p_image.dart';
+import 'package:greener/core/widgets/p_text.dart';
+import 'package:greener/core/widgets/p_textfield.dart';
 import 'package:greener/core/widgets/plant_card.dart';
 import 'package:greener/feature/search/repository/i_search_repository.dart';
 import 'package:greener/feature/search/view/widget/disease_card.dart';
@@ -92,27 +94,39 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: whitenColor,
-      appBar: const BackAppBar(
+      backgroundColor: Constants.whiteBackground,
+      appBar: const CustomAppBar(
+        isBackButton: true,
         title: "Search",
-        backgroundColor: baseColor,
-        textColor: Color(0xFFF5F5F5),
       ),
       body: Padding(
         padding: EdgeInsets.symmetric(horizontal: 8.w),
         child: Column(
           children: [
             const SearchRadioButtons(),
-            CustomTextField(
-              prefixIcon: CupertinoIcons.search,
-              text: "Search",
-              clearIcon: true,
+            PTextField(
+              hintText: "Search",
+              hideColor: true,
+              textInputAction: TextInputAction.search,
               controller: _searchController,
-              onClear: () {
-                _searchController.clear();
-                _cubit.clearSearch();
-              },
-              onSubmit: (value) {
+              prefixIcon: const Padding(
+                padding: EdgeInsets.all(14),
+                child: PImage("Search", color: Constants.gray500),
+              ),
+              // Rebuilds with the text so the clear button shows only when useful.
+              suffixIcon: ListenableBuilder(
+                listenable: _searchController,
+                builder: (context, _) => _searchController.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        icon: const PImage("Close", width: 18, height: 18, color: Constants.gray500),
+                        onPressed: () {
+                          _searchController.clear();
+                          _cubit.clearSearch();
+                        },
+                      ),
+              ),
+              onSubmitted: (value) {
                 _debounceTimer?.cancel();
                 if (value.trim().isNotEmpty) {
                   final currentTopic = SearchRadioButtonsState.selectedValue;
@@ -149,9 +163,7 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   }
 
   Widget _buildLoadingState() {
-    return const Center(
-      child: CircularProgressIndicator(color: baseColor),
-    );
+    return const LoadingIndicator();
   }
 
   Widget _buildErrorState(SearchErrorState state) {
@@ -159,24 +171,25 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.error_outline, size: 64.r, color: Colors.red[300]),
+          Icon(Icons.error_outline, size: 64.r, color: Constants.error400),
           SizedBox(height: 16.h),
-          CustomText(
-            text: state.error,
-            textSize: 16,
-            textColor: Colors.red,
-            textAlign: TextAlign.center,
+          PText(
+            title: state.error,
+            size: PSize.textMD,
+            fontWeight: FontWeight.w400,
+            fontColor: Constants.error600,
+            alignText: TextAlign.center,
           ),
           SizedBox(height: 16.h),
-          ElevatedButton.icon(
+          PButton(
+            title: 'Retry',
+            leftIcon: Icons.refresh,
+            style: PStyle.primary,
             onPressed: () {
               if (_cubit.currentQuery?.isNotEmpty == true) {
                 _cubit.initiateSearch(_cubit.currentQuery!, _cubit.currentTopic!);
               }
             },
-            icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
-            style: ElevatedButton.styleFrom(backgroundColor: baseColor),
           ),
         ],
       ),
@@ -215,13 +228,14 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.search, size: 64.r, color: Colors.grey[400]),
+          Icon(Icons.search, size: 64.r, color: Constants.gray400),
           SizedBox(height: 16.h),
-          const CustomText(
-            text: "Search for plants, diseases, or FAQs",
-            textSize: 18,
-            textAlign: TextAlign.center,
-            textColor: Colors.grey,
+          const PText(
+            title: "Search for plants, diseases, or FAQs",
+            size: PSize.textLG,
+            fontWeight: FontWeight.w400,
+            fontColor: Constants.gray500,
+            alignText: TextAlign.center,
           ),
           SizedBox(height: 24.h),
           _buildImagePickerButton(),
@@ -235,20 +249,22 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.search_off, size: 64.r, color: Colors.grey[400]),
+          Icon(Icons.search_off, size: 64.r, color: Constants.gray400),
           SizedBox(height: 16.h),
-          const CustomText(
-            text: "No results found",
-            textSize: 18,
-            textAlign: TextAlign.center,
-            textColor: Colors.grey,
+          const PText(
+            title: "No results found",
+            size: PSize.textLG,
+            fontWeight: FontWeight.w400,
+            fontColor: Constants.gray500,
+            alignText: TextAlign.center,
           ),
           SizedBox(height: 8.h),
-          const CustomText(
-            text: "Try a different search term",
-            textSize: 14,
-            textAlign: TextAlign.center,
-            textColor: Colors.grey,
+          const PText(
+            title: "Try a different search term",
+            size: PSize.textSM,
+            fontWeight: FontWeight.w400,
+            fontColor: Constants.gray500,
+            alignText: TextAlign.center,
           ),
           SizedBox(height: 24.h),
           _buildImagePickerButton(),
@@ -258,24 +274,19 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   }
 
   Widget _buildImagePickerButton() {
-    return TextButton.icon(
+    return PButton(
+      title: "Detect plant disease using camera",
+      style: PStyle.link,
+      leftIcon: Icons.camera_alt,
+      textColor: Constants.brand600,
       onPressed: () => _pickImage(context),
-      icon: const Icon(Icons.camera_alt, color: baseColor),
-      label: const CustomText(
-        text: "Detect plant disease using camera",
-        textSize: 16,
-        textWeight: FontWeight.w600,
-        textColor: baseColor,
-      ),
     );
   }
 
   Widget _buildPaginationLoader() {
     return Padding(
       padding: EdgeInsets.all(16.r),
-      child: const Center(
-        child: CircularProgressIndicator(color: baseColor),
-      ),
+      child: const LoadingIndicator(),
     );
   }
 
@@ -297,18 +308,21 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
         padding: EdgeInsets.symmetric(horizontal: 16.r, vertical: 8.r),
         child: Row(
           children: [
-            Icon(Icons.error_outline, size: 18.r, color: Colors.red[300]),
+            Icon(Icons.error_outline, size: 18.r, color: Constants.error400),
             SizedBox(width: 8.w),
-            Expanded(
-              child: CustomText(
-                text: "Couldn't load more results",
-                textSize: 13,
-                textColor: Colors.grey[700]!,
+            const Expanded(
+              child: PText(
+                title: "Couldn't load more results",
+                size: PSize.textSM,
+                fontWeight: FontWeight.w400,
+                fontColor: Constants.gray700,
               ),
             ),
-            TextButton(
+            PButton(
+              title: 'Retry',
+              style: PStyle.link,
+              buttonSizeStyle: PButtonSizeStyle.buttonSM,
               onPressed: _cubit.loadMoreResults,
-              child: const Text('Retry', style: TextStyle(color: baseColor)),
             ),
           ],
         ),
@@ -324,12 +338,13 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.check_circle_outline, size: 16.r, color: Colors.grey[600]),
+          Icon(Icons.check_circle_outline, size: 16.r, color: Constants.gray600),
           SizedBox(width: 8.w),
-          CustomText(
-            text: "All results loaded (${state.products.length} items)",
-            textSize: 12,
-            textColor: Colors.grey[600]!,
+          PText(
+            title: "All results loaded (${state.products.length} items)",
+            size: PSize.textXS,
+            fontWeight: FontWeight.w400,
+            fontColor: Constants.gray600,
           ),
         ],
       ),
@@ -346,8 +361,13 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
         return Wrap(
           children: [
             ListTile(
-              leading: const Icon(Icons.camera),
-              title: const Text('Take a Photo'),
+              leading: const Icon(Icons.camera, color: Constants.gray700),
+              title: const PText(
+                title: 'Take a Photo',
+                size: PSize.textMD,
+                fontWeight: FontWeight.w500,
+                fontColor: Constants.gray800,
+              ),
               onTap: () async {
                 pickedFile = await picker.pickImage(source: ImageSource.camera);
                 if (pickedFile != null) {
@@ -357,8 +377,13 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: const Text('Choose from Gallery'),
+              leading: const Icon(Icons.photo_library, color: Constants.gray700),
+              title: const PText(
+                title: 'Choose from Gallery',
+                size: PSize.textMD,
+                fontWeight: FontWeight.w500,
+                fontColor: Constants.gray800,
+              ),
               onTap: () async {
                 pickedFile = await picker.pickImage(source: ImageSource.gallery);
                 if (pickedFile != null) {
@@ -379,7 +404,7 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
+      builder: (context) => const LoadingIndicator(),
     );
 
     try {
@@ -404,12 +429,11 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
       builder: (dialogContext) {
         return AlertDialog(
           insetPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 28.h),
-          title: const CustomText(
-            text: 'Analysis Result',
-            textSize: 22,
-            textWeight: FontWeight.bold,
-            textAlign: TextAlign.justify,
-            textColor: baseColor,
+          title: const PText(
+            title: 'Analysis Result',
+            size: PSize.textXL,
+            fontWeight: FontWeight.w700,
+            fontColor: Constants.brand600,
           ),
           content: SizedBox(
             width: 600.w,
@@ -439,9 +463,10 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
             ),
           ),
           actions: [
-            TextButton(
+            PButton(
+              title: 'OK',
+              style: PStyle.link,
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('OK'),
             ),
           ],
         );

@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:greener/core/widgets/custom_text.dart';
+import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/widgets/custom_app_bar.dart';
 import 'package:greener/core/widgets/loading_indicator.dart';
+import 'package:greener/core/widgets/p_circular_button.dart';
+import 'package:greener/core/widgets/p_button.dart';
+import 'package:greener/core/widgets/p_text.dart';
+import 'package:greener/core/widgets/toasters_util.dart';
 import 'package:greener/core/widgets/vertical_card_list.dart';
 import 'package:greener/feature/my_garden/viewmodel/my_garden_cubit.dart';
-
-import '../../../../core/constants/kcolors.dart';
 
 class MyGardenScreen extends StatelessWidget {
   const MyGardenScreen({super.key});
@@ -14,17 +17,14 @@ class MyGardenScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final myGardenCubit = BlocProvider.of<MyGardenCubit>(context);
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: baseColor,
-        title: const CustomText(
-          text: 'My Garden',
-          textSize: 24,
-          textWeight: FontWeight.bold,
-          textColor: whitenColor,
-        ),
+      appBar: CustomAppBar(
+        title: 'My Garden',
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: whitenColor),
+          PCircularButton(
+            size: PButtonSizeStyle.buttonMD,
+            style: PStyle.tertiary,
+            imageName: 'refresh',
+            imageColor: Constants.gray700,
             onPressed: () => myGardenCubit.getMyGardenPlants(),
           ),
         ],
@@ -32,17 +32,7 @@ class MyGardenScreen extends StatelessWidget {
       body: BlocConsumer<MyGardenCubit, MyGardenState>(
         listener: (context, state) {
           if (state is MyGardenErrorState) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.message),
-                backgroundColor: Colors.red,
-                action: SnackBarAction(
-                  label: 'Retry',
-                  textColor: Colors.white,
-                  onPressed: () => myGardenCubit.getMyGardenPlants(),
-                ),
-              ),
-            );
+            ToastersUtil.showFailed(msg: state.message);
           }
         },
         builder: (context, state) {
@@ -68,19 +58,23 @@ class MyGardenScreen extends StatelessWidget {
                           Icon(
                             Icons.eco,
                             size: 64,
-                            color: baseColor,
+                            color: Constants.brand600,
                           ),
                           SizedBox(height: 16),
-                          CustomText(
-                            text: 'No plants in your garden yet',
-                            textSize: 24,
-                            textColor: baseColor,
+                          PText(
+                            title: 'No plants in your garden yet',
+                            size: PSize.displayXS,
+                            fontWeight: FontWeight.w500,
+                            fontColor: Constants.brand600,
+                            alignText: TextAlign.center,
                           ),
                           SizedBox(height: 8),
-                          CustomText(
-                            text: 'Start adding plants to build your garden!',
-                            textSize: 16,
-                            textColor: Colors.grey,
+                          PText(
+                            title: 'Start adding plants to build your garden!',
+                            size: PSize.textMD,
+                            fontWeight: FontWeight.w400,
+                            fontColor: Constants.gray500,
+                            alignText: TextAlign.center,
                           ),
                         ],
                       ),
@@ -111,18 +105,21 @@ class MyGardenScreen extends StatelessWidget {
                         const Icon(
                           Icons.error_outline,
                           size: 64,
-                          color: Colors.red,
+                          color: Constants.error500,
                         ),
                         const SizedBox(height: 16),
-                        CustomText(
-                          text: state.message,
-                          textSize: 16,
-                          textColor: Colors.red,
+                        PText(
+                          title: state.message,
+                          size: PSize.textMD,
+                          fontWeight: FontWeight.w400,
+                          fontColor: Constants.error600,
+                          alignText: TextAlign.center,
                         ),
                         const SizedBox(height: 16),
-                        ElevatedButton(
+                        PButton(
+                          title: 'Retry',
+                          style: PStyle.primary,
                           onPressed: () => myGardenCubit.getMyGardenPlants(),
-                          child: const Text('Retry'),
                         ),
                       ],
                     ),
