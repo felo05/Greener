@@ -2,6 +2,7 @@ rules_version = '2';
 
 // Deployed with `firebase deploy --only firestore:rules`.
 // Anything not matched below is denied.
+// Paths and field names match lib/core/constants/firestore_paths.dart.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -9,18 +10,46 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Profile, favorites and garden ids: only the owner.
-    match /users/{userId} {
-      allow read, write: if signedIn() && request.auth.uid == userId;
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
     }
 
-    // Shared plant snapshots written when a user favorites / gardens a plant.
+    // Fields of a PlantData document (PlantData.toJson).
+    function plantFields() {
+      return ['id', 'common_name', 'scientific_name', 'other_name', 'cycle',
+              'watering', 'sunlight', 'default_image', 'notification'];
+    }
+
+    // The document is a plant stored under its own id.
+    function isPlantWithId(data, plantId) {
+      return data.id is int && string(data.id) == plantId;
+    }
+
+    // Profile: only the owner.
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      // Favorites and garden: one document per saved plant, PlantData plus
+      // a server-set added_at.
+      match /{list}/{plantId} {
+        allow read, delete: if isOwner(userId) && list in ['favorites', 'garden'];
+        allow create, update: if isOwner(userId)
+          && list in ['favorites', 'garden']
+          && isPlantWithId(request.resource.data, plantId)
+          && request.resource.data.keys().hasOnly(plantFields().concat(['added_at']))
+          && request.resource.data.added_at == request.time;
+      }
+    }
+
+    // Shared cache of the AI care schedule, read by every user. Created once
+    // and never changed, so one user can't overwrite what others get.
     match /plant/{plantId} {
       allow read: if signedIn();
-      allow create, update: if signedIn()
-        && request.resource.data.id is int
-        && string(request.resource.data.id) == plantId;
-      allow delete: if false;
+      allow create: if signedIn()
+        && isPlantWithId(request.resource.data, plantId)
+        && request.resource.data.keys().hasOnly(plantFields())
+        && request.resource.data.notification is map;
+      allow update, delete: if false;
     }
 
     // Perenual API key, read by the app at runtime instead of being bundled

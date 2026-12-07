@@ -1,178 +1,55 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:dartz/dartz.dart';
-import 'package:greener/feature/home/model/plant_model.dart';
-
-import '../../../core/utils/failure.dart';
-import '../../../core/services/ai_service/i_ai_service.dart';
-import '../../../core/services/crashlytics_service/i_crashlytics_service.dart';
 import '../../../core/services/notification_service/i_notification_service.dart';
-import '../../../core/services/storage_service/i_storage_service.dart';
-import 'i_my_garden_repository.dart';
+import '../../home/model/plant_model.dart';
+import '../../plant_collection/model/plant_collection.dart';
+import '../../plant_collection/repository/i_plant_care_repository.dart';
+import '../../plant_collection/repository/plant_collection_repository.dart';
 
-class MyGardenRepository implements IMyGardenRepository {
+/// The user's garden: every plant is stored with its care schedule, and the
+/// device's watering reminders follow the list.
+class MyGardenRepository extends PlantCollectionRepository {
   MyGardenRepository({
-    required this.storageService,
+    required super.storageService,
+    required super.firestore,
+    required super.crashlytics,
+    required IPlantCareRepository plantCareRepository,
     required INotificationService notificationService,
-    required FirebaseFirestore fireStore,
-    required IAiService aiService,
-    required ICrashlyticsService crashlytics,
-  })  : _notificationService = notificationService,
-        _fireStore = fireStore,
-        _aiService = aiService,
-        _crashlytics = crashlytics;
+  })  : _plantCare = plantCareRepository,
+        _notifications = notificationService,
+        super(collection: PlantCollection.garden);
 
-  final FirebaseFirestore _fireStore;
-  final IAiService _aiService;
-  final ICrashlyticsService _crashlytics;
-  final INotificationService _notificationService;
-  final IStorageService storageService;
-  Set<int>? _myGardenIds;
-  Set<PlantData>? _myGardenPlants;
+  final IPlantCareRepository _plantCare;
+  final INotificationService _notifications;
 
-  void _addPlantInFirebase(PlantData plant) {
-    _fireStore
-        .collection('plant')
-        .doc(plant.id!.toString())
-        .set(plant.toJson());
-  }
+  @override
+  Future<PlantData> prepareEntry(PlantData plant) async =>
+      plant.notification != null
+          ? plant
+          : plant.withNotification(await _plantCare.scheduleFor(plant));
 
-  Future<bool> _checkPlantInFirebase(PlantData plant) async {
-    try {
-      return (await _fireStore
-              .collection('plant')
-              .doc(plant.id!.toString())
-              .get())
-          .exists;
-    } catch (e, stack) {
-      // If we can't check, assume it doesn't exist to be safe
-      await _crashlytics.recordNonFatal(e, stack,
-          reason: 'Could not check plant ${plant.id} in Firestore');
-      return false;
-    }
+  @override
+  Future<void> onAdded(PlantData entry) async {
+    final reminder = _reminderFor(entry);
+    if (reminder != null) await _notifications.addPlantReminder(reminder);
   }
 
   @override
-  Future<Either<Failure, Unit>> addPlant(PlantData plant) async {
-    try {
-      _myGardenIds ??= <int>{};
-      _myGardenIds!.add(plant.id!);
+  Future<void> onRemoved(int plantId) =>
+      _notifications.removePlantReminder(plantId);
 
-      if (!(await _checkPlantInFirebase(plant))) {
-        plant.notification =
-            await _aiService.getPlantCareSchedule(plant.commonName);
-        _addPlantInFirebase(plant);
-      }
-
-      await _fireStore.collection('users').doc(storageService.getId()).update({
-        "garden": FieldValue.arrayUnion([plant.id!])
-      });
-
-      // Handle notifications
-      if (plant.notification != null) {
-        final data = Map<String, dynamic>.from(plant.notification!);
-        data["id"] = plant.id;
-        data["common_name"] = plant.commonName;
-        await _notificationService.addPlantReminder(data);
-      }
-
-      // Update cache instead of invalidating
-      _myGardenPlants?.add(plant);
-      return const Right(unit);
-    } catch (e) {
-      _myGardenIds?.remove(plant.id!);
-      return Left(
-          mapExceptionToFailure(e, fallbackMessage: 'Failed to add to garden'));
-    }
-  }
-
+  /// Brings the reminders on this device in line with the garden, e.g. after
+  /// logging in on a new phone. The entries carry the schedule, so this needs
+  /// no reads beyond the list itself.
   @override
-  Future<Either<Failure, Unit>> removePlant(PlantData plant) async {
-    try {
-      _myGardenIds?.remove(plant.id!);
-
-      await _fireStore.collection('users').doc(storageService.getId()).update({
-        "garden": FieldValue.arrayRemove([plant.id!])
-      });
-
-      // Handle notifications
-      await _notificationService.removePlantReminder(plant.id!);
-
-      // Update cache instead of invalidating
-      _myGardenPlants?.removeWhere((p) => p.id == plant.id);
-      return const Right(unit);
-    } catch (e) {
-      _myGardenIds?.add(plant.id!);
-      return Left(mapExceptionToFailure(e,
-          fallbackMessage: 'Failed to remove from garden'));
-    }
+  Future<void> onLoaded(List<PlantData> plants) async {
+    final reminders = plants.map(_reminderFor).nonNulls.toList();
+    if (reminders.isNotEmpty) await _notifications.addPlantReminders(reminders);
   }
 
-  @override
-  Future<List<int>> getMyGardenIds() async {
-    if (_myGardenIds == null) {
-      return _loadMyGardenIds();
-    }
-    return _myGardenIds!.toList();
-  }
-
-  Future<List<int>> _loadMyGardenIds() async {
-    try {
-      final doc = await _fireStore
-          .collection('users')
-          .doc(storageService.getId())
-          .get();
-      final ids = (doc["garden"] as List<dynamic>? ?? [])
-          .map((e) => e as int)
-          .toList();
-      _myGardenIds = ids.toSet();
-      return ids;
-    } catch (e, stack) {
-      await _crashlytics.recordNonFatal(e, stack,
-          reason: 'Could not load garden ids');
-      _myGardenIds = <int>{};
-      return [];
-    }
-  }
-
-  Future<Either<Failure, List<PlantData>>> _loadPlants() async {
-    try {
-      if (_myGardenIds == null) {
-        await _loadMyGardenIds();
-      }
-
-      if (_myGardenIds!.isEmpty) {
-        _myGardenPlants = <PlantData>{};
-        return right([]);
-      }
-
-      final futures = _myGardenIds!.map((id) {
-        return _fireStore.collection("plant").doc(id.toString()).get();
-      }).toList();
-
-      final plants = (await Future.wait(futures))
-          .where((snapshot) => snapshot.exists)
-          .map((snapshot) => PlantData.fromJson(snapshot.data()!))
-          .toList();
-
-      _myGardenPlants = plants.toSet();
-      return right(plants);
-    } catch (e) {
-      return left(mapExceptionToFailure(e,
-          fallbackMessage: 'Failed to load garden plants'));
-    }
-  }
-
-  @override
-  Future<Either<Failure, List<PlantData>>> getPlants() async {
-    if (_myGardenPlants == null) {
-      return _loadPlants();
-    }
-    return right(_myGardenPlants!.toList());
-  }
-
-  @override
-  void clearCache() {
-    _myGardenIds = null;
-    _myGardenPlants = null;
+  /// Reminder data as [INotificationService] expects it: the schedule plus the
+  /// plant `id` (storage key) and `common_name` (notification text).
+  static Map<String, dynamic>? _reminderFor(PlantData plant) {
+    final schedule = plant.notification;
+    if (plant.id == null || schedule == null) return null;
+    return {...schedule, 'id': plant.id, 'common_name': plant.commonName};
   }
 }
