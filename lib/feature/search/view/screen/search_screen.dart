@@ -1,3 +1,5 @@
+import 'package:greener/core/localization/app_locales.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
@@ -10,10 +12,12 @@ import 'package:greener/core/widgets/p_max_width.dart';
 import 'package:greener/core/widgets/custom_app_bar.dart';
 import 'package:greener/core/widgets/loading_indicator.dart';
 import 'package:greener/core/widgets/p_button.dart';
+import 'package:greener/core/widgets/p_error_view.dart';
 import 'package:greener/core/widgets/p_image.dart';
 import 'package:greener/core/widgets/p_text.dart';
 import 'package:greener/core/widgets/p_textfield.dart';
 import 'package:greener/core/widgets/plant_card.dart';
+import 'package:greener/core/widgets/toasters_util.dart';
 import 'package:greener/feature/search/repository/i_search_repository.dart';
 import 'package:greener/feature/search/view/widget/disease_card.dart';
 import 'package:greener/feature/search/view/widget/faq_card.dart';
@@ -22,13 +26,19 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/services/ai_service/i_ai_service.dart';
+import '../../../../core/services/storage_service/i_storage_service.dart';
 import '../../../../core/pagination/scroll_pagination.dart';
 import '../../model/search_results.dart';
 import '../../viewmodel/disease_analysis_cubit.dart';
 import '../../viewmodel/search_cubit.dart';
+import '../../viewmodel/search_history_cubit.dart';
 
 class SearchScreen extends StatelessWidget {
-  const SearchScreen({super.key});
+  const SearchScreen({super.key, this.openDiagnosis = false});
+
+  /// Opens the camera / gallery picker for a disease diagnosis right away
+  /// (the "Diagnose a plant" app shortcut).
+  final bool openDiagnosis;
 
   @override
   Widget build(BuildContext context) {
@@ -36,14 +46,17 @@ class SearchScreen extends StatelessWidget {
       providers: [
         BlocProvider(create: (_) => SearchCubit(sl<ISearchRepository>())),
         BlocProvider(create: (_) => DiseaseAnalysisCubit(sl<IAiService>())),
+        BlocProvider(create: (_) => SearchHistoryCubit(sl<IStorageService>())),
       ],
-      child: const _SearchScreenContent(),
+      child: _SearchScreenContent(openDiagnosis: openDiagnosis),
     );
   }
 }
 
 class _SearchScreenContent extends StatefulWidget {
-  const _SearchScreenContent();
+  const _SearchScreenContent({required this.openDiagnosis});
+
+  final bool openDiagnosis;
 
   @override
   State<_SearchScreenContent> createState() => _SearchScreenContentState();
@@ -53,6 +66,7 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   late SearchCubit _cubit;
+  late SearchHistoryCubit _history;
   Timer? _debounceTimer;
 
   static const Duration _debounceDelay = Duration(milliseconds: 500);
@@ -61,8 +75,14 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   void initState() {
     super.initState();
     _cubit = context.read<SearchCubit>();
+    _history = context.read<SearchHistoryCubit>();
     _scrollController.addListener(_onScroll);
     _searchController.addListener(_onSearchTextChanged);
+    if (widget.openDiagnosis) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pickImage(context);
+      });
+    }
   }
 
   @override
@@ -89,10 +109,42 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
       if (query.isNotEmpty) {
         _cubit.initiateSearch(query);
       } else {
+        _history.endTyping();
         _cubit.clearSearch();
       }
     });
   }
+
+  /// Keyboard "search": runs now, and keeps the query as its own history
+  /// entry (later typing won't replace it).
+  Future<void> _submit(String value) async {
+    _debounceTimer?.cancel();
+    final query = value.trim();
+    if (query.isEmpty) return;
+    await _cubit.initiateSearch(query);
+    if (mounted && _hasResults(_cubit.state)) _history.endTyping();
+  }
+
+  /// Searches a history entry, which moves it to the top.
+  void _searchFromHistory(String query) {
+    _history.endTyping();
+    _searchController.text = query;
+    _searchController.selection = TextSelection.collapsed(offset: query.length);
+    _debounceTimer?.cancel(); // set by the text change above
+    FocusScope.of(context).unfocus();
+    unawaited(_cubit.initiateSearch(query));
+  }
+
+  Future<void> _onRefresh() async {
+    final error = await _cubit.refresh();
+    // Without results the error state shows it; with results, a toast.
+    if (error != null && mounted && _cubit.state is SearchSuccessState) {
+      unawaited(ToastersUtil.showFailed(msg: error));
+    }
+  }
+
+  static bool _hasResults(SearchState state) =>
+      state is SearchSuccessState && state.results.items.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +168,7 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
         _showResultDialog(imagePath, report);
       case DiseaseAnalysisFailed(:final imagePath, :final message):
         Navigator.pop(context);
-        _showResultDialog(imagePath, message);
+        _showResultDialog(imagePath, trMessage(message));
       case DiseaseAnalysisIdle():
         break;
     }
@@ -125,9 +177,9 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: Constants.whiteBackground,
-      appBar: const CustomAppBar(
+      appBar: CustomAppBar(
         isBackButton: true,
-        title: "Search",
+        title: 'search.title'.tr(),
       ),
       body: PMaxWidthBox(
         maxWidth: PMaxWidth.content,
@@ -137,13 +189,13 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
             children: [
               const SearchRadioButtons(),
               PTextField(
-                hintText: "Search",
+                hintText: 'search.title'.tr(),
                 hideColor: true,
                 textInputAction: TextInputAction.search,
                 controller: _searchController,
-                prefixIcon: const Padding(
+                prefixIcon: Padding(
                   padding: EdgeInsets.all(14),
-                  child: PImage("Search", color: Constants.gray500),
+                  child: PImage('search.title'.tr(), color: Constants.gray500),
                 ),
                 // Rebuilds with the text so the clear button shows only when useful.
                 suffixIcon: ListenableBuilder(
@@ -151,26 +203,28 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
                   builder: (context, _) => _searchController.text.isEmpty
                       ? const SizedBox.shrink()
                       : IconButton(
+                          tooltip: 'search.clear_search'.tr(),
                           icon: const PImage("Close",
                               width: 18, height: 18, color: Constants.gray500),
                           onPressed: () {
+                            _debounceTimer?.cancel();
                             _searchController.clear();
+                            _history.endTyping();
                             _cubit.clearSearch();
                           },
                         ),
                 ),
-                onSubmitted: (value) {
-                  _debounceTimer?.cancel();
-                  if (value.trim().isNotEmpty) {
-                    _cubit.initiateSearch(value.trim());
-                  }
-                },
+                onSubmitted: _submit,
               ),
               Expanded(
                 child: BlocConsumer<SearchCubit, SearchState>(
                   // Results shorter than the screen can't be scrolled, so check
                   // for the next page once the new items are laid out.
                   listener: (context, state) {
+                    final query = _cubit.currentQuery;
+                    if (query != null && _hasResults(state)) {
+                      _history.save(query);
+                    }
                     if (state is SearchSuccessState) {
                       WidgetsBinding.instance.addPostFrameCallback(
                           (_) => mounted ? _onScroll() : null);
@@ -200,30 +254,23 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   }
 
   Widget _buildErrorState(SearchErrorState state) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.error_outline, size: 64.r, color: Constants.error400),
-          SizedBox(height: 16.h),
-          PText(
-            title: state.error,
-            size: PSize.textMD,
-            fontWeight: FontWeight.w400,
-            fontColor: Constants.error600,
-            alignText: TextAlign.center,
-          ),
-          SizedBox(height: 16.h),
-          PButton(
-            title: 'Retry',
-            leftIcon: Icons.refresh,
-            style: PStyle.primary,
-            onPressed: () {
-              final query = _cubit.currentQuery;
-              if (query != null) _cubit.initiateSearch(query);
-            },
-          ),
-        ],
+    return _refreshable(PErrorView(
+      message: state.error,
+      onRetry: () {
+        final query = _cubit.currentQuery;
+        if (query != null) _cubit.initiateSearch(query);
+      },
+    ));
+  }
+
+  /// Lets pull-to-refresh work on a screen that has nothing to scroll.
+  Widget _refreshable(Widget child) {
+    return RefreshIndicator(
+      onRefresh: _onRefresh,
+      color: Constants.brand600,
+      child: PFillScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Center(child: child),
       ),
     );
   }
@@ -237,19 +284,23 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
     return Column(
       children: [
         Expanded(
-          child: ListView.builder(
-            controller: _scrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: results.items.length + (state.isLoadingMore ? 1 : 0),
-            itemBuilder: (context, index) {
-              if (index == results.items.length) {
-                return _buildPaginationLoader();
-              }
-              return KeyedSubtree(
-                key: ValueKey('${results.topic.name}_$index'),
-                child: _buildResultCard(results, index),
-              );
-            },
+          child: RefreshIndicator(
+            onRefresh: _onRefresh,
+            color: Constants.brand600,
+            child: ListView.builder(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: results.items.length + (state.isLoadingMore ? 1 : 0),
+              itemBuilder: (context, index) {
+                if (index == results.items.length) {
+                  return _buildPaginationLoader();
+                }
+                return KeyedSubtree(
+                  key: ValueKey('${results.topic.name}_$index'),
+                  child: _buildResultCard(results, index),
+                );
+              },
+            ),
           ),
         ),
         _buildPaginationFooter(state),
@@ -258,14 +309,77 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   }
 
   Widget _buildInitialState() {
+    return BlocBuilder<SearchHistoryCubit, List<String>>(
+      builder: (context, history) => SingleChildScrollView(
+        child: Column(
+          children: [
+            if (history.isNotEmpty) _buildHistory(history),
+            SizedBox(height: history.isEmpty ? 120.h : 32.h),
+            _buildSearchHint(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistory(List<String> history) {
+    return Padding(
+      padding: EdgeInsets.only(top: 8.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: PText(
+                  title: 'search.recent'.tr(),
+                  size: PSize.textMD,
+                  fontWeight: FontWeight.w600,
+                  fontColor: Constants.gray700,
+                ),
+              ),
+              PButton(
+                title: 'common.clear'.tr(),
+                style: PStyle.link,
+                buttonSizeStyle: PButtonSizeStyle.buttonSM,
+                textColor: Constants.brand600,
+                onPressed: _history.clear,
+              ),
+            ],
+          ),
+          SizedBox(height: 4.h),
+          Wrap(
+            spacing: 8.w,
+            runSpacing: 4.h,
+            children: [
+              for (final query in history)
+                InputChip(
+                  label: Text(query),
+                  avatar: const Icon(Icons.history,
+                      size: 18, color: Constants.gray500),
+                  backgroundColor: Constants.white,
+                  side: const BorderSide(color: Constants.gray200),
+                  onPressed: () => _searchFromHistory(query),
+                  onDeleted: () => _history.remove(query),
+                  deleteButtonTooltipMessage:
+                      'search.remove_entry'.tr(args: [query]),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchHint() {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.search, size: 64.r, color: Constants.gray400),
           SizedBox(height: 16.h),
-          const PText(
-            title: "Search for plants, diseases, or FAQs",
+          PText(
+            title: 'search.prompt'.tr(),
             size: PSize.textLG,
             fontWeight: FontWeight.w400,
             fontColor: Constants.gray500,
@@ -279,22 +393,22 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
   }
 
   Widget _buildEmptyState() {
-    return Center(
+    return _refreshable(Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.search_off, size: 64.r, color: Constants.gray400),
           SizedBox(height: 16.h),
-          const PText(
-            title: "No results found",
+          PText(
+            title: 'search.no_results'.tr(),
             size: PSize.textLG,
             fontWeight: FontWeight.w400,
             fontColor: Constants.gray500,
             alignText: TextAlign.center,
           ),
           SizedBox(height: 8.h),
-          const PText(
-            title: "Try a different search term",
+          PText(
+            title: 'search.try_different'.tr(),
             size: PSize.textSM,
             fontWeight: FontWeight.w400,
             fontColor: Constants.gray500,
@@ -304,12 +418,12 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
           _buildImagePickerButton(),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildImagePickerButton() {
     return PButton(
-      title: "Detect plant disease using camera",
+      title: 'search.detect_disease'.tr(),
       style: PStyle.link,
       leftIcon: Icons.camera_alt,
       textColor: Constants.brand600,
@@ -341,16 +455,16 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
           children: [
             Icon(Icons.error_outline, size: 18.r, color: Constants.error400),
             SizedBox(width: 8.w),
-            const Expanded(
+            Expanded(
               child: PText(
-                title: "Couldn't load more results",
+                title: 'search.load_more_failed'.tr(),
                 size: PSize.textSM,
                 fontWeight: FontWeight.w400,
                 fontColor: Constants.gray700,
               ),
             ),
             PButton(
-              title: 'Retry',
+              title: 'common.retry'.tr(),
               style: PStyle.link,
               buttonSizeStyle: PButtonSizeStyle.buttonSM,
               onPressed: _cubit.loadMoreResults,
@@ -373,7 +487,8 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
               size: 16.r, color: Constants.gray600),
           SizedBox(width: 8.w),
           PText(
-            title: "All results loaded (${state.results.items.length} items)",
+            title:
+                'search.all_loaded'.tr(args: ['${state.results.items.length}']),
             size: PSize.textXS,
             fontWeight: FontWeight.w400,
             fontColor: Constants.gray600,
@@ -394,8 +509,8 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
           children: [
             ListTile(
               leading: const Icon(Icons.camera, color: Constants.gray700),
-              title: const PText(
-                title: 'Take a Photo',
+              title: PText(
+                title: 'search.take_photo'.tr(),
                 size: PSize.textMD,
                 fontWeight: FontWeight.w500,
                 fontColor: Constants.gray800,
@@ -411,8 +526,8 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
             ListTile(
               leading:
                   const Icon(Icons.photo_library, color: Constants.gray700),
-              title: const PText(
-                title: 'Choose from Gallery',
+              title: PText(
+                title: 'search.choose_gallery'.tr(),
                 size: PSize.textMD,
                 fontWeight: FontWeight.w500,
                 fontColor: Constants.gray800,
@@ -434,7 +549,9 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
 
   void _processImage(XFile? pickedFile) {
     if (pickedFile == null || !mounted) return;
-    context.read<DiseaseAnalysisCubit>().analyze(pickedFile.path);
+    context
+        .read<DiseaseAnalysisCubit>()
+        .analyze(pickedFile.path, languageCode: context.locale.languageCode);
   }
 
   void _showResultDialog(String imagePath, String result) {
@@ -443,8 +560,8 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
       builder: (dialogContext) {
         return AlertDialog(
           insetPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 28.h),
-          title: const PText(
-            title: 'Analysis Result',
+          title: PText(
+            title: 'search.analysis_result'.tr(),
             size: PSize.textXL,
             fontWeight: FontWeight.w700,
             fontColor: Constants.brand600,
@@ -476,7 +593,7 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
           ),
           actions: [
             PButton(
-              title: 'OK',
+              title: 'common.ok'.tr(),
               style: PStyle.link,
               onPressed: () => Navigator.pop(dialogContext),
             ),

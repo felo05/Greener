@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:greener/core/constants/constants.dart';
 import 'package:greener/core/di/service_locator.dart';
@@ -6,7 +7,9 @@ import 'package:greener/core/utils/p_device_type.dart';
 import 'package:greener/core/widgets/p_text.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sliding_clipped_nav_bar/sliding_clipped_nav_bar.dart';
+import '../../core/services/app_shortcuts_service/app_shortcuts_service.dart';
 import '../authentication/session/session_cubit.dart';
+import '../search/view/screen/search_screen.dart';
 import '../favorite/viewmodel/favorite_cubit.dart';
 import '../my_garden/viewmodel/my_garden_cubit.dart';
 import '../favorite/view/screen/favorite_screen.dart';
@@ -37,13 +40,51 @@ class _MainScreenState extends State<MainScreen> {
     context.read<MyGardenCubit>().load();
     context.read<SessionCubit>().start();
     _reportTab();
+
+    _shortcuts.updateShortcuts().catchError((Object e, StackTrace stack) =>
+        sl<ICrashlyticsService>()
+            .recordNonFatal(e, stack, reason: 'Could not set app shortcuts'));
+    _shortcuts.pending.addListener(_openPendingShortcut);
+    // One may have launched the app, before this screen existed.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingShortcut());
+  }
+
+  final AppShortcutsService _shortcuts = sl<AppShortcutsService>();
+
+  @override
+  void dispose() {
+    _shortcuts.pending.removeListener(_openPendingShortcut);
+    super.dispose();
+  }
+
+  /// Opens the app shortcut the user picked, from wherever the app is.
+  void _openPendingShortcut() {
+    if (!mounted) return;
+    final shortcut = _shortcuts.take();
+    if (shortcut == null) return;
+    sl<ICrashlyticsService>().log('Shortcut: ${shortcut.name}');
+
+    final navigator = Navigator.of(context);
+    navigator.popUntil((route) => route.isFirst);
+    switch (shortcut) {
+      case AppShortcut.garden:
+        _select(2);
+      case AppShortcut.favorites:
+        _select(1);
+      case AppShortcut.search || AppShortcut.diagnose:
+        navigator.push(MaterialPageRoute<void>(
+          settings: const RouteSettings(name: 'Search'),
+          builder: (_) =>
+              SearchScreen(openDiagnosis: shortcut == AppShortcut.diagnose),
+        ));
+    }
   }
 
   static const _destinations = [
-    (icon: Icons.home, label: 'Home'),
-    (icon: Icons.favorite, label: 'Favorite'),
-    (icon: Icons.grass, label: 'My Garden'),
-    (icon: Icons.person, label: 'Profile'),
+    (icon: Icons.home, label: 'nav.home'),
+    (icon: Icons.favorite, label: 'nav.favorite'),
+    (icon: Icons.grass, label: 'nav.my_garden'),
+    (icon: Icons.person, label: 'nav.profile'),
   ];
 
   void _select(int index) {
@@ -83,7 +124,7 @@ class _MainScreenState extends State<MainScreen> {
         bottomNavigationBar: SlidingClippedNavBar(
           barItems: [
             for (final d in _destinations)
-              BarItem(icon: d.icon, title: d.label),
+              BarItem(icon: d.icon, title: d.label.tr()),
           ],
           selectedIndex: selectedIndex,
           onButtonPressed: _select,
@@ -122,7 +163,7 @@ class _MainScreenState extends State<MainScreen> {
                 for (final d in _destinations)
                   NavigationRailDestination(
                     icon: Icon(d.icon),
-                    label: Text(d.label),
+                    label: Text(d.label.tr()),
                   ),
               ],
             ),

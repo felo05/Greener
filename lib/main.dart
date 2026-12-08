@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -9,12 +10,16 @@ import 'package:greener/feature/authentication/login/login_screen.dart';
 import 'package:greener/feature/authentication/repository/authentication_repository.dart';
 import 'package:greener/core/di/service_locator.dart';
 import 'package:greener/core/firebase_options.dart';
+import 'package:greener/core/localization/app_locales.dart';
 import 'package:greener/core/utils/p_device_type.dart';
 import 'package:greener/core/services/api_service/i_api_service.dart';
 import 'package:greener/core/services/crashlytics_service/crashlytics_bloc_observer.dart';
 import 'package:greener/core/services/crashlytics_service/crashlytics_navigator_observer.dart';
 import 'package:greener/core/services/crashlytics_service/i_crashlytics_service.dart';
+import 'package:greener/core/services/app_shortcuts_service/app_shortcuts_service.dart';
+import 'package:greener/core/services/connectivity_service/connectivity_cubit.dart';
 import 'package:greener/core/services/storage_service/i_storage_service.dart';
+import 'package:greener/core/widgets/connectivity_banner.dart';
 import 'package:greener/core/widgets/toasters_util.dart';
 import 'package:greener/feature/authentication/session/session_cubit.dart';
 import 'package:greener/feature/favorite/viewmodel/favorite_cubit.dart';
@@ -26,6 +31,7 @@ import 'package:greener/feature/splash/view/splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await EasyLocalization.ensureInitialized();
   await setupServiceLocator();
   await sl<IStorageService>().initialize();
   await Firebase.initializeApp(
@@ -35,8 +41,18 @@ void main() async {
   await _activateAppCheck();
   // Needs Firebase: the Perenual key is read from Firestore.
   sl<IApiService>().initialize();
+  // Early, so a shortcut that launched the app is caught; the main screen
+  // opens it once someone is signed in.
+  await _listenToAppShortcuts();
   // The force update and session checks run behind SplashScreen.
-  runApp(const MyApp());
+  // Starts in the device language when it's supported, else English; a
+  // language picked in Settings is saved and used from then on.
+  runApp(EasyLocalization(
+    supportedLocales: AppLocales.supported,
+    path: AppLocales.path,
+    fallbackLocale: AppLocales.english,
+    child: const MyApp(),
+  ));
 }
 
 /// Sends uncaught errors to Crashlytics and tags reports with the signed-in
@@ -66,6 +82,15 @@ Future<void> _setUpCrashReporting() async {
   sl<FirebaseAuth>()
       .authStateChanges()
       .listen((user) => crashlytics.setUserId(user?.uid ?? ''));
+}
+
+Future<void> _listenToAppShortcuts() async {
+  try {
+    await sl<AppShortcutsService>().initialize();
+  } catch (e, stack) {
+    await sl<ICrashlyticsService>()
+        .recordNonFatal(e, stack, reason: 'App shortcuts unavailable');
+  }
 }
 
 /// App Check proves requests come from this genuine app, so a copied Firebase
@@ -105,6 +130,9 @@ class MyApp extends StatelessWidget {
     // lists, search) shares the same favorite/garden state as the tabs.
     return MultiBlocProvider(
       providers: [
+        BlocProvider<ConnectivityCubit>(
+          create: (_) => ConnectivityCubit(sl())..start(),
+        ),
         BlocProvider<FavoriteCubit>(
           create: (_) => FavoriteCubit(
             sl<IPlantCollectionRepository>(
@@ -154,6 +182,13 @@ class MyApp extends StatelessWidget {
               CrashlyticsNavigatorObserver(sl<ICrashlyticsService>()),
             ],
             debugShowCheckedModeBanner: false,
+            // Arabic also turns the layout right-to-left.
+            localizationsDelegates: context.localizationDelegates,
+            supportedLocales: context.supportedLocales,
+            locale: context.locale,
+            // Offline strip on every screen, under the navigator.
+            builder: (context, child) =>
+                ConnectivityBanner(child: child ?? const SizedBox.shrink()),
             home: const SplashScreen(),
           ),
         ),

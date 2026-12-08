@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -7,6 +8,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_it/get_it.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:quick_actions/quick_actions.dart';
 import 'package:greener/feature/favorite/repository/favorite_repository.dart';
 import 'package:greener/feature/my_garden/repository/my_garden_repository.dart';
 import 'package:greener/feature/plant_collection/model/plant_collection.dart';
@@ -26,6 +28,9 @@ import 'package:greener/feature/vertical_plant_card_list/repository/vertical_pla
 import '../../feature/authentication/repository/authentication_repository.dart';
 import '../../feature/authentication/repository/authentication_repository_implementation.dart';
 import '../services/ai_service/i_ai_service.dart';
+import '../services/app_shortcuts_service/app_shortcuts_service.dart';
+import '../services/connectivity_service/connectivity_service.dart';
+import '../services/connectivity_service/i_connectivity_service.dart';
 import '../services/crashlytics_service/crashlytics_service.dart';
 import '../services/crashlytics_service/i_crashlytics_service.dart';
 import '../services/force_update_service/force_update_service.dart';
@@ -67,6 +72,12 @@ Future<void> setupServiceLocator() async {
     () => ApiService(firestore: sl(), storage: sl()),
   );
   sl.registerLazySingleton<IStorageService>(() => StorageService.instance);
+  sl.registerLazySingleton<AppShortcutsService>(
+    () => AppShortcutsService(const QuickActions()),
+  );
+  sl.registerLazySingleton<IConnectivityService>(
+    () => ConnectivityService(Connectivity()),
+  );
   sl.registerLazySingleton<IAiService>(() => GeminiAiService(sl(), sl()));
   sl.registerLazySingleton<ICrashlyticsService>(() => CrashlyticsService(sl()));
   sl.registerLazySingleton<IForceUpdateService>(
