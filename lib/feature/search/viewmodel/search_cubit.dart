@@ -79,6 +79,43 @@ class SearchCubit extends Cubit<SearchState>
     _emitSuccess();
   }
 
+  /// Pull-to-refresh: loads the first page of the current query again.
+  ///
+  /// Unlike [initiateSearch] there is no loading state: the results on
+  /// screen stay until the new ones arrive, and stay if the reload fails.
+  /// Returns the failure message, or null on success (or with no query).
+  Future<String?> refresh() async {
+    final query = _currentQuery;
+    if (query == null) return null;
+    final hadResults = state is SearchSuccessState;
+
+    // Drops a next page that's still loading; it would follow the old list.
+    _generation++;
+    final generation = _generation;
+    final result = await _searchRepository.search(query, _topic, _firstPage,
+        cancelToken: newRequestToken());
+    if (_isStale(generation)) return null;
+
+    _isLoadingMore = false;
+    return result.fold(
+      (failure) {
+        if (hadResults) {
+          _emitSuccess();
+        } else {
+          emit(SearchErrorState(failure.message));
+        }
+        return failure.message;
+      },
+      (page) {
+        _results = null;
+        _loadMoreError = null;
+        _applyPage(page, _firstPage);
+        _emitSuccess();
+        return null;
+      },
+    );
+  }
+
   void clearSearch() {
     _reset();
     _currentQuery = null;
