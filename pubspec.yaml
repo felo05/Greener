@@ -51,6 +51,9 @@ dependencies:
   shimmer: ^4.0.0
   flutter_animate: ^4.5.2
   collection: ^1.19.1
+  connectivity_plus: ^7.3.2
+  easy_localization: ^3.0.8
+  quick_actions: ^1.1.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -70,6 +73,7 @@ flutter:
   assets:
     - assets/images/
     - assets/imgs_png/
+    - assets/translations/
 
   fonts:
     - family: Poppins
