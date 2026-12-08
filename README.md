@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Dart-3-0175C2?logo=dart" alt="Dart" />
   <img src="https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore%20%7C%20AI%20Logic-FFCA28?logo=firebase" alt="Firebase" />
   <img src="https://img.shields.io/badge/state-Cubit%20(flutter__bloc)-13B9FD" alt="Cubit" />
-  <img src="https://img.shields.io/badge/tests-170%2B-success" alt="Tests" />
+  <img src="https://img.shields.io/badge/tests-200%2B-success" alt="Tests" />
 </p>
 
 ---
@@ -34,11 +34,18 @@ Add images to docs/screenshots/ and uncomment this section.
 - **Browse plants.** Categories (indoor, outdoor, edible, poisonous, flowers…) and infinite-scroll lists backed by the [Perenual](https://perenual.com/docs/api) plant API.
 - **Plant details.** Watering, sunlight, cycle and care guides, plus a "similar plants" carousel.
 - **AI disease diagnosis.** Take or pick a photo of a sick plant; Gemini identifies the disease or pest, explains the cause, and suggests prevention and treatment.
-- **Search.** Look up plants, diseases and pests, or care FAQs from one screen.
+- **Search.** Look up plants, diseases and pests, or care FAQs from one screen. Recent searches are kept on the device and shown as chips you can tap or remove.
 - **My Garden & Favorites.** Save plants to your account, synced with Cloud Firestore.
-- **Care reminders.** Adding a plant to your garden asks Gemini for its watering and sunlight schedule (as structured JSON) and schedules daily local notifications at 8 AM and 8 PM.
+- **Care reminders.** Adding a plant to your garden asks Gemini for its watering and sunlight schedule (as structured JSON) and schedules two daily local notifications, at 8 AM and 8 PM unless you pick other times in Settings.
 - **Accounts.** Email/password and Google Sign-In, password reset, and an editable profile with a photo stored in Firebase Storage.
+- **Settings.** Switch between English and Arabic, choose the morning and evening reminder times, or delete your account. Deleting asks you to confirm who you are (your password, or a new Google sign-in), then removes your favorites, garden, profile, profile photo and login, and clears the data on the device.
+- **App shortcuts.** Long-press the app icon for *Diagnose a plant*, *Search plants*, *My Garden* and *Favorites*. They work from a cold start too: if nobody is signed in yet, the shortcut opens right after login. Labels follow the app language.
+- **English and Arabic.** Every screen is translated, and Arabic switches the layout to right-to-left. The app starts in the device language when it's one of these two. Changing language updates open screens without losing your place, and the reminders and AI diagnosis come in the chosen language too.
 - **Responsive and adaptive.** Bottom navigation on phones, a navigation rail on tablets and wide screens.
+- **Offline aware.** A strip at the bottom of every screen says when the device is offline and when it is back online. Error screens say you're offline instead of showing a raw error, and retry on their own once the connection returns.
+- **Pull to refresh** on every list, the plant details and the search results. A failed refresh keeps what's already on screen.
+- **Smooth transitions.** A plant's photo flies from its card into the details screen (Hero animation).
+- **Accessible.** Icon-only buttons (favorite, garden, back, clear, show password…) have screen-reader labels and tooltips, and plant cards read as one button with the plant's name.
 - **Force update.** Remote Config can set a minimum version per platform and block outdated builds.
 
 ## Tech stack
@@ -53,7 +60,10 @@ Add images to docs/screenshots/ and uncomment this section.
 | Models | `json_serializable` with lenient JSON converters |
 | Backend | Firebase Auth, Cloud Firestore, Storage, Remote Config, App Check, Crashlytics |
 | AI | Gemini through **Firebase AI Logic** (`firebase_ai`) |
+| App shortcuts | `quick_actions`, with vector icons in `android/app/src/main/res/drawable` |
+| Localization | `easy_localization` with JSON files in [assets/translations](assets/translations) |
 | Local storage | `hive_ce` |
+| Connectivity | `connectivity_plus`, behind `IConnectivityService` |
 | Notifications | `flutter_local_notifications` with time-zone aware scheduling |
 | Testing | `flutter_test`, `mocktail` |
 | CI | GitHub Actions |
@@ -66,9 +76,10 @@ The app is organised **feature-first** with an **MVVM** layering in each feature
 lib/
 ├── core/
 │   ├── di/              # GetIt service locator
-│   ├── services/        # API, AI, notifications, storage, Crashlytics, force update
+│   ├── services/        # API, AI, notifications, storage, connectivity, Crashlytics, force update
 │   ├── cache/           # In-memory cache
 │   ├── pagination/      # Scroll pagination helpers
+│   ├── localization/    # Supported languages, translated error messages
 │   ├── utils/           # Failure types, JSON helpers, converters
 │   └── widgets/         # Shared design-system widgets (PButton, PText, PTextField…)
 └── feature/
@@ -78,6 +89,7 @@ lib/
     ├── plant_collection/  # shared logic behind Favorites and My Garden
     ├── search/
     ├── profile/
+    ├── settings/        # language, reminder times, delete account
     ├── splash/
     └── onboarding/
 ```
@@ -108,7 +120,7 @@ View (screen) ──► Cubit (viewmodel) ──► Repository interface ──�
 
 ## Testing and CI
 
-The project has **170+ unit and widget tests** covering cubits, repositories, services, models, JSON parsing, pagination and responsive layouts.
+The project has **200+ unit and widget tests** covering cubits, repositories, services, models, JSON parsing, pagination, search history, connectivity handling, account deletion, reminder times, app shortcuts, translations (Arabic and English must have the same keys) and responsive layouts.
 
 ```bash
 flutter test
