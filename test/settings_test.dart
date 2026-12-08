@@ -116,6 +116,14 @@ void main() {
     expect(GeminiAiService.diseasePrompt('en'), contains('English'));
   });
 
+  test('the identify prompt asks for names and care in the app language', () {
+    final prompt = GeminiAiService.identifyPrompt('ar');
+    expect(prompt, contains('scientific name'));
+    expect(prompt, contains('care guide'));
+    expect(prompt, contains('Arabic'));
+    expect(GeminiAiService.identifyPrompt('en'), contains('English'));
+  });
+
   group('reminder times', () {
     test('NotificationService defaults to 8:00 and 20:00, then saves',
         () async {

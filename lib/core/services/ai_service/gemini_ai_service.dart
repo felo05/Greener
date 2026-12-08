@@ -36,14 +36,30 @@ class GeminiAiService implements IAiService {
       "3- Recommend effective prevention methods to protect similar plants from this issue.\n"
       "4- Provide detailed treatment options, including organic and chemical solutions, to restore plant health.";
 
+  static const String _identifyPrompt =
+      "Identify the plant in this image and provide the following information:\n"
+      "1- Its common name and scientific name, and how confident you are.\n"
+      "2- A short description: plant family, origin, and how to recognize it.\n"
+      "3- A care guide: light, watering, soil, temperature and humidity.\n"
+      "4- Whether it is toxic to people or pets, and any useful growing tips.\n"
+      "If the image does not show a plant, say so briefly instead.";
+
   /// The diagnosis request, asking for the answer in the app's language.
   @visibleForTesting
-  static String diseasePrompt(String languageCode) {
+  static String diseasePrompt(String languageCode) =>
+      _inLanguage(_diseasePrompt, languageCode);
+
+  /// The identification request, asking for the answer in the app's language.
+  @visibleForTesting
+  static String identifyPrompt(String languageCode) =>
+      _inLanguage(_identifyPrompt, languageCode);
+
+  static String _inLanguage(String prompt, String languageCode) {
     final language = switch (languageCode) {
       'ar' => 'Arabic',
       _ => 'English',
     };
-    return '$_diseasePrompt\nWrite the whole answer in $language.';
+    return '$prompt\nWrite the whole answer in $language.';
   }
 
   /// Structured output: the model must return JSON matching this schema, so
@@ -64,7 +80,7 @@ class GeminiAiService implements IAiService {
     ),
   );
 
-  late final GenerativeModel _diseaseModel = _ai.generativeModel(model: _model);
+  late final GenerativeModel _photoModel = _ai.generativeModel(model: _model);
 
   @override
   Future<Map<String, dynamic>> getPlantCareSchedule(String? plantName) async {
@@ -87,12 +103,24 @@ class GeminiAiService implements IAiService {
 
   @override
   Future<Either<Failure, String>> analyzePlantDisease(Uint8List image,
-      {String languageCode = 'en'}) async {
+          {String languageCode = 'en'}) =>
+      _askAboutPhoto(image, diseasePrompt(languageCode),
+          reason: 'Disease analysis failed');
+
+  @override
+  Future<Either<Failure, String>> identifyPlant(Uint8List image,
+          {String languageCode = 'en'}) =>
+      _askAboutPhoto(image, identifyPrompt(languageCode),
+          reason: 'Plant identification failed');
+
+  /// Sends [image] with [prompt] and returns the model's Markdown reply.
+  Future<Either<Failure, String>> _askAboutPhoto(Uint8List image, String prompt,
+      {required String reason}) async {
     try {
-      final response = await _diseaseModel.generateContent([
+      final response = await _photoModel.generateContent([
         Content.multi([
           InlineDataPart(imageMimeType(image), image),
-          TextPart(diseasePrompt(languageCode)),
+          TextPart(prompt),
         ]),
       ]);
       final output = response.text;
@@ -103,13 +131,11 @@ class GeminiAiService implements IAiService {
     } on QuotaExceeded {
       return const Left(ServerFailure('errors.ai_busy'));
     } on FirebaseAIException catch (e, stack) {
-      await _crashlytics.recordNonFatal(e, stack,
-          reason: 'Disease analysis failed');
+      await _crashlytics.recordNonFatal(e, stack, reason: reason);
       return const Left(ServerFailure('errors.ai_failed'));
     } catch (e, stack) {
       return Left(await _crashlytics.reportFailure(e, stack,
-          reason: 'Disease analysis failed',
-          fallbackMessage: 'errors.ai_failed'));
+          reason: reason, fallbackMessage: 'errors.ai_failed'));
     }
   }
 
