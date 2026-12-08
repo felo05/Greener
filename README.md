@@ -5,7 +5,7 @@
 <h1 align="center">Greener</h1>
 
 <p align="center">
-  A Flutter app to discover plants, diagnose plant diseases from a photo, and get daily care reminders for your own garden.
+  A Flutter app to discover plants, identify a plant or diagnose its diseases from a photo, and get daily care reminders for your own garden.
 </p>
 
 <p align="center">
@@ -33,14 +33,16 @@ Add images to docs/screenshots/ and uncomment this section.
 
 - **Browse plants.** Categories (indoor, outdoor, edible, poisonous, flowers…) and infinite-scroll lists backed by the [Perenual](https://perenual.com/docs/api) plant API.
 - **Plant details.** Watering, sunlight, cycle and care guides, plus a "similar plants" carousel.
-- **AI disease diagnosis.** Take or pick a photo of a sick plant; Gemini identifies the disease or pest, explains the cause, and suggests prevention and treatment.
+- **Greener AI tab.** Both AI features have their own tab in the bottom bar. Each one takes a photo from the camera or gallery, sends it to Gemini, and answers in the app language:
+  - **Diagnose a plant.** Gemini names the disease or pest, explains the cause, and suggests prevention and treatment.
+  - **Identify a plant.** Gemini gives its common and scientific name, a short description, a care guide (light, water, soil, temperature, humidity) and whether it's toxic to people or pets.
 - **Search.** Look up plants, diseases and pests, or care FAQs from one screen. Recent searches are kept on the device and shown as chips you can tap or remove.
 - **My Garden & Favorites.** Save plants to your account, synced with Cloud Firestore.
 - **Care reminders.** Adding a plant to your garden asks Gemini for its watering and sunlight schedule (as structured JSON) and schedules two daily local notifications, at 8 AM and 8 PM unless you pick other times in Settings.
 - **Accounts.** Email/password and Google Sign-In, password reset, and an editable profile with a photo stored in Firebase Storage.
 - **Settings.** Switch between English and Arabic, choose the morning and evening reminder times, or delete your account. Deleting asks you to confirm who you are (your password, or a new Google sign-in), then removes your favorites, garden, profile, profile photo and login, and clears the data on the device.
-- **App shortcuts.** Long-press the app icon for *Diagnose a plant*, *Search plants*, *My Garden* and *Favorites*. They work from a cold start too: if nobody is signed in yet, the shortcut opens right after login. Labels follow the app language.
-- **English and Arabic.** Every screen is translated, and Arabic switches the layout to right-to-left. The app starts in the device language when it's one of these two. Changing language updates open screens without losing your place, and the reminders and AI diagnosis come in the chosen language too.
+- **App shortcuts.** Long-press the app icon for *Diagnose a plant* (opens the AI tab's photo picker), *Search plants*, *My Garden* and *Favorites*. They work from a cold start too: if nobody is signed in yet, the shortcut opens right after login. Labels follow the app language.
+- **English and Arabic.** Every screen is translated, and Arabic switches the layout to right-to-left. The app starts in the device language when it's one of these two. Changing language updates open screens without losing your place, and the reminders and AI answers come in the chosen language too.
 - **Responsive and adaptive.** Bottom navigation on phones, a navigation rail on tablets and wide screens.
 - **Offline aware.** A strip at the bottom of every screen says when the device is offline and when it is back online. Error screens say you're offline instead of showing a raw error, and retry on their own once the connection returns.
 - **Pull to refresh** on every list, the plant details and the search results. A failed refresh keeps what's already on screen.
@@ -120,7 +122,7 @@ View (screen) ──► Cubit (viewmodel) ──► Repository interface ──�
 
 ## Testing and CI
 
-The project has **200+ unit and widget tests** covering cubits, repositories, services, models, JSON parsing, pagination, search history, connectivity handling, account deletion, reminder times, app shortcuts, translations (Arabic and English must have the same keys) and responsive layouts.
+The project has **200+ unit and widget tests** covering cubits, repositories, services, models, JSON parsing, pagination, search history, connectivity handling, account deletion, reminder times, app shortcuts, the AI tab, translations (Arabic and English must have the same keys) and responsive layouts.
 
 ```bash
 flutter test
