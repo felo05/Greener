@@ -39,7 +39,7 @@ Add images to docs/screenshots/ and uncomment this section.
   - You can also type a question, or attach a photo to it. Follow-ups keep the conversation's context, replies are rendered as Markdown, a failed message can be retried, and *New chat* starts over.
 - **Search.** Look up plants, diseases and pests, or care FAQs from one screen. Recent searches are kept on the device and shown as chips you can tap or remove.
 - **My Garden & Favorites.** Save plants to your account, synced with Cloud Firestore.
-- **Care reminders.** Adding a plant to your garden asks Gemini for its watering and sunlight schedule (as structured JSON) and schedules two daily local notifications, at 8 AM and 8 PM unless you pick other times in Settings.
+- **Care reminders.** Adding a plant to your garden asks Gemini for its watering and sunlight schedule (as structured JSON) and reminds you on that plant's watering days: a plant watered three times a week is due Monday, Wednesday and Saturday. Each watering day gets one notification listing the plants due, repeating every week at 8 AM (or the morning time you pick in Settings). Plants watered twice a day also get an evening reminder at 8 PM (or your evening time). Plants watered less than once a week are still reminded weekly.
 - **Accounts.** Email/password and Google Sign-In, password reset, and an editable profile with a photo stored in Firebase Storage.
 - **Settings.** Switch between English and Arabic, choose the morning and evening reminder times, or delete your account. Deleting asks you to confirm who you are (your password, or a new Google sign-in), then removes your favorites, garden, profile, profile photo and login, and clears the data on the device.
 - **App shortcuts.** Long-press the app icon for *Diagnose a plant* (opens the AI chat's photo picker), *Search plants*, *My Garden* and *Favorites*. They work from a cold start too: if nobody is signed in yet, the shortcut opens right after login. Labels follow the app language.
@@ -123,7 +123,7 @@ View (screen) ──► Cubit (viewmodel) ──► Repository interface ──�
 
 ## Testing and CI
 
-The project has **200+ unit and widget tests** covering cubits, repositories, services, models, JSON parsing, pagination, search history, connectivity handling, account deletion, reminder times, app shortcuts, the AI chat and its off-topic handling, translations (Arabic and English must have the same keys) and responsive layouts.
+The project has **200+ unit and widget tests** covering cubits, repositories, services, models, JSON parsing, pagination, search history, connectivity handling, account deletion, reminder times, watering-day scheduling, app shortcuts, the AI chat and its off-topic handling, translations (Arabic and English must have the same keys) and responsive layouts. An integration test, `test/watering_reminders_integration_test.dart`, runs the real garden repository, care-schedule cache and notification service together, with only Firebase, Gemini and the notification plugin faked. It checks that adding, removing and reloading garden plants schedules each plant on its own watering days.
 
 ```bash
 flutter test
