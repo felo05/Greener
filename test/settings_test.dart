@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:greener/core/localization/app_locales.dart';
 import 'package:greener/core/services/ai_service/gemini_ai_service.dart';
+import 'package:greener/core/services/ai_service/i_ai_service.dart';
 import 'package:greener/core/services/api_service/i_api_service.dart';
 import 'package:greener/core/services/notification_service/i_notification_service.dart';
 import 'package:greener/core/services/notification_service/notification_service.dart';
@@ -114,6 +115,30 @@ void main() {
   test('the disease prompt asks for the app language', () {
     expect(GeminiAiService.diseasePrompt('ar'), contains('Arabic'));
     expect(GeminiAiService.diseasePrompt('en'), contains('English'));
+  });
+
+  group('plant chat', () {
+    test('the instruction keeps to plants and names the off-topic marker', () {
+      final instruction = GeminiAiService.chatInstruction('ar');
+      expect(instruction, contains('Only help with plants'));
+      expect(instruction, contains(GeminiAiService.offTopicMarker));
+      expect(instruction, contains('Arabic'));
+      expect(GeminiAiService.chatInstruction('en'), contains('English'));
+    });
+
+    test('the off-topic marker becomes an off-topic reply', () {
+      expect(GeminiAiService.parseChatReply('OFF_TOPIC'),
+          const PlantChatReply.offTopic());
+      expect(GeminiAiService.parseChatReply(' **OFF_TOPIC**.\n'),
+          const PlantChatReply.offTopic());
+    });
+
+    test('a real answer is kept, even if it mentions the marker', () {
+      expect(GeminiAiService.parseChatReply('  Water twice a week. '),
+          const PlantChatReply('Water twice a week.'));
+      final long = 'Plants need light. ' * 3 + 'OFF_TOPIC';
+      expect(GeminiAiService.parseChatReply(long).offTopic, isFalse);
+    });
   });
 
   test('the identify prompt asks for names and care in the app language', () {
