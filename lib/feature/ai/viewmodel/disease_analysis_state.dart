@@ -16,23 +16,28 @@ final class DiseaseAnalysisInProgress extends DiseaseAnalysisState {
   const DiseaseAnalysisInProgress();
 }
 
-/// [report] is Markdown: disease, cause, prevention and treatment.
+/// [report] is Markdown: a diagnosis, or the plant's name and care guide,
+/// depending on [task].
 final class DiseaseAnalysisDone extends DiseaseAnalysisState {
-  const DiseaseAnalysisDone(this.imagePath, this.report);
+  const DiseaseAnalysisDone(this.imagePath, this.report,
+      [this.task = PlantPhotoTask.diagnose]);
 
   final String imagePath;
   final String report;
+  final PlantPhotoTask task;
 
   @override
-  List<Object?> get props => [imagePath, report];
+  List<Object?> get props => [imagePath, report, task];
 }
 
 final class DiseaseAnalysisFailed extends DiseaseAnalysisState {
-  const DiseaseAnalysisFailed(this.imagePath, this.message);
+  const DiseaseAnalysisFailed(this.imagePath, this.message,
+      [this.task = PlantPhotoTask.diagnose]);
 
   final String imagePath;
   final String message;
+  final PlantPhotoTask task;
 
   @override
-  List<Object?> get props => [imagePath, message];
+  List<Object?> get props => [imagePath, message, task];
 }

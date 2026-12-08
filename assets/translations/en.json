@@ -23,6 +23,7 @@
   "nav": {
     "home": "Home",
     "favorite": "Favorite",
+    "ai": "AI",
     "my_garden": "My Garden",
     "profile": "Profile"
   },
@@ -80,17 +81,26 @@
     "topic_diseases": "Disease",
     "topic_faq": "FAQ",
     "prompt": "Search for plants, diseases, or FAQs",
-    "detect_disease": "Detect plant disease using camera",
     "no_results": "No results found",
     "try_different": "Try a different search term",
     "load_more_failed": "Couldn't load more results",
     "all_loaded": "All results loaded ({} items)",
-    "take_photo": "Take a Photo",
-    "choose_gallery": "Choose from Gallery",
-    "analysis_result": "Analysis Result",
     "recent": "Recent searches",
     "remove_entry": "Remove \"{}\"",
     "clear_search": "Clear search"
+  },
+  "ai": {
+    "title": "Greener AI",
+    "subtitle": "Take or pick a photo of a plant, and let AI do the rest.",
+    "diagnose_title": "Diagnose a plant",
+    "diagnose_desc": "Find the disease or pest, what causes it, and how to treat it.",
+    "identify_title": "Identify a plant",
+    "identify_desc": "Get its name, a short description, and a care guide.",
+    "photo_note": "Photos are sent to Google Gemini for analysis.",
+    "take_photo": "Take a Photo",
+    "choose_gallery": "Choose from Gallery",
+    "diagnose_result": "Diagnosis",
+    "identify_result": "Plant Identification"
   },
   "plant_list": {
     "no_plants": "No plants found",

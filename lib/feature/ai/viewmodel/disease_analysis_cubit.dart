@@ -8,30 +8,38 @@ import '../../../core/services/ai_service/i_ai_service.dart';
 
 part 'disease_analysis_state.dart';
 
-/// Sends a photo of a sick plant to the AI and holds the diagnosis.
+/// Sends a plant photo to the AI, for a disease diagnosis or to identify the
+/// plant, and holds the answer.
 class DiseaseAnalysisCubit extends Cubit<DiseaseAnalysisState> {
   DiseaseAnalysisCubit(this._aiService) : super(const DiseaseAnalysisIdle());
 
   final IAiService _aiService;
 
-  /// Analyzes the image at [imagePath], answering in the language with
-  /// [languageCode]. Ignored while one is in progress.
-  Future<void> analyze(String imagePath, {String languageCode = 'en'}) async {
+  /// Analyzes the image at [imagePath] for [task], answering in the language
+  /// with [languageCode]. Ignored while one is in progress.
+  Future<void> analyze(String imagePath,
+      {PlantPhotoTask task = PlantPhotoTask.diagnose,
+      String languageCode = 'en'}) async {
     if (state is DiseaseAnalysisInProgress) return;
     emit(const DiseaseAnalysisInProgress());
 
     final DiseaseAnalysisState next;
     try {
       final image = await File(imagePath).readAsBytes();
-      final result = await _aiService.analyzePlantDisease(image,
-          languageCode: languageCode);
+      final result = switch (task) {
+        PlantPhotoTask.diagnose => await _aiService.analyzePlantDisease(image,
+            languageCode: languageCode),
+        PlantPhotoTask.identify =>
+          await _aiService.identifyPlant(image, languageCode: languageCode),
+      };
       next = result.fold(
-        (failure) => DiseaseAnalysisFailed(imagePath, failure.message),
-        (report) => DiseaseAnalysisDone(imagePath, report),
+        (failure) => DiseaseAnalysisFailed(imagePath, failure.message, task),
+        (report) => DiseaseAnalysisDone(imagePath, report, task),
       );
     } on FileSystemException {
       if (!isClosed) {
-        emit(DiseaseAnalysisFailed(imagePath, 'errors.read_photo_failed'));
+        emit(
+            DiseaseAnalysisFailed(imagePath, 'errors.read_photo_failed', task));
       }
       return;
     }

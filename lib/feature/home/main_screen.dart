@@ -8,6 +8,8 @@ import 'package:greener/core/widgets/p_text.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sliding_clipped_nav_bar/sliding_clipped_nav_bar.dart';
 import '../../core/services/app_shortcuts_service/app_shortcuts_service.dart';
+import '../../core/services/ai_service/i_ai_service.dart';
+import '../ai/view/ai_screen.dart';
 import '../authentication/session/session_cubit.dart';
 import '../search/view/screen/search_screen.dart';
 import '../favorite/viewmodel/favorite_cubit.dart';
@@ -30,6 +32,11 @@ class _MainScreenState extends State<MainScreen> {
   /// Keeps the tabs' state (scroll, loaded data) when a rotation or resize
   /// swaps the bottom bar for the rail and moves the pages in the tree.
   final _pagesKey = GlobalKey();
+
+  /// Lets the "Diagnose a plant" shortcut open the photo picker on the AI tab.
+  final _aiKey = GlobalKey<AiScreenState>();
+
+  static const _aiTab = 2;
 
   @override
   void initState() {
@@ -68,14 +75,17 @@ class _MainScreenState extends State<MainScreen> {
     navigator.popUntil((route) => route.isFirst);
     switch (shortcut) {
       case AppShortcut.garden:
-        _select(2);
+        _select(3);
       case AppShortcut.favorites:
         _select(1);
-      case AppShortcut.search || AppShortcut.diagnose:
+      case AppShortcut.diagnose:
+        _select(_aiTab);
+        WidgetsBinding.instance.addPostFrameCallback((_) =>
+            _aiKey.currentState?.startPhotoTask(PlantPhotoTask.diagnose));
+      case AppShortcut.search:
         navigator.push(MaterialPageRoute<void>(
           settings: const RouteSettings(name: 'Search'),
-          builder: (_) =>
-              SearchScreen(openDiagnosis: shortcut == AppShortcut.diagnose),
+          builder: (_) => const SearchScreen(),
         ));
     }
   }
@@ -83,6 +93,7 @@ class _MainScreenState extends State<MainScreen> {
   static const _destinations = [
     (icon: Icons.home, label: 'nav.home'),
     (icon: Icons.favorite, label: 'nav.favorite'),
+    (icon: Icons.auto_awesome, label: 'nav.ai'),
     (icon: Icons.grass, label: 'nav.my_garden'),
     (icon: Icons.person, label: 'nav.profile'),
   ];
@@ -107,11 +118,12 @@ class _MainScreenState extends State<MainScreen> {
     final pages = IndexedStack(
       key: _pagesKey,
       index: selectedIndex,
-      children: const [
-        HomeScreen(),
-        FavoriteScreen(),
-        MyGardenScreen(),
-        ProfileScreen(),
+      children: [
+        const HomeScreen(),
+        const FavoriteScreen(),
+        AiScreen(key: _aiKey),
+        const MyGardenScreen(),
+        const ProfileScreen(),
       ],
     );
 

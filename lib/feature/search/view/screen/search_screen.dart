@@ -1,10 +1,7 @@
-import 'package:greener/core/localization/app_locales.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'dart:async';
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/constants.dart';
 import 'package:greener/core/utils/p_device_type.dart';
@@ -22,41 +19,31 @@ import 'package:greener/feature/search/repository/i_search_repository.dart';
 import 'package:greener/feature/search/view/widget/disease_card.dart';
 import 'package:greener/feature/search/view/widget/faq_card.dart';
 import 'package:greener/feature/search/view/widget/search_radio_buttons.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/di/service_locator.dart';
-import '../../../../core/services/ai_service/i_ai_service.dart';
 import '../../../../core/services/storage_service/i_storage_service.dart';
 import '../../../../core/pagination/scroll_pagination.dart';
 import '../../model/search_results.dart';
-import '../../viewmodel/disease_analysis_cubit.dart';
 import '../../viewmodel/search_cubit.dart';
 import '../../viewmodel/search_history_cubit.dart';
 
 class SearchScreen extends StatelessWidget {
-  const SearchScreen({super.key, this.openDiagnosis = false});
-
-  /// Opens the camera / gallery picker for a disease diagnosis right away
-  /// (the "Diagnose a plant" app shortcut).
-  final bool openDiagnosis;
+  const SearchScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => SearchCubit(sl<ISearchRepository>())),
-        BlocProvider(create: (_) => DiseaseAnalysisCubit(sl<IAiService>())),
         BlocProvider(create: (_) => SearchHistoryCubit(sl<IStorageService>())),
       ],
-      child: _SearchScreenContent(openDiagnosis: openDiagnosis),
+      child: const _SearchScreenContent(),
     );
   }
 }
 
 class _SearchScreenContent extends StatefulWidget {
-  const _SearchScreenContent({required this.openDiagnosis});
-
-  final bool openDiagnosis;
+  const _SearchScreenContent();
 
   @override
   State<_SearchScreenContent> createState() => _SearchScreenContentState();
@@ -78,11 +65,6 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
     _history = context.read<SearchHistoryCubit>();
     _scrollController.addListener(_onScroll);
     _searchController.addListener(_onSearchTextChanged);
-    if (widget.openDiagnosis) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _pickImage(context);
-      });
-    }
   }
 
   @override
@@ -147,32 +129,7 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
       state is SearchSuccessState && state.results.items.isNotEmpty;
 
   @override
-  Widget build(BuildContext context) {
-    return BlocListener<DiseaseAnalysisCubit, DiseaseAnalysisState>(
-      listener: _onDiseaseAnalysis,
-      child: _buildScaffold(context),
-    );
-  }
-
-  /// Shows a blocking spinner while the photo is analyzed, then the result.
-  void _onDiseaseAnalysis(BuildContext context, DiseaseAnalysisState state) {
-    switch (state) {
-      case DiseaseAnalysisInProgress():
-        showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => const LoadingIndicator(),
-        );
-      case DiseaseAnalysisDone(:final imagePath, :final report):
-        Navigator.pop(context); // the spinner
-        _showResultDialog(imagePath, report);
-      case DiseaseAnalysisFailed(:final imagePath, :final message):
-        Navigator.pop(context);
-        _showResultDialog(imagePath, trMessage(message));
-      case DiseaseAnalysisIdle():
-        break;
-    }
-  }
+  Widget build(BuildContext context) => _buildScaffold(context);
 
   Widget _buildScaffold(BuildContext context) {
     return Scaffold(
@@ -385,8 +342,6 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
             fontColor: Constants.gray500,
             alignText: TextAlign.center,
           ),
-          SizedBox(height: 24.h),
-          _buildImagePickerButton(),
         ],
       ),
     );
@@ -414,21 +369,9 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
             fontColor: Constants.gray500,
             alignText: TextAlign.center,
           ),
-          SizedBox(height: 24.h),
-          _buildImagePickerButton(),
         ],
       ),
     ));
-  }
-
-  Widget _buildImagePickerButton() {
-    return PButton(
-      title: 'search.detect_disease'.tr(),
-      style: PStyle.link,
-      leftIcon: Icons.camera_alt,
-      textColor: Constants.brand600,
-      onPressed: () => _pickImage(context),
-    );
   }
 
   Widget _buildPaginationLoader() {
@@ -495,111 +438,6 @@ class _SearchScreenContentState extends State<_SearchScreenContent> {
           ),
         ],
       ),
-    );
-  }
-
-  Future<void> _pickImage(BuildContext context) async {
-    final picker = ImagePicker();
-    XFile? pickedFile;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (context) {
-        return Wrap(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.camera, color: Constants.gray700),
-              title: PText(
-                title: 'search.take_photo'.tr(),
-                size: PSize.textMD,
-                fontWeight: FontWeight.w500,
-                fontColor: Constants.gray800,
-              ),
-              onTap: () async {
-                pickedFile = await picker.pickImage(source: ImageSource.camera);
-                if (pickedFile != null) {
-                  if (context.mounted) Navigator.pop(context);
-                  _processImage(pickedFile);
-                }
-              },
-            ),
-            ListTile(
-              leading:
-                  const Icon(Icons.photo_library, color: Constants.gray700),
-              title: PText(
-                title: 'search.choose_gallery'.tr(),
-                size: PSize.textMD,
-                fontWeight: FontWeight.w500,
-                fontColor: Constants.gray800,
-              ),
-              onTap: () async {
-                pickedFile =
-                    await picker.pickImage(source: ImageSource.gallery);
-                if (pickedFile != null) {
-                  if (context.mounted) Navigator.pop(context);
-                  _processImage(pickedFile);
-                }
-              },
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  void _processImage(XFile? pickedFile) {
-    if (pickedFile == null || !mounted) return;
-    context
-        .read<DiseaseAnalysisCubit>()
-        .analyze(pickedFile.path, languageCode: context.locale.languageCode);
-  }
-
-  void _showResultDialog(String imagePath, String result) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          insetPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 28.h),
-          title: PText(
-            title: 'search.analysis_result'.tr(),
-            size: PSize.textXL,
-            fontWeight: FontWeight.w700,
-            fontColor: Constants.brand600,
-          ),
-          content: SizedBox(
-            width: 600.w,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    height: 200.h,
-                    child: Image.file(
-                      File(imagePath),
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-                  MarkdownBody(
-                    data: result,
-                    selectable: true,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            PButton(
-              title: 'common.ok'.tr(),
-              style: PStyle.link,
-              onPressed: () => Navigator.pop(dialogContext),
-            ),
-          ],
-        );
-      },
     );
   }
 }

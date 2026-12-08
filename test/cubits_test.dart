@@ -23,7 +23,7 @@ import 'package:greener/feature/search/repository/i_search_repository.dart';
 import 'package:greener/feature/search/model/faq_model.dart';
 import 'package:greener/feature/search/model/search_results.dart';
 import 'package:greener/feature/search/model/search_topic.dart';
-import 'package:greener/feature/search/viewmodel/disease_analysis_cubit.dart';
+import 'package:greener/feature/ai/viewmodel/disease_analysis_cubit.dart';
 import 'package:greener/feature/search/viewmodel/search_cubit.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -510,6 +510,33 @@ void main() {
       expect(cubit.state, isA<DiseaseAnalysisFailed>());
       verifyNever(() => ai.analyzePlantDisease(any(),
           languageCode: any(named: 'languageCode')));
+    });
+
+    test('identify asks the AI to identify the plant, not diagnose it',
+        () async {
+      when(() =>
+              ai.identifyPlant(any(), languageCode: any(named: 'languageCode')))
+          .thenAnswer((_) async => const Right('# Monstera'));
+
+      await cubit.analyze(photo,
+          task: PlantPhotoTask.identify, languageCode: 'ar');
+
+      expect(cubit.state,
+          DiseaseAnalysisDone(photo, '# Monstera', PlantPhotoTask.identify));
+      verify(() => ai.identifyPlant(any(), languageCode: 'ar')).called(1);
+      verifyNever(() => ai.analyzePlantDisease(any(),
+          languageCode: any(named: 'languageCode')));
+    });
+
+    test('an identify failure keeps its task', () async {
+      when(() =>
+              ai.identifyPlant(any(), languageCode: any(named: 'languageCode')))
+          .thenAnswer((_) async => const Left(ServerFailure('busy')));
+
+      await cubit.analyze(photo, task: PlantPhotoTask.identify);
+
+      expect(cubit.state,
+          DiseaseAnalysisFailed(photo, 'busy', PlantPhotoTask.identify));
     });
   });
 }
