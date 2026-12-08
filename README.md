@@ -69,7 +69,7 @@ Add images to docs/screenshots/ and uncomment this section.
 | Connectivity | `connectivity_plus`, behind `IConnectivityService` |
 | Notifications | `flutter_local_notifications` with time-zone aware scheduling |
 | Testing | `flutter_test`, `mocktail` |
-| CI | GitHub Actions |
+| CI | GitHub Actions, Codemagic |
 
 ## Architecture
 
@@ -134,6 +134,10 @@ Each push and pull request runs the [CI workflow](.github/workflows/ci.yml), whi
 2. Runs `flutter analyze` with strict lints
 3. Runs the test suite
 4. Builds a debug Android APK
+
+Pushing a `v*.*.*` tag runs the [release workflow](.github/workflows/release.yml). It builds an obfuscated release AAB and APK and attaches them to a GitHub release. To sign them with your own key, add the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` secrets. The workflow writes them to `android/key.properties`, which `android/app/build.gradle` reads. If they are missing, it signs with the debug key.
+
+[`codemagic.yaml`](codemagic.yaml) defines the same pipeline for Codemagic. It has a PR-check workflow and tag-triggered Android (Google Play internal track) and iOS (TestFlight) release workflows. Its bundle IDs, signing references, emails and App Store IDs are example placeholders, so replace them before use.
 
 ## Getting started
 
