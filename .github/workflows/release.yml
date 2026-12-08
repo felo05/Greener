@@ -1,7 +1,8 @@
 name: Release
 
 # Builds signed Android artifacts and attaches them to a GitHub release.
-# Trigger: push a tag such as `v1.0.0`, or run it manually.
+# Manual only: run it from the Actions tab. Pick a tag (e.g. `v1.0.0`) as the
+# ref to also publish a GitHub release; on a branch it only uploads artifacts.
 #
 # Required repository secrets (Settings → Secrets and variables → Actions).
 # The values below are EXAMPLES only — replace them with your own:
@@ -16,8 +17,6 @@ name: Release
 # with the debug key (see android/app/build.gradle).
 
 on:
-  push:
-    tags: ["v*.*.*"]
   workflow_dispatch:
     inputs:
       build_name:

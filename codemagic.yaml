@@ -3,6 +3,9 @@
 # All identifiers, emails, group names and credentials below are EXAMPLE DATA.
 # Replace them in the Codemagic UI (Team settings → Code signing identities,
 # Environment variables, Integrations) before running a real build.
+#
+# No workflow has a `triggering` section, so builds only start manually
+# (Start new build in the Codemagic UI or via the API).
 
 definitions:
   flutter_version: &flutter_version 3.50.0
@@ -25,20 +28,13 @@ definitions:
       test_report: test-results/flutter.json
 
 workflows:
-  # ── Pull requests: quick checks only ───────────────────────────────────
-  pr-checks:
-    name: PR checks
+  # ── Checks: codegen, analyze, test ─────────────────────────────────────
+  checks:
+    name: Checks
     instance_type: *instance
     max_build_duration: 30
     environment:
       flutter: *flutter_version
-    triggering:
-      events:
-        - pull_request
-      branch_patterns:
-        - pattern: "*"
-          include: true
-      cancel_previous_builds: true
     scripts:
       - *pub_get
       - *codegen
@@ -60,12 +56,6 @@ workflows:
       vars:
         PACKAGE_NAME: com.example.greener
         GOOGLE_PLAY_TRACK: internal
-    triggering:
-      events:
-        - tag
-      tag_patterns:
-        - pattern: "v*"
-          include: true
     scripts:
       - *pub_get
       - *analyze
@@ -120,12 +110,6 @@ workflows:
         bundle_identifier: com.example.greener
       vars:
         APP_STORE_APPLE_ID: 1234567890 # example App Store Connect app ID
-    triggering:
-      events:
-        - tag
-      tag_patterns:
-        - pattern: "v*"
-          include: true
     scripts:
       - *pub_get
       - name: Install pods

@@ -128,16 +128,16 @@ The project has **200+ unit and widget tests** covering cubits, repositories, se
 flutter test
 ```
 
-Each push and pull request runs the [CI workflow](.github/workflows/ci.yml), which:
+All pipelines are manual only: nothing runs on push, pull request or tag. Start the [CI workflow](.github/workflows/ci.yml) from the Actions tab (*Run workflow*). It:
 
 1. Checks that generated code (`*.g.dart`) is up to date
 2. Runs `flutter analyze` with strict lints
 3. Runs the test suite
 4. Builds a debug Android APK
 
-Pushing a `v*.*.*` tag runs the [release workflow](.github/workflows/release.yml). It builds an obfuscated release AAB and APK and attaches them to a GitHub release. To sign them with your own key, add the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` secrets. The workflow writes them to `android/key.properties`, which `android/app/build.gradle` reads. If they are missing, it signs with the debug key.
+The [release workflow](.github/workflows/release.yml) builds an obfuscated release AAB and APK and uploads them as run artifacts. Run it on a tag such as `v1.0.0` to also attach them to a GitHub release. To sign them with your own key, add the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` secrets. The workflow writes them to `android/key.properties`, which `android/app/build.gradle` reads. If they are missing, it signs with the debug key.
 
-[`codemagic.yaml`](codemagic.yaml) defines the same pipeline for Codemagic. It has a PR-check workflow and tag-triggered Android (Google Play internal track) and iOS (TestFlight) release workflows. Its bundle IDs, signing references, emails and App Store IDs are example placeholders, so replace them before use.
+[`codemagic.yaml`](codemagic.yaml) defines the same pipeline for Codemagic. It has a check workflow and Android (Google Play internal track) and iOS (TestFlight) release workflows. Its bundle IDs, signing references, emails and App Store IDs are example placeholders, so replace them before use. Its workflows have no triggers, so start builds from the Codemagic UI.
 
 ## Getting started
 
