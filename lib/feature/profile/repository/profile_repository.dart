@@ -41,7 +41,7 @@ class ProfileRepository implements IProfileRepository {
   }) async {
     final userId = _storageService.getId();
     if (userId == null) {
-      return const Left(AuthFailure('You are not logged in'));
+      return const Left(AuthFailure('errors.not_logged_in'));
     }
 
     final current = _storageService.getUser() ?? UserModel();
@@ -87,7 +87,7 @@ class ProfileRepository implements IProfileRepository {
       }
       return Left(await _crashlytics.reportFailure(e, stack,
           reason: 'Could not update profile',
-          fallbackMessage: 'Could not update profile'));
+          fallbackMessage: 'errors.profile_update_failed'));
     }
   }
 

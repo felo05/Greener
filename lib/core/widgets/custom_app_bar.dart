@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:greener/core/constants/constants.dart';
 import 'package:greener/core/utils/p_device_type.dart';
 import 'package:greener/core/widgets/p_circular_button.dart';
@@ -84,6 +85,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                             onPressed:
                                 onBackPressed ?? () => Navigator.pop(context),
                             imageName: "arrow-left",
+                            semanticLabel: 'common.back'.tr(),
                             imageColor: Constants.gray700,
                             flipImage:
                                 Directionality.of(context) == TextDirection.rtl,

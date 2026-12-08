@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -64,22 +65,22 @@ class SignupScreen extends StatelessWidget {
                   key: formKey,
                   child: Column(
                     children: [
-                      const AuthenticationHeader(
-                        title: "Create new account",
-                        subTitle: "Set up your email and password",
+                      AuthenticationHeader(
+                        title: 'auth.create_account'.tr(),
+                        subTitle: 'auth.signup_subtitle'.tr(),
                       ),
                       ProfileImage(onImageChanged: (data) {
                         image = data;
                       }),
                       SizedBox(height: 10.h),
                       PTextField(
-                        hintText: "Name",
+                        hintText: 'auth.name'.tr(),
                         textInputType: TextInputType.name,
                         textInputAction: TextInputAction.next,
                         controller: nameController,
                         validator: (inputText) {
                           return inputText!.length < 4
-                              ? "Enter a valid name"
+                              ? 'auth.enter_valid_name'.tr()
                               : null;
                         },
                         onSubmitted: (input) {
@@ -89,14 +90,14 @@ class SignupScreen extends StatelessWidget {
                       SizedBox(height: 8.h),
                       PTextField(
                         focusNode: emailFocusNode,
-                        hintText: "Email",
+                        hintText: 'auth.email'.tr(),
                         textInputType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                         controller: emailController,
                         validator: (inputText) {
                           return inputText!.isNotEmpty
                               ? null
-                              : "Enter a valid email";
+                              : 'auth.enter_valid_email'.tr();
                         },
                         onSubmitted: (input) {
                           FocusScope.of(context).requestFocus(passFocusNode);
@@ -105,14 +106,14 @@ class SignupScreen extends StatelessWidget {
                       SizedBox(height: 8.h),
                       PTextField(
                         focusNode: passFocusNode,
-                        hintText: "Password",
+                        hintText: 'auth.password'.tr(),
                         isObscured: true,
                         textInputType: TextInputType.visiblePassword,
                         textInputAction: TextInputAction.next,
                         controller: passController,
                         validator: (inputText) {
                           if (inputText!.length < 5) {
-                            return "Password must be at least 5 characters";
+                            return 'auth.password_min'.tr();
                           }
                           return null;
                         },
@@ -124,13 +125,13 @@ class SignupScreen extends StatelessWidget {
                       SizedBox(height: 8.h),
                       PTextField(
                         focusNode: checkPassFocusNode,
-                        hintText: "Confirm password",
+                        hintText: 'auth.confirm_password'.tr(),
                         isObscured: true,
                         textInputType: TextInputType.visiblePassword,
                         controller: passCheckController,
                         validator: (inputText) {
                           return inputText != passController.text
-                              ? "Passwords do not match"
+                              ? 'auth.passwords_dont_match'.tr()
                               : null;
                         },
                         onSubmitted: (input) => submit(context),
@@ -155,7 +156,7 @@ class SignupScreen extends StatelessWidget {
                         },
                         builder: (context, state) {
                           return PButton(
-                            title: "Sign up",
+                            title: 'auth.sign_up'.tr(),
                             style: PStyle.primary,
                             isFitWidth: true,
                             height: 52.h,
@@ -170,14 +171,14 @@ class SignupScreen extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const PText(
-                            title: "Already have an account? ",
+                          PText(
+                            title: 'auth.have_account'.tr(),
                             size: PSize.textSM,
                             fontWeight: FontWeight.w400,
                             fontColor: Constants.gray900,
                           ),
                           PButton(
-                            title: "Login",
+                            title: 'auth.login'.tr(),
                             style: PStyle.link,
                             fontWeight: FontWeight.w500,
                             buttonSizeStyle: PButtonSizeStyle.buttonSM,
@@ -185,7 +186,8 @@ class SignupScreen extends StatelessWidget {
                               Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute<void>(
-                                      settings: const RouteSettings(name: 'Login'),
+                                      settings:
+                                          const RouteSettings(name: 'Login'),
                                       builder: (context) =>
                                           const LoginScreen()));
                             },

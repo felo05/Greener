@@ -57,28 +57,30 @@ void main() {
     });
 
     test('asks the wrapped repository once per plant', () async {
-      when(() => inner.getPlantDetails(7,
-              cancelToken: any(named: 'cancelToken')))
+      when(() =>
+              inner.getPlantDetails(7, cancelToken: any(named: 'cancelToken')))
           .thenAnswer((_) async => Right(details));
 
       await repo.getPlantDetails(7);
       final second = await repo.getPlantDetails(7);
 
       expect(second, const Right<Failure, PlantDetailsModel>(details));
-      verify(() => inner.getPlantDetails(7,
-          cancelToken: any(named: 'cancelToken'))).called(1);
+      verify(() =>
+              inner.getPlantDetails(7, cancelToken: any(named: 'cancelToken')))
+          .called(1);
     });
 
     test('does not cache failures', () async {
-      when(() => inner.getPlantDetails(7,
-              cancelToken: any(named: 'cancelToken')))
+      when(() =>
+              inner.getPlantDetails(7, cancelToken: any(named: 'cancelToken')))
           .thenAnswer((_) async => const Left(NetworkFailure()));
 
       await repo.getPlantDetails(7);
       await repo.getPlantDetails(7);
 
-      verify(() => inner.getPlantDetails(7,
-          cancelToken: any(named: 'cancelToken'))).called(2);
+      verify(() =>
+              inner.getPlantDetails(7, cancelToken: any(named: 'cancelToken')))
+          .called(2);
     });
 
     test('passes the cancel token through', () async {
@@ -97,8 +99,10 @@ void main() {
               cancelToken: any(named: 'cancelToken')))
           .thenAnswer((_) async => Right(plants));
 
-      await repo.getSimilarPlant(const QueryParametersModel(cycle: 'Perennial'));
-      await repo.getSimilarPlant(const QueryParametersModel(cycle: 'Perennial'));
+      await repo
+          .getSimilarPlant(const QueryParametersModel(cycle: 'Perennial'));
+      await repo
+          .getSimilarPlant(const QueryParametersModel(cycle: 'Perennial'));
       await repo.getSimilarPlant(const QueryParametersModel(cycle: 'Annual'));
 
       verify(() => inner.getSimilarPlant(any(),

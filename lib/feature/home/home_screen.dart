@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/constants.dart';
@@ -36,20 +37,21 @@ class HomeScreen extends StatelessWidget {
                   ),
                 );
               },
-              child: const IgnorePointer(
+              child: IgnorePointer(
                 child: PTextField(
-                  hintText: "Search",
+                  hintText: 'common.search'.tr(),
                   hideColor: true,
                   prefixIcon: Padding(
                     padding: EdgeInsets.all(14),
-                    child: PImage("Search", color: Constants.gray500),
+                    child:
+                        PImage('common.search'.tr(), color: Constants.gray500),
                   ),
                 ),
               ),
             ),
             SizedBox(height: 10.h),
-            const HorizontalProductsHeader(
-              text: "Categories",
+            HorizontalProductsHeader(
+              text: 'home.categories'.tr(),
               withSeeMore: false,
             ),
             SizedBox(height: 5.h),

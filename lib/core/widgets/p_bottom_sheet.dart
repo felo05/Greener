@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'dart:math';
 
 import 'package:greener/core/constants/constants.dart';
@@ -103,6 +104,7 @@ class PBottomSheet extends StatelessWidget {
                     PCircularButton(
                       onPressed: () => Navigator.pop(context),
                       imageName: 'close-medium',
+                      semanticLabel: 'common.close'.tr(),
                       size: PButtonSizeStyle.buttonSM,
                       style: PStyle.tertiary,
                       borderColor: Constants.gray300,

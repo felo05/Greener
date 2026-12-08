@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -78,7 +79,7 @@ class SearchRadioButtonsState extends State<SearchRadioButtons> {
                     const SizedBox(width: 6),
                     Flexible(
                       child: PText(
-                        title: topic.label,
+                        title: topic.label.tr(),
                         size: PSize.textSM,
                         fontColor:
                             isSelected ? Constants.brand600 : Constants.gray800,

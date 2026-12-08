@@ -24,6 +24,9 @@ class PCircularButton extends StatelessWidget {
   final Color? imageColor;
   final String? imageName;
 
+  /// What the button does, for screen readers (it shows only an icon).
+  final String? semanticLabel;
+
   const PCircularButton({
     super.key,
     required this.onPressed,
@@ -39,6 +42,7 @@ class PCircularButton extends StatelessWidget {
     this.disableDelay = true,
     this.padding,
     this.imageName,
+    this.semanticLabel,
     this.backgroundColor,
     this.badgeWidget,
     this.imageColor,
@@ -126,12 +130,21 @@ class PCircularButton extends StatelessWidget {
       ),
     );
 
+    final labelled = Semantics(
+      button: true,
+      enabled: onPressed != null && !isDisabled,
+      label: semanticLabel,
+      child: semanticLabel == null
+          ? buttonWidget
+          : Tooltip(message: semanticLabel!, child: buttonWidget),
+    );
+
     // Wrap with Badge if badgeWidget is provided
     if (badgeWidget != null) {
       return Stack(
         clipBehavior: Clip.none,
         children: [
-          buttonWidget,
+          labelled,
           Positioned(
             bottom: 0,
             right: 0,
@@ -141,7 +154,7 @@ class PCircularButton extends StatelessWidget {
       );
     }
 
-    return buttonWidget;
+    return labelled;
   }
 }
 

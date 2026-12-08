@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,8 +9,10 @@ class PExpandableText extends StatefulWidget {
   final TextStyle textStyle;
   final int maxLines;
   final Color linkColor;
-  final String showMoreLabel;
-  final String showLessLabel;
+
+  /// Defaults to the translated "Show more" / "Show less".
+  final String? showMoreLabel;
+  final String? showLessLabel;
 
   const PExpandableText({
     super.key,
@@ -17,8 +20,8 @@ class PExpandableText extends StatefulWidget {
     required this.textStyle,
     this.maxLines = 4,
     required this.linkColor,
-    this.showMoreLabel = 'Show more',
-    this.showLessLabel = 'Show less',
+    this.showMoreLabel,
+    this.showLessLabel,
   });
 
   @override
@@ -27,6 +30,9 @@ class PExpandableText extends StatefulWidget {
 
 class _PExpandableTextState extends State<PExpandableText> {
   static const _ellipsis = '… ';
+
+  String get _showMore => widget.showMoreLabel ?? 'common.show_more'.tr();
+  String get _showLess => widget.showLessLabel ?? 'common.show_less'.tr();
 
   bool _expanded = false;
   late final TapGestureRecognizer _toggleRecognizer = TapGestureRecognizer()
@@ -79,7 +85,7 @@ class _PExpandableTextState extends State<PExpandableText> {
         final linkPainter = TextPainter(
           text: TextSpan(children: [
             TextSpan(text: _ellipsis, style: style),
-            TextSpan(text: widget.showMoreLabel, style: linkStyle),
+            TextSpan(text: _showMore, style: linkStyle),
           ]),
           textDirection: textDirection,
           textScaler: textScaler,
@@ -109,7 +115,7 @@ class _PExpandableTextState extends State<PExpandableText> {
           TextSpan(children: [
             body,
             TextSpan(
-              text: _expanded ? widget.showLessLabel : widget.showMoreLabel,
+              text: _expanded ? _showLess : _showMore,
               style: linkStyle,
               recognizer: _toggleRecognizer,
             ),

@@ -29,7 +29,7 @@ class PlantDetailsRepository implements IPlantDetailsRepository {
       );
 
       if (response.data == null) {
-        return const Left(ServerFailure('No plant details received'));
+        return const Left(ServerFailure('errors.no_details'));
       }
 
       PlantDetailsModel plant = PlantDetailsModel.fromJson(response.data);
@@ -45,7 +45,7 @@ class PlantDetailsRepository implements IPlantDetailsRepository {
     } catch (e, stack) {
       return Left(await _crashlytics.reportFailure(e, stack,
           reason: 'Could not load plant $plantId details',
-          fallbackMessage: 'Failed to load plant details'));
+          fallbackMessage: 'errors.details_failed'));
     }
   }
 
@@ -74,14 +74,14 @@ class PlantDetailsRepository implements IPlantDetailsRepository {
         cancelToken: cancelToken,
       );
       if (response.data == null) {
-        return const Left(ServerFailure('No similar plants found'));
+        return const Left(ServerFailure('errors.no_similar'));
       }
 
       return Right(PlantModel.fromJson(response.data));
     } catch (e, stack) {
       return Left(await _crashlytics.reportFailure(e, stack,
           reason: 'Could not load similar plants',
-          fallbackMessage: 'Failed to load similar plants'));
+          fallbackMessage: 'errors.similar_failed'));
     }
   }
 }

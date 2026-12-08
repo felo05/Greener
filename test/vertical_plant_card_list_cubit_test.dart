@@ -18,7 +18,8 @@ class _FakeRepo extends IVerticalPlantCardListRepository {
 
   @override
   Future<Either<Failure, PlantModel>> getPlantsByCategory(
-      QueryParametersModel q, {CancelToken? cancelToken}) async {
+      QueryParametersModel q,
+      {CancelToken? cancelToken}) async {
     final page = q.page!;
     requested.add(page);
     final ids = pages[page];
@@ -42,7 +43,10 @@ void main() {
   const query = QueryParametersModel(indoor: 1);
 
   test('stops at last_page even when a page is short', () async {
-    final repo = _FakeRepo({1: [1, 2], 2: [3]});
+    final repo = _FakeRepo({
+      1: [1, 2],
+      2: [3]
+    });
     final cubit = VerticalPlantCardListCubit(repo);
 
     await cubit.loadPlants(query);
@@ -56,7 +60,10 @@ void main() {
   });
 
   test('failed next page keeps the list and can be retried', () async {
-    final pages = <int, List<int>?>{1: [1, 2], 2: null};
+    final pages = <int, List<int>?>{
+      1: [1, 2],
+      2: null
+    };
     final repo = _FakeRepo(pages, lastPage: 2);
     final cubit = VerticalPlantCardListCubit(repo);
 
@@ -74,7 +81,11 @@ void main() {
   });
 
   test('drops duplicates and skips pages that add nothing', () async {
-    final repo = _FakeRepo({1: [1, 2], 2: [2], 3: [3]});
+    final repo = _FakeRepo({
+      1: [1, 2],
+      2: [2],
+      3: [3]
+    });
     final cubit = VerticalPlantCardListCubit(repo);
 
     await cubit.loadPlants(query);
@@ -84,7 +95,10 @@ void main() {
   });
 
   test('showFirstPage continues from page 2', () async {
-    final repo = _FakeRepo({1: [1], 2: [2]});
+    final repo = _FakeRepo({
+      1: [1],
+      2: [2]
+    });
     final cubit = VerticalPlantCardListCubit(repo);
 
     await cubit.showFirstPage(
@@ -101,7 +115,10 @@ void main() {
   });
 
   test('failed refresh keeps the current list', () async {
-    final pages = <int, List<int>?>{1: [1], 2: [2]};
+    final pages = <int, List<int>?>{
+      1: [1],
+      2: [2]
+    };
     final repo = _FakeRepo(pages, lastPage: 2);
     final cubit = VerticalPlantCardListCubit(repo);
 

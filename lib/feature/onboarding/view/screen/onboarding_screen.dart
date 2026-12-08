@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -62,13 +63,22 @@ class _OnboardingBodyState extends State<OnboardingBody> {
 
   @override
   Widget build(BuildContext context) {
-    const List<String> title = ["Welcome to Greener", "Grow Together"];
-    const List<String> body = [
-      "Discover a world of sustainable living. Greener helps you make eco-friendly choices every day, for a better tomorrow.",
-      "Join our community and grow together. Track your progress, share your journey, and inspire others to live greener."
+    final List<String> title = [
+      'onboarding.title_1'.tr(),
+      'onboarding.title_2'.tr()
     ];
-    const List<String> nextButton = ["Next", "Get Started"];
-    const List<String> previousButton = ["Skip Intro", "Go Back"];
+    final List<String> body = [
+      'onboarding.body_1'.tr(),
+      'onboarding.body_2'.tr()
+    ];
+    final List<String> nextButton = [
+      'onboarding.next'.tr(),
+      'onboarding.get_started'.tr()
+    ];
+    final List<String> previousButton = [
+      'onboarding.skip'.tr(),
+      'onboarding.go_back'.tr()
+    ];
     final IStorageService storageService = sl<IStorageService>();
 
     final isShort = MediaQuery.sizeOf(context).height < 500;

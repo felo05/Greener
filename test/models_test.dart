@@ -48,7 +48,10 @@ void main() {
   test('PlantModel keeps raw count and page info', () {
     final model = PlantModel.fromJson(<String, dynamic>{
       'data': [
-        {'id': 1, 'sunlight': ['full sun']},
+        {
+          'id': 1,
+          'sunlight': ['full sun']
+        },
         {'id': 2, 'sunlight': 'Upgrade Plans To Premium/Supreme'},
       ],
       'current_page': 1,
@@ -61,7 +64,9 @@ void main() {
 
   group('PageInfo.isLastPage', () {
     test('uses last_page when known', () {
-      expect(const PageInfo(currentPage: 3, lastPage: 3).isLastPage(rawItemCount: 30),
+      expect(
+          const PageInfo(currentPage: 3, lastPage: 3)
+              .isLastPage(rawItemCount: 30),
           isTrue);
     });
     test('falls back to item counts', () {

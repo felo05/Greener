@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:greener/core/constants/constants.dart';
 
@@ -28,7 +29,7 @@ class HorizontalProductsHeader extends StatelessWidget {
         ),
         withSeeMore
             ? PButton(
-                title: "See more",
+                title: 'common.see_more'.tr(),
                 style: PStyle.link,
                 fontWeight: FontWeight.w500,
                 buttonSizeStyle: PButtonSizeStyle.buttonLG,

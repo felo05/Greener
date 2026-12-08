@@ -55,7 +55,8 @@ void main() {
       final cancelled = DioException(
           requestOptions: RequestOptions(), type: DioExceptionType.cancel);
       expect(mapExceptionToFailure(cancelled), isA<CancelledFailure>());
-      expect(mapExceptionToFailure(TimeoutException('t')), isA<NetworkFailure>());
+      expect(
+          mapExceptionToFailure(TimeoutException('t')), isA<NetworkFailure>());
       expect(mapExceptionToFailure(StateError('x')), isA<UnexpectedFailure>());
     });
   });
@@ -98,11 +99,15 @@ void main() {
     }
 
     test('a failing care-guide request does not fail the details', () async {
-      stubGet('/details/', () async =>
-          _ok({'id': 9, 'common_name': 'Fern', 'care-guides': 'https://g/9'}));
-      stubGet('https://g/', () async => throw DioException(
-          requestOptions: RequestOptions(),
-          type: DioExceptionType.connectionError));
+      stubGet(
+          '/details/',
+          () async => _ok(
+              {'id': 9, 'common_name': 'Fern', 'care-guides': 'https://g/9'}));
+      stubGet(
+          'https://g/',
+          () async => throw DioException(
+              requestOptions: RequestOptions(),
+              type: DioExceptionType.connectionError));
 
       final result = await repo.getPlantDetails(9);
 
@@ -112,9 +117,11 @@ void main() {
     });
 
     test('maps network errors to a Failure instead of throwing', () async {
-      stubGet('/details/', () async => throw DioException(
-          requestOptions: RequestOptions(),
-          type: DioExceptionType.receiveTimeout));
+      stubGet(
+          '/details/',
+          () async => throw DioException(
+              requestOptions: RequestOptions(),
+              type: DioExceptionType.receiveTimeout));
 
       final result = await repo.getPlantDetails(9);
 
@@ -139,8 +146,7 @@ void main() {
 
     test('imageMimeType detects common formats from the file signature', () {
       Uint8List b(List<int> bytes) => Uint8List.fromList(bytes);
-      expect(imageMimeType(b([0x89, 0x50, 0x4E, 0x47, 0, 0])),
-          'image/png');
+      expect(imageMimeType(b([0x89, 0x50, 0x4E, 0x47, 0, 0])), 'image/png');
       expect(
           imageMimeType(b([
             0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, //
@@ -159,11 +165,9 @@ void main() {
 
   test('profile pictures go under users/{uid}/ with a matching extension', () {
     // storage.rules only let the owner write under users/{uid}/.
-    expect(
-        ApiService.profileImagePath('u1', 42, 'image/png'),
+    expect(ApiService.profileImagePath('u1', 42, 'image/png'),
         'users/u1/profile_42.png');
-    expect(
-        ApiService.profileImagePath('u1', 42, 'image/jpeg'),
+    expect(ApiService.profileImagePath('u1', 42, 'image/jpeg'),
         'users/u1/profile_42.jpeg');
   });
 

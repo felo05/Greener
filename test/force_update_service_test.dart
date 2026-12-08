@@ -23,7 +23,8 @@ void main() {
 
   group('compareVersions', () {
     test('compares each part numerically, not as text', () {
-      expect(ForceUpdateService.compareVersions('1.9.0', '1.10.0'), lessThan(0));
+      expect(
+          ForceUpdateService.compareVersions('1.9.0', '1.10.0'), lessThan(0));
       expect(ForceUpdateService.compareVersions('2.0.0', '1.99.99'),
           greaterThan(0));
       expect(ForceUpdateService.compareVersions('1.2.3', '1.2.3'), 0);

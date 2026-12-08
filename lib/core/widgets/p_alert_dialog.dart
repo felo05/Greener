@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/constants.dart';
@@ -146,8 +147,8 @@ class PAlertDialog extends StatelessWidget {
     required BuildContext context,
     required String title,
     required String body,
-    String cancelText = 'Cancel',
-    String confirmText = 'Confirm',
+    String? cancelText,
+    String? confirmText,
     VoidCallback? onCancel,
     VoidCallback? onConfirm,
   }) {
@@ -155,8 +156,8 @@ class PAlertDialog extends StatelessWidget {
       context: context,
       title: title,
       body: body,
-      cancelText: cancelText,
-      confirmText: confirmText,
+      cancelText: cancelText ?? 'common.cancel'.tr(),
+      confirmText: confirmText ?? 'common.confirm'.tr(),
       onCancel: onCancel,
       onConfirm: onConfirm,
     );
@@ -188,7 +189,7 @@ class PAlertDialog extends StatelessWidget {
     required BuildContext context,
     required String title,
     required String body,
-    String confirmText = 'OK',
+    String? confirmText,
     VoidCallback? onConfirm,
   }) {
     return show(
@@ -196,7 +197,7 @@ class PAlertDialog extends StatelessWidget {
       title: title,
       body: body,
       cancelText: '',
-      confirmText: confirmText,
+      confirmText: confirmText ?? 'common.ok'.tr(),
       showCancelButton: false,
       onConfirm: onConfirm,
     );

@@ -70,9 +70,9 @@ final class SearchPage extends Equatable {
   factory SearchPage.from(SearchResults<Object?> results, Paginated paging) =>
       SearchPage(
         results,
-        isLastPage: paging.pageInfo
-                ?.isLastPage(rawItemCount: paging.rawItemCount) ??
-            paging.rawItemCount == 0,
+        isLastPage:
+            paging.pageInfo?.isLastPage(rawItemCount: paging.rawItemCount) ??
+                paging.rawItemCount == 0,
       );
 
   final SearchResults<Object?> results;

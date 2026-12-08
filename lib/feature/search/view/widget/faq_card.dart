@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/constants.dart';
@@ -23,7 +24,7 @@ class FaqCard extends StatelessWidget {
         iconColor: Constants.brand600,
         collapsedIconColor: Constants.brand600,
         title: PText(
-          title: faqData.question ?? 'No question available',
+          title: faqData.question ?? 'faq.no_question'.tr(),
           size: PSize.textMD,
           fontWeight: FontWeight.w600,
           fontColor: Constants.brand600,
@@ -62,7 +63,7 @@ class FaqCard extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: PExpandableText(
-              text: faqData.answer ?? 'No answer available',
+              text: faqData.answer ?? 'faq.no_answer'.tr(),
               maxLines: 6,
               linkColor: Constants.brand600,
               textStyle: getPTextStyle(PSize.textSM,

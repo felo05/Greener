@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -21,6 +22,9 @@ class FavoriteIcon extends StatelessWidget {
         context.select((FavoriteCubit c) => c.state.contains(plantData.id));
 
     return IconButton(
+      tooltip:
+          isFavorite ? 'plant.remove_favorite'.tr() : 'plant.add_favorite'.tr(),
+      isSelected: isFavorite,
       icon: Icon(
         isFavorite ? Icons.favorite : Icons.favorite_border,
         color: Colors.red,

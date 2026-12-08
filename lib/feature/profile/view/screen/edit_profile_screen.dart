@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -36,15 +37,15 @@ class EditProfileScreen extends StatelessWidget {
       backgroundColor: Constants.whiteBackground,
       appBar: CustomAppBar(
         isBackButton: true,
-        title: 'Edit Profile',
+        title: 'profile.edit'.tr(),
         onBackPressed: () {
           if (user.name != _nameController.text) {
             PAlertDialog.showConfirmation(
               context: context,
-              title: 'Discard Changes',
-              body: 'Are you sure you want to discard changes?',
-              cancelText: 'Close',
-              confirmText: 'Discard',
+              title: 'profile.discard_title'.tr(),
+              body: 'profile.discard_body'.tr(),
+              cancelText: 'common.close'.tr(),
+              confirmText: 'common.discard'.tr(),
               onConfirm: () {
                 _nameController.dispose();
                 Navigator.pop(context);
@@ -76,15 +77,15 @@ class EditProfileScreen extends StatelessWidget {
                     padding: EdgeInsets.symmetric(horizontal: 20.w),
                     child: PTextField(
                       controller: _nameController,
-                      hintText: 'Name',
+                      hintText: 'auth.name'.tr(),
                       textInputType: TextInputType.text,
                       validator: (value) {
                         if (value == null ||
                             value.isEmpty ||
                             value.length < 3) {
-                          return 'Please enter a valid name';
+                          return 'profile.enter_valid_name'.tr();
                         } else if (value == user.name && image == null) {
-                          return 'Please enter a new name';
+                          return 'profile.enter_new_name'.tr();
                         }
                         return null;
                       },
@@ -108,7 +109,7 @@ class EditProfileScreen extends StatelessWidget {
                         return Padding(
                           padding: EdgeInsets.all(12.0.r),
                           child: PButton(
-                            title: "Save Changes",
+                            title: 'profile.save_changes'.tr(),
                             style: PStyle.primary,
                             isFitWidth: true,
                             height: 52.h,

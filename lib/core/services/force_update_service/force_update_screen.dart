@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:greener/core/constants/constants.dart';
 import 'package:greener/core/services/force_update_service/i_force_update_service.dart';
 import 'package:greener/core/widgets/p_button.dart';
@@ -46,8 +47,8 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
       if (!opened && mounted) {
         // Show error if store couldn't be opened
         await ToastersUtil.showFailed(
-          msg:
-              'Could not open the ${widget._forceUpdateService.storeName}. Please update manually.',
+          msg: 'force_update.open_failed'
+              .tr(args: [widget._forceUpdateService.storeName]),
           dismissDuration: 4,
         );
       }
@@ -92,8 +93,8 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                   SizedBox(height: 32.h),
 
                   // Update Required Title
-                  const PText(
-                    title: 'Update Required',
+                  PText(
+                    title: 'force_update.title'.tr(),
                     size: PSize.displayXS,
                     fontWeight: FontWeight.w700,
                     fontColor: Constants.brand600,
@@ -103,7 +104,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
 
                   // Update Message
                   PText(
-                    title: updateMessage,
+                    title: updateMessage.tr(),
                     size: PSize.textMD,
                     fontWeight: FontWeight.w400,
                     fontColor: Constants.gray700,
@@ -122,7 +123,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                     child: Column(
                       children: [
                         _buildVersionRow(
-                          'Current Version',
+                          'force_update.current_version'.tr(),
                           _currentVersion.isNotEmpty ? _currentVersion : '...',
                           Constants.warning600,
                         ),
@@ -130,7 +131,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                         const Divider(height: 1, color: Constants.gray300),
                         SizedBox(height: 8.h),
                         _buildVersionRow(
-                          'Required Version',
+                          'force_update.required_version'.tr(),
                           _minimumVersion.isNotEmpty ? _minimumVersion : '...',
                           Constants.brand700,
                         ),
@@ -141,7 +142,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
 
                   // Update Button
                   PButton(
-                    title: 'Update Now',
+                    title: 'force_update.update_now'.tr(),
                     leftIcon: Icons.system_update,
                     style: PStyle.primary,
                     isFitWidth: true,
@@ -155,7 +156,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
 
                   // Store Info
                   PText(
-                    title: 'You will be redirected to $storeName',
+                    title: 'force_update.redirected'.tr(args: [storeName]),
                     size: PSize.textXS,
                     fontWeight: FontWeight.w400,
                     fontColor: Constants.gray600,

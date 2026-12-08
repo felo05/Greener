@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../plant_collection/view/plant_collection_screen.dart';
@@ -8,9 +9,9 @@ class FavoriteScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const PlantCollectionScreen<FavoriteCubit>(
-      title: 'Favorite',
-      emptyTitle: 'No favorite plants yet',
+    return PlantCollectionScreen<FavoriteCubit>(
+      title: 'nav.favorite'.tr(),
+      emptyTitle: 'collections.favorites_empty'.tr(),
     );
   }
 }

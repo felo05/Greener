@@ -61,7 +61,7 @@ class ApiService implements IApiService {
       onError: (Object e) => handler.reject(DioException(
         requestOptions: options,
         error: e,
-        message: 'Could not load the plant service configuration',
+        message: 'errors.config_failed',
       )),
     );
   }
@@ -161,7 +161,9 @@ class ApiService implements IApiService {
     }
     // pathSegments are decoded: users%2Fu1%2Fa.jpg is one segment.
     final segments = uri.pathSegments;
-    if (segments.length != 5 || segments[0] != 'v0' || segments[1] != 'b' ||
+    if (segments.length != 5 ||
+        segments[0] != 'v0' ||
+        segments[1] != 'b' ||
         segments[3] != 'o') {
       return null;
     }

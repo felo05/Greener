@@ -68,12 +68,14 @@ void main() {
     }
 
     testWidgets('leaves phones edge to edge', (tester) async {
-      expect(await childSize(tester, const Size(360, 640)), const Size(360, 640));
+      expect(
+          await childSize(tester, const Size(360, 640)), const Size(360, 640));
     });
 
     testWidgets('caps the width but keeps the full height on tablets',
         (tester) async {
-      expect(await childSize(tester, const Size(1000, 800)), const Size(480, 800));
+      expect(
+          await childSize(tester, const Size(1000, 800)), const Size(480, 800));
     });
   });
 
@@ -107,7 +109,8 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(page());
       expect(tester.takeException(), isNull);
-      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -200));
+      await tester.drag(
+          find.byType(SingleChildScrollView), const Offset(0, -200));
       await tester.pump();
       expect(tester.getBottomLeft(find.byKey(const Key('bottom'))).dy, 360);
     });

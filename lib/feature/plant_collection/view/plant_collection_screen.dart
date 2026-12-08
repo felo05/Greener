@@ -1,11 +1,12 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/constants.dart';
 import '../../../core/widgets/custom_app_bar.dart';
 import '../../../core/widgets/loading_indicator.dart';
-import '../../../core/widgets/p_button.dart';
 import '../../../core/widgets/p_circular_button.dart';
+import '../../../core/widgets/p_error_view.dart';
 import '../../../core/widgets/p_max_width.dart';
 import '../../../core/widgets/p_text.dart';
 import '../../../core/widgets/vertical_card_list.dart';
@@ -35,12 +36,13 @@ class PlantCollectionScreen<C extends PlantCollectionCubit>
     final cubit = context.read<C>();
     return Scaffold(
       appBar: CustomAppBar(
-        title: title,
+        title: title.tr(),
         actions: [
           PCircularButton(
             size: PButtonSizeStyle.buttonMD,
             style: PStyle.tertiary,
             imageName: 'refresh',
+            semanticLabel: 'common.refresh'.tr(),
             imageColor: Constants.gray700,
             onPressed: cubit.load,
           ),
@@ -51,8 +53,8 @@ class PlantCollectionScreen<C extends PlantCollectionCubit>
           PlantCollectionInitial() ||
           PlantCollectionLoading() =>
             const LoadingIndicator(),
-          PlantCollectionError(:final message) =>
-            _refreshable(cubit, _ErrorMessage(message, onRetry: cubit.load)),
+          PlantCollectionError(:final message) => _refreshable(
+              cubit, PErrorView(message: message, onRetry: cubit.load)),
           PlantCollectionLoaded(:final plants) when plants.isEmpty =>
             _refreshable(cubit, _emptyMessage()),
           PlantCollectionLoaded(:final plants) => RefreshIndicator(
@@ -81,7 +83,7 @@ class PlantCollectionScreen<C extends PlantCollectionCubit>
             const SizedBox(height: 16),
           ],
           PText(
-            title: emptyTitle,
+            title: emptyTitle.tr(),
             size: PSize.displayXS,
             fontWeight: FontWeight.w500,
             fontColor: Constants.brand600,
@@ -90,7 +92,7 @@ class PlantCollectionScreen<C extends PlantCollectionCubit>
           if (emptySubtitle != null) ...[
             const SizedBox(height: 8),
             PText(
-              title: emptySubtitle!,
+              title: emptySubtitle!.tr(),
               size: PSize.textMD,
               fontWeight: FontWeight.w400,
               fontColor: Constants.gray500,
@@ -99,31 +101,4 @@ class PlantCollectionScreen<C extends PlantCollectionCubit>
           ],
         ],
       );
-}
-
-class _ErrorMessage extends StatelessWidget {
-  const _ErrorMessage(this.message, {required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Icon(Icons.error_outline, size: 64, color: Constants.error500),
-        const SizedBox(height: 16),
-        PText(
-          title: message,
-          size: PSize.textMD,
-          fontWeight: FontWeight.w400,
-          fontColor: Constants.error600,
-          alignText: TextAlign.center,
-        ),
-        const SizedBox(height: 16),
-        PButton(title: 'Retry', style: PStyle.primary, onPressed: onRetry),
-      ],
-    );
-  }
 }

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/widgets/custom_network_image.dart';
@@ -23,7 +24,7 @@ class DiseaseCard extends StatelessWidget {
                 insetPadding: EdgeInsets.all(20.r),
                 scrollable: true,
                 title: PText(
-                  title: diseaseData.commonName ?? 'Disease',
+                  title: diseaseData.commonName ?? 'disease.default_title'.tr(),
                   size: PSize.textXL,
                   fontWeight: FontWeight.w700,
                   fontColor: Constants.gray900,
@@ -48,7 +49,7 @@ class DiseaseCard extends StatelessWidget {
                 ),
                 actions: [
                   PButton(
-                    title: 'Close',
+                    title: 'common.close'.tr(),
                     style: PStyle.link,
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -115,8 +116,8 @@ class DiseaseCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (diseaseData.commonName != null) ...[
-          const PText(
-            title: "Common name",
+          PText(
+            title: 'disease.common_name'.tr(),
             size: PSize.textLG,
             fontWeight: FontWeight.w700,
             fontColor: Constants.gray900,
@@ -129,8 +130,8 @@ class DiseaseCard extends StatelessWidget {
           )
         ],
         if (diseaseData.scientificName != null) ...[
-          const PText(
-            title: "Scientific name",
+          PText(
+            title: 'disease.scientific_name'.tr(),
             size: PSize.textLG,
             fontWeight: FontWeight.w700,
             fontColor: Constants.gray900,
@@ -144,8 +145,8 @@ class DiseaseCard extends StatelessWidget {
         ],
         if (diseaseData.otherName != null &&
             diseaseData.otherName!.isNotEmpty) ...[
-          const PText(
-            title: "Other names",
+          PText(
+            title: 'disease.other_names'.tr(),
             size: PSize.textLG,
             fontWeight: FontWeight.w700,
             fontColor: Constants.gray900,
@@ -158,8 +159,8 @@ class DiseaseCard extends StatelessWidget {
           )
         ],
         if (diseaseData.family != null) ...[
-          const PText(
-            title: "Family",
+          PText(
+            title: 'disease.family'.tr(),
             size: PSize.textLG,
             fontWeight: FontWeight.w700,
             fontColor: Constants.gray900,
@@ -172,8 +173,8 @@ class DiseaseCard extends StatelessWidget {
           ),
         ],
         if (diseaseData.hosts != null && diseaseData.hosts!.isNotEmpty) ...[
-          const PText(
-            title: "Hosts",
+          PText(
+            title: 'disease.hosts'.tr(),
             size: PSize.textLG,
             fontWeight: FontWeight.w700,
             fontColor: Constants.gray900,
@@ -203,8 +204,8 @@ class DiseaseCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const PText(
-          title: "Descriptions",
+        PText(
+          title: 'disease.descriptions'.tr(),
           size: PSize.textLG,
           fontWeight: FontWeight.w700,
           fontColor: Constants.gray900,
@@ -241,8 +242,8 @@ class DiseaseCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const PText(
-          title: "Solutions",
+        PText(
+          title: 'disease.solutions'.tr(),
           size: PSize.textLG,
           fontWeight: FontWeight.w700,
           fontColor: Constants.gray900,

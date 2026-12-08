@@ -54,8 +54,8 @@ void main() {
 
       expect(states, [
         isA<PlantDetailsLoadingState>(),
-        isA<PlantDetailsSuccessState>().having(
-            (s) => s.plantDetailsModel.id, 'id', 5),
+        isA<PlantDetailsSuccessState>()
+            .having((s) => s.plantDetailsModel.id, 'id', 5),
       ]);
     });
 
@@ -64,8 +64,10 @@ void main() {
 
       await cubit.getPlantDetails(5);
 
-      expect(cubit.state,
-          isA<PlantDetailsErrorState>().having((s) => s.message, 'msg', 'offline'));
+      expect(
+          cubit.state,
+          isA<PlantDetailsErrorState>()
+              .having((s) => s.message, 'msg', 'offline'));
     });
 
     test('retry reloads the last plant', () async {
@@ -75,16 +77,17 @@ void main() {
       stubDetails((id) async => Right(PlantDetailsModel(id: id)));
       await cubit.retry();
 
-      verify(() => repo.getPlantDetails(5,
-          cancelToken: any(named: 'cancelToken'))).called(2);
+      verify(() =>
+              repo.getPlantDetails(5, cancelToken: any(named: 'cancelToken')))
+          .called(2);
       expect(cubit.state, isA<PlantDetailsSuccessState>());
     });
 
     test('retry before any load does nothing', () async {
       await cubit.retry();
 
-      verifyNever(() => repo.getPlantDetails(any(),
-          cancelToken: any(named: 'cancelToken')));
+      verifyNever(() =>
+          repo.getPlantDetails(any(), cancelToken: any(named: 'cancelToken')));
       expect(cubit.state, isA<PlantDetailsInitial>());
     });
 
@@ -96,7 +99,9 @@ void main() {
           cancelToken: any(named: 'cancelToken'))).thenAnswer((inv) {
         tokens.add(inv.namedArguments[#cancelToken] as CancelToken);
         final id = inv.positionalArguments.first as int;
-        return id == 1 ? slow.future : Future.value(Right(PlantDetailsModel(id: id)));
+        return id == 1
+            ? slow.future
+            : Future.value(Right(PlantDetailsModel(id: id)));
       });
 
       final first = cubit.getPlantDetails(1);
@@ -161,8 +166,10 @@ void main() {
       const query = QueryParametersModel(cycle: 'Annual');
       stubSimilar(() async => const Left(ServerFailure('boom')));
       await cubit.getRelatedPlants(query);
-      expect(cubit.state,
-          isA<SimilarPlantsErrorState>().having((s) => s.message, 'msg', 'boom'));
+      expect(
+          cubit.state,
+          isA<SimilarPlantsErrorState>()
+              .having((s) => s.message, 'msg', 'boom'));
 
       stubSimilar(() async => Right(PlantModel(data: [])));
       await cubit.retry();
@@ -213,8 +220,10 @@ void main() {
 
       await cubit.signupWithEmailAndPassword(user: UserModel(), password: 'x');
 
-      expect(cubit.state,
-          isA<SignupErrorState>().having((s) => s.message, 'msg', 'Email in use'));
+      expect(
+          cubit.state,
+          isA<SignupErrorState>()
+              .having((s) => s.message, 'msg', 'Email in use'));
     });
   });
 }

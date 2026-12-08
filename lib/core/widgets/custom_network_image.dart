@@ -10,15 +10,19 @@ class CustomNetworkImage extends StatelessWidget {
     required this.image,
     this.fit,
     this.width,
+    this.semanticLabel,
   });
   final double? width;
   final double? height;
   final String image;
   final BoxFit? fit;
 
+  /// Read by screen readers. Null: the image is decorative and skipped.
+  final String? semanticLabel;
+
   @override
   Widget build(BuildContext context) {
-    return CachedNetworkImage(
+    final picture = CachedNetworkImage(
       imageUrl: image,
       width: width ?? double.infinity,
       height: height?.h,
@@ -30,5 +34,10 @@ class CustomNetworkImage extends StatelessWidget {
       errorWidget: (context, url, error) =>
           const Center(child: Icon(Icons.error)),
     );
+    final label = semanticLabel;
+    return label == null
+        ? ExcludeSemantics(child: picture)
+        : Semantics(
+            image: true, label: label, child: ExcludeSemantics(child: picture));
   }
 }

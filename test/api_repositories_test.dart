@@ -129,8 +129,8 @@ void main() {
 
       final result = await repo.getPlantsByCategory(QueryParametersModel());
 
-      result.fold((f) => expect(f, isA<ServerFailure>()),
-          (_) => fail('expected Left'));
+      result.fold(
+          (f) => expect(f, isA<ServerFailure>()), (_) => fail('expected Left'));
     });
 
     test('maps request errors to a Failure', () async {

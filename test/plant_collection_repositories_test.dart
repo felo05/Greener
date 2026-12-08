@@ -65,8 +65,8 @@ void main() {
     });
 
     test('add stores the plant with added_at under the user', () async {
-      final saved = _right(
-          await repo.add(const PlantData(id: 7, commonName: 'Rose')));
+      final saved =
+          _right(await repo.add(const PlantData(id: 7, commonName: 'Rose')));
 
       expect(saved, const PlantData(id: 7, commonName: 'Rose'));
       final entry = db.data['users/u1/favorites/7']!;
@@ -166,23 +166,24 @@ void main() {
 
     test('a new plant gets a schedule, cached for everyone, and a reminder',
         () async {
-      final saved = _right(
-          await repo.add(const PlantData(id: 3, commonName: 'Basil')));
+      final saved =
+          _right(await repo.add(const PlantData(id: 3, commonName: 'Basil')));
 
       expect(saved.notification, _schedule);
       expect(db.data['plant/3']?['notification'], _schedule);
       expect(db.data['users/u1/garden/3']?['notification'], _schedule);
-      final reminder = verify(() => notifications.addPlantReminder(captureAny()))
-          .captured
-          .single as Map<String, dynamic>;
+      final reminder =
+          verify(() => notifications.addPlantReminder(captureAny()))
+              .captured
+              .single as Map<String, dynamic>;
       expect(reminder, {..._schedule, 'id': 3, 'common_name': 'Basil'});
     });
 
     test('uses the cached schedule instead of asking the AI again', () async {
       db.data['plant/3'] = _plantDoc(3, 'Basil', schedule: {'cached': true});
 
-      final saved = _right(
-          await repo.add(const PlantData(id: 3, commonName: 'Basil')));
+      final saved =
+          _right(await repo.add(const PlantData(id: 3, commonName: 'Basil')));
 
       verifyNever(() => ai.getPlantCareSchedule(any()));
       expect(saved.notification, {'cached': true});
@@ -196,7 +197,8 @@ void main() {
 
       expect(result.isRight(), isTrue);
       expect(db.data.containsKey('users/u1/garden/3'), isTrue);
-      expect(crashlytics.nonFatalReasons, ['garden hook failed after adding 3']);
+      expect(
+          crashlytics.nonFatalReasons, ['garden hook failed after adding 3']);
     });
 
     test('a refused write schedules nothing', () async {
@@ -231,10 +233,10 @@ void main() {
 
       await repo.getPlants();
 
-      final reminders = verify(
-              () => notifications.addPlantReminders(captureAny()))
-          .captured
-          .single as List<Map<String, dynamic>>;
+      final reminders =
+          verify(() => notifications.addPlantReminders(captureAny()))
+              .captured
+              .single as List<Map<String, dynamic>>;
       expect(reminders, [
         {..._schedule, 'id': 3, 'common_name': 'Basil'},
       ]);

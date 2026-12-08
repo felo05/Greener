@@ -52,7 +52,7 @@ class PlantCollectionRepository implements IPlantCollectionRepository {
   @override
   Future<Either<Failure, List<PlantData>>> getPlants() async {
     final uid = _storageService.getId();
-    if (uid == null) return const Left(AuthFailure('You are not logged in'));
+    if (uid == null) return const Left(AuthFailure('errors.not_logged_in'));
 
     try {
       await _migrateOnce(uid);
@@ -66,17 +66,17 @@ class PlantCollectionRepository implements IPlantCollectionRepository {
     } catch (e, stack) {
       return Left(await _crashlytics.reportFailure(e, stack,
           reason: 'Could not load the ${collection.name} list',
-          fallbackMessage: 'Could not load your ${collection.label}'));
+          fallbackMessage: 'errors.load_${collection.name}'));
     }
   }
 
   @override
   Future<Either<Failure, PlantData>> add(PlantData plant) async {
     final uid = _storageService.getId();
-    if (uid == null) return const Left(AuthFailure('You are not logged in'));
+    if (uid == null) return const Left(AuthFailure('errors.not_logged_in'));
     final id = plant.id;
     if (id == null) {
-      return const Left(UnexpectedFailure('This plant has no id'));
+      return const Left(UnexpectedFailure('errors.plant_no_id'));
     }
 
     try {
@@ -90,14 +90,14 @@ class PlantCollectionRepository implements IPlantCollectionRepository {
     } catch (e, stack) {
       return Left(await _crashlytics.reportFailure(e, stack,
           reason: 'Could not add $id to ${collection.name}',
-          fallbackMessage: 'Could not add to your ${collection.label}'));
+          fallbackMessage: 'errors.add_${collection.name}'));
     }
   }
 
   @override
   Future<Either<Failure, Unit>> remove(int plantId) async {
     final uid = _storageService.getId();
-    if (uid == null) return const Left(AuthFailure('You are not logged in'));
+    if (uid == null) return const Left(AuthFailure('errors.not_logged_in'));
 
     try {
       await _entries(uid).doc('$plantId').delete();
@@ -106,7 +106,7 @@ class PlantCollectionRepository implements IPlantCollectionRepository {
     } catch (e, stack) {
       return Left(await _crashlytics.reportFailure(e, stack,
           reason: 'Could not remove $plantId from ${collection.name}',
-          fallbackMessage: 'Could not remove from your ${collection.label}'));
+          fallbackMessage: 'errors.remove_${collection.name}'));
     }
   }
 

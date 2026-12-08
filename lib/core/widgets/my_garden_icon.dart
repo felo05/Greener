@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -21,6 +22,9 @@ class MyGardenIcon extends StatelessWidget {
         context.select((MyGardenCubit c) => c.state.contains(plantData.id));
 
     return IconButton(
+      tooltip:
+          isInGarden ? 'plant.remove_garden'.tr() : 'plant.add_garden'.tr(),
+      isSelected: isInGarden,
       icon: Icon(
         isInGarden ? Icons.eco : Icons.eco_outlined,
         color: Colors.green,

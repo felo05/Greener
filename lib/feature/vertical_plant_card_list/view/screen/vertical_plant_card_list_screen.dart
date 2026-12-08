@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:greener/core/widgets/p_max_width.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/constants.dart';
 import 'package:greener/core/widgets/loading_indicator.dart';
 import 'package:greener/core/widgets/p_button.dart';
+import 'package:greener/core/widgets/p_error_view.dart';
 import 'package:greener/core/widgets/p_text.dart';
 import 'package:greener/core/widgets/toasters_util.dart';
 import 'package:greener/core/widgets/vertical_card_list.dart';
@@ -139,33 +141,9 @@ class _VerticalPlantCardListContentState
       child: PFillScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.error_outline, size: 64.r, color: Constants.error400),
-              SizedBox(height: 16.h),
-              PText(
-                title: state.errorMessage,
-                size: PSize.textMD,
-                fontWeight: FontWeight.w400,
-                fontColor: Constants.error600,
-                alignText: TextAlign.center,
-              ),
-              SizedBox(height: 16.h),
-              PButton(
-                title: 'Retry',
-                leftIcon: Icons.refresh,
-                style: PStyle.primary,
-                onPressed: _onRefresh,
-              ),
-              SizedBox(height: 8.h),
-              const PText(
-                title: "Pull down to refresh",
-                size: PSize.textXS,
-                fontWeight: FontWeight.w400,
-                fontColor: Constants.gray500,
-              ),
-            ],
+          child: PErrorView(
+            message: state.errorMessage,
+            onRetry: () => _onRefresh(),
           ),
         ),
       ),
@@ -209,24 +187,24 @@ class _VerticalPlantCardListContentState
             children: [
               Icon(Icons.nature_people, size: 64.r, color: Constants.gray400),
               SizedBox(height: 16.h),
-              const PText(
-                title: "No plants found",
+              PText(
+                title: 'plant_list.no_plants'.tr(),
                 size: PSize.textLG,
                 fontWeight: FontWeight.w400,
                 fontColor: Constants.gray500,
                 alignText: TextAlign.center,
               ),
               SizedBox(height: 8.h),
-              const PText(
-                title: "Try adjusting your search criteria",
+              PText(
+                title: 'plant_list.adjust_search'.tr(),
                 size: PSize.textSM,
                 fontWeight: FontWeight.w400,
                 fontColor: Constants.gray500,
                 alignText: TextAlign.center,
               ),
               SizedBox(height: 16.h),
-              const PText(
-                title: "Pull down to refresh",
+              PText(
+                title: 'plant_list.pull_to_refresh'.tr(),
                 size: PSize.textXS,
                 fontWeight: FontWeight.w400,
                 fontColor: Constants.gray500,
@@ -246,16 +224,16 @@ class _VerticalPlantCardListContentState
           children: [
             Icon(Icons.error_outline, size: 18.r, color: Constants.error400),
             SizedBox(width: 8.w),
-            const Expanded(
+            Expanded(
               child: PText(
-                title: "Couldn't load more plants",
+                title: 'plant_list.load_more_failed'.tr(),
                 size: PSize.textSM,
                 fontWeight: FontWeight.w400,
                 fontColor: Constants.gray700,
               ),
             ),
             PButton(
-              title: 'Retry',
+              title: 'common.retry'.tr(),
               style: PStyle.link,
               buttonSizeStyle: PButtonSizeStyle.buttonSM,
               onPressed: _cubit.loadMorePlants,
@@ -278,7 +256,7 @@ class _VerticalPlantCardListContentState
               size: 16.r, color: Constants.gray600),
           SizedBox(width: 8.w),
           PText(
-            title: "All plants loaded (${_cubit.totalPlants} items)",
+            title: 'plant_list.all_loaded'.tr(args: ['${_cubit.totalPlants}']),
             size: PSize.textXS,
             fontWeight: FontWeight.w400,
             fontColor: Constants.gray600,

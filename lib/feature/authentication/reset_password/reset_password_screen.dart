@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -29,9 +30,9 @@ class ResetPasswordScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Constants.whiteBackground,
-      appBar: const CustomAppBar(
+      appBar: CustomAppBar(
         isBackButton: true,
-        title: "Reset Password",
+        title: 'auth.reset_password'.tr(),
       ),
       body: BlocProvider(
         create: (context) =>
@@ -47,13 +48,13 @@ class ResetPasswordScreen extends StatelessWidget {
                   Form(
                     key: formKey,
                     child: PTextField(
-                      hintText: "Email",
+                      hintText: 'auth.email'.tr(),
                       textInputType: TextInputType.emailAddress,
                       controller: emailController,
                       validator: (inputText) {
                         return inputText!.isNotEmpty
                             ? null
-                            : "Enter a valid email";
+                            : 'auth.enter_valid_email'.tr();
                       },
                       onSubmitted: (input) => submit(context),
                     ),
@@ -65,14 +66,14 @@ class ResetPasswordScreen extends StatelessWidget {
                         Navigator.pop(context);
                         emailController.dispose();
                         ToastersUtil.showSuccess(
-                            msg: "Check your email to reset password");
+                            msg: 'auth.reset_email_sent'.tr());
                       } else if (state is ResetPasswordErrorState) {
                         ToastersUtil.showFailed(msg: state.message);
                       }
                     },
                     builder: (context, state) {
                       return PButton(
-                        title: "Send reset link",
+                        title: 'auth.send_reset_link'.tr(),
                         style: PStyle.primary,
                         isFitWidth: true,
                         height: 52.h,

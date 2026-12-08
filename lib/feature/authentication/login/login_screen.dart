@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -42,9 +43,9 @@ class LoginScreen extends StatelessWidget {
                     padding: EdgeInsets.symmetric(horizontal: 10.w),
                     child: Column(
                       children: [
-                        const AuthenticationHeader(
-                          title: "Welcome back",
-                          subTitle: "Log in to your account",
+                        AuthenticationHeader(
+                          title: 'auth.welcome_back'.tr(),
+                          subTitle: 'auth.login_subtitle'.tr(),
                         ),
                         SizedBox(height: 32.h),
                         Form(
@@ -52,13 +53,13 @@ class LoginScreen extends StatelessWidget {
                           child: Column(
                             children: [
                               PTextField(
-                                hintText: "Email",
+                                hintText: 'auth.email'.tr(),
                                 textInputType: TextInputType.emailAddress,
                                 controller: emailController,
                                 textInputAction: TextInputAction.next,
                                 validator: (inputText) {
                                   if (inputText!.isEmpty) {
-                                    return "Invalid email or phone";
+                                    return 'auth.invalid_email_or_phone'.tr();
                                   }
                                   return null;
                                 },
@@ -70,7 +71,7 @@ class LoginScreen extends StatelessWidget {
                               const SizedBox(height: 12),
                               PTextField(
                                 focusNode: passFocusNode,
-                                hintText: "Password",
+                                hintText: 'auth.password'.tr(),
                                 controller: passController,
                                 isObscured: true,
                                 onSubmitted: (input) {
@@ -86,7 +87,7 @@ class LoginScreen extends StatelessWidget {
                                 textInputType: TextInputType.visiblePassword,
                                 validator: (inputText) {
                                   if (inputText!.length < 5) {
-                                    return "Password must be at least 5 characters";
+                                    return 'auth.password_min'.tr();
                                   }
                                   return null;
                                 },
@@ -97,7 +98,7 @@ class LoginScreen extends StatelessWidget {
                                   Padding(
                                     padding: const EdgeInsets.only(top: 10),
                                     child: PButton(
-                                      title: "Forgot password?",
+                                      title: 'auth.forgot_password'.tr(),
                                       style: PStyle.link,
                                       fontWeight: FontWeight.w400,
                                       buttonSizeStyle:
@@ -106,7 +107,8 @@ class LoginScreen extends StatelessWidget {
                                         Navigator.push(
                                             context,
                                             MaterialPageRoute<void>(
-                                                settings: const RouteSettings(name: 'ResetPassword'),
+                                                settings: const RouteSettings(
+                                                    name: 'ResetPassword'),
                                                 builder: (context) =>
                                                     const ResetPasswordScreen()));
                                       },
@@ -128,13 +130,15 @@ class LoginScreen extends StatelessWidget {
                               final name = state.displayName;
                               if (name != null) {
                                 ToastersUtil.showSuccess(
-                                    msg:
-                                        "You have logged in successfully${name.isEmpty ? "" : " as $name"}");
+                                    msg: name.isEmpty
+                                        ? 'auth.logged_in'.tr()
+                                        : 'auth.logged_in_as'.tr(args: [name]));
                               }
                               Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute<void>(
-                                      settings: const RouteSettings(name: 'Main'),
+                                      settings:
+                                          const RouteSettings(name: 'Main'),
                                       builder: (context) =>
                                           const MainScreen()));
                               emailController.dispose();
@@ -143,7 +147,7 @@ class LoginScreen extends StatelessWidget {
                           },
                           builder: (context, state) {
                             return PButton(
-                              title: "Login",
+                              title: 'auth.login'.tr(),
                               style: PStyle.primary,
                               isFitWidth: true,
                               height: 52.h,
@@ -175,14 +179,14 @@ class LoginScreen extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const PText(
-                              title: "Don't have an account? ",
+                            PText(
+                              title: 'auth.no_account'.tr(),
                               size: PSize.textSM,
                               fontWeight: FontWeight.w400,
                               fontColor: Constants.gray900,
                             ),
                             PButton(
-                              title: "Sign up",
+                              title: 'auth.sign_up'.tr(),
                               style: PStyle.link,
                               fontWeight: FontWeight.w500,
                               buttonSizeStyle: PButtonSizeStyle.buttonSM,
@@ -190,7 +194,8 @@ class LoginScreen extends StatelessWidget {
                                 Navigator.pushReplacement(
                                     context,
                                     MaterialPageRoute<void>(
-                                        settings: const RouteSettings(name: 'Signup'),
+                                        settings:
+                                            const RouteSettings(name: 'Signup'),
                                         builder: (context) =>
                                             const SignupScreen()));
                               },

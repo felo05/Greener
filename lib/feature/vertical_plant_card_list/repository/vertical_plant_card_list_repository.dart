@@ -28,7 +28,7 @@ class VerticalPlantCardListRepository extends IVerticalPlantCardListRepository {
       );
 
       if (response.data == null) {
-        return const Left(ServerFailure('No data received from server'));
+        return const Left(ServerFailure('errors.no_data'));
       }
 
       return Right(PlantModel.fromJson(response.data));

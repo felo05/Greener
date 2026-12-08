@@ -36,7 +36,8 @@ void main() {
     });
 
     test('readImageUrl accepts an image object or a plain URL', () {
-      expect(readImageUrl({'original_url': 'https://i/1.jpg'}), 'https://i/1.jpg');
+      expect(
+          readImageUrl({'original_url': 'https://i/1.jpg'}), 'https://i/1.jpg');
       expect(readImageUrl('https://i/2.jpg'), 'https://i/2.jpg');
       expect(readImageUrl(null), isNull);
       expect(readImageUrl(42), isNull);

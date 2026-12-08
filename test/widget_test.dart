@@ -8,6 +8,8 @@ import 'package:greener/core/widgets/p_expandable_text.dart';
 import 'package:greener/core/widgets/p_switch.dart';
 import 'package:greener/core/widgets/p_textfield.dart';
 
+import 'helpers/translations.dart';
+
 /// Hosts a shared widget the way the app does: inside ScreenUtil (several
 /// P* widgets size with .w/.h/.r) and a Material scaffold.
 Future<void> pumpHosted(WidgetTester tester, Widget child) async {
@@ -23,6 +25,8 @@ Future<void> pumpHosted(WidgetTester tester, Widget child) async {
 }
 
 void main() {
+  setUpAll(loadTranslations);
+
   group('PButton', () {
     testWidgets('locks after a tap so a double tap only fires once',
         (tester) async {
@@ -46,9 +50,7 @@ void main() {
       await pumpHosted(
           tester,
           PButton(
-              title: 'Add',
-              disableSingleTap: true,
-              onPressed: () => taps++));
+              title: 'Add', disableSingleTap: true, onPressed: () => taps++));
 
       await tester.tap(find.text('Add'));
       await tester.tap(find.text('Add'));
@@ -157,8 +159,8 @@ void main() {
 
     testWidgets('ignores taps while disabled', (tester) async {
       final changes = <bool>[];
-      await pumpHosted(tester,
-          PSwitch(value: true, disabled: true, onChanged: changes.add));
+      await pumpHosted(
+          tester, PSwitch(value: true, disabled: true, onChanged: changes.add));
 
       await tester.tap(find.byType(PSwitch));
       expect(changes, isEmpty);
@@ -248,7 +250,10 @@ void main() {
         SizedBox(
           width: 300,
           child: PExpandableText(
-              text: text, textStyle: style, maxLines: 2, linkColor: Colors.green),
+              text: text,
+              textStyle: style,
+              maxLines: 2,
+              linkColor: Colors.green),
         ),
       );
 

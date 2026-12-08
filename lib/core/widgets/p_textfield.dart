@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:greener/core/constants/constants.dart';
 import 'package:greener/core/widgets/p_image.dart';
 import 'package:material_ui/material_ui.dart';
@@ -178,6 +179,9 @@ class _PTextFieldState extends State<PTextField> {
                       widget.contentPadding ?? const EdgeInsets.all(20),
                   suffixIcon: widget.isObscured
                       ? IconButton(
+                          tooltip: isObscured
+                              ? 'common.show_password'.tr()
+                              : 'common.hide_password'.tr(),
                           icon: PImage(
                             isObscured ? "Eye-inactive" : "Eye-active",
                             color: Constants.gray400,

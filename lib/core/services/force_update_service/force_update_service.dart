@@ -40,8 +40,7 @@ class ForceUpdateService implements IForceUpdateService {
   String get storeName => _isIos ? 'App Store' : 'Play Store';
 
   @override
-  String get updateMessage =>
-      'A new version of Greener is available. Please update to keep using the app.';
+  String get updateMessage => 'force_update.message';
 
   @override
   Future<bool> isUpdateRequired() async {

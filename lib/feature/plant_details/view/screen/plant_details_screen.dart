@@ -1,11 +1,14 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:greener/core/constants/constants.dart';
+import 'package:greener/core/localization/app_locales.dart';
 import 'package:greener/core/utils/p_device_type.dart';
 import 'package:greener/core/widgets/p_max_width.dart';
 import 'package:greener/core/widgets/custom_app_bar.dart';
 import 'package:greener/core/widgets/p_button.dart';
+import 'package:greener/core/widgets/p_error_view.dart';
 import 'package:greener/core/widgets/p_expandable_text.dart';
 import 'package:greener/core/widgets/p_text.dart';
 import 'package:greener/core/widgets/toasters_util.dart';
@@ -27,19 +30,24 @@ import '../../../vertical_plant_card_list/view/screen/vertical_plant_card_list_s
 import '../../viewmodel/similar_plants/similar_plants_cubit.dart';
 
 class PlantDetailsScreen extends StatelessWidget {
-  const PlantDetailsScreen({super.key, required this.plantData});
+  const PlantDetailsScreen({super.key, required this.plantData, this.heroTag});
 
   final PlantData plantData;
+
+  /// Tag of the card image this screen was opened from, which then flies
+  /// into the header. Null: no Hero animation.
+  final Object? heroTag;
 
   /// Common name, else first alternative name, else a generic title.
   /// (`otherName?[0]` used to throw on an empty list.)
   String get _title =>
       plantData.commonName ??
       plantData.otherName?.firstOrNull ??
-      'Plant Details';
+      'plant.details_title'.tr();
 
   /// API booleans are often null (e.g. premium-only fields); treat as "No".
-  static String _yesNo(bool? value) => value == true ? "Yes" : "No";
+  static String _yesNo(bool? value) =>
+      value == true ? 'common.yes'.tr() : 'common.no'.tr();
 
   /// Similar-plant filter value: 1/0 when known, null (= no filter) otherwise.
   static int? _filterFlag(bool? value) =>
@@ -60,26 +68,39 @@ class PlantDetailsScreen extends StatelessWidget {
           isBackButton: true,
           title: _title,
         ),
-        body: SingleChildScrollView(
-          padding: EdgeInsets.all(16.r),
-          // Readable line length on tablets; the scroll area stays full width.
-          child: PMaxWidthBox(
-            maxWidth: PMaxWidth.content,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildHeaderImage(),
-                SizedBox(height: 16.h),
-                PText(
-                  title: _title,
-                  size: PSize.displayXS,
-                  fontColor: Constants.brand600,
-                  fontWeight: FontWeight.w700,
-                ),
-                _buildPlantDetailsSection(context),
-              ],
-            ),
+        // Builder: the refresh needs the cubit provided just above.
+        body: Builder(
+          builder: (context) => RefreshIndicator(
+            color: Constants.brand600,
+            // Reloads the details, and with them the similar plants.
+            onRefresh: context.read<PlantDetailsCubit>().refresh,
+            child: _buildBody(context),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.all(16.r),
+      // Readable line length on tablets; the scroll area stays full width.
+      child: PMaxWidthBox(
+        maxWidth: PMaxWidth.content,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildHeaderImage(),
+            SizedBox(height: 16.h),
+            PText(
+              title: _title,
+              size: PSize.displayXS,
+              fontColor: Constants.brand600,
+              fontWeight: FontWeight.w700,
+            ),
+            _buildPlantDetailsSection(context),
+          ],
         ),
       ),
     );
@@ -95,11 +116,12 @@ class PlantDetailsScreen extends StatelessWidget {
           width: double.infinity,
           child: Stack(
             children: [
-              CustomNetworkImage(
+              _withHero(CustomNetworkImage(
                 image:
                     plantData.defaultImage ?? 'https://via.placeholder.com/150',
                 fit: BoxFit.cover,
-              ),
+                semanticLabel: 'plant.photo_of'.tr(args: [_title]),
+              )),
               Positioned(
                   top: 5,
                   right: 5,
@@ -117,13 +139,13 @@ class PlantDetailsScreen extends StatelessWidget {
     );
   }
 
+  Widget _withHero(Widget image) {
+    final tag = heroTag;
+    return tag == null ? image : Hero(tag: tag, child: image);
+  }
+
   Widget _buildPlantDetailsSection(BuildContext context) {
-    return BlocConsumer<PlantDetailsCubit, PlantDetailsState>(
-      listener: (context, state) {
-        if (state is PlantDetailsErrorState) {
-          ToastersUtil.showFailed(msg: state.message);
-        }
-      },
+    return BlocBuilder<PlantDetailsCubit, PlantDetailsState>(
       builder: (context, state) {
         if (state is PlantDetailsLoadingState) {
           return Column(
@@ -134,7 +156,13 @@ class PlantDetailsScreen extends StatelessWidget {
           );
         }
         if (state is PlantDetailsErrorState) {
-          return _buildErrorText(state.message);
+          return Padding(
+            padding: EdgeInsets.only(top: 48.h),
+            child: PErrorView(
+              message: state.message,
+              onRetry: context.read<PlantDetailsCubit>().retry,
+            ),
+          );
         }
         if (state is PlantDetailsSuccessState) {
           return _buildPlantDetailsContent(context, state.plantDetailsModel);
@@ -183,18 +211,19 @@ class PlantDetailsScreen extends StatelessWidget {
           ),
         SizedBox(height: 16.h),
         _buildExpandableSection(
-            "General Information", _buildGeneralInfo(plantDetails)),
-        _buildExpandableSection("Watering and Sunlight",
+            'details.general'.tr(), _buildGeneralInfo(plantDetails)),
+        _buildExpandableSection('details.watering_sunlight'.tr(),
             _buildWateringAndSunlightInfo(plantDetails)),
-        _buildExpandableSection("Care Guides", _buildCareGuides(plantDetails)),
+        _buildExpandableSection(
+            'details.care_guides'.tr(), _buildCareGuides(plantDetails)),
         if (plantDetails.plantAnatomy != null &&
             plantDetails.plantAnatomy!.isNotEmpty)
           _buildExpandableSection(
-              "Plant Anatomy", _buildPlantAnatomySection(plantDetails)),
+              'details.anatomy'.tr(), _buildPlantAnatomySection(plantDetails)),
         _buildExpandableSection(
-            "Additional Details", _buildAdditionalDetails(plantDetails)),
+            'details.additional'.tr(), _buildAdditionalDetails(plantDetails)),
         _buildExpandableSection(
-            "Other Characteristics", _buildOtherCharacteristics(plantDetails)),
+            'details.other'.tr(), _buildOtherCharacteristics(plantDetails)),
         SizedBox(height: 8.h),
         // Uses the app-wide MyGardenCubit so the garden tab stays in sync.
         ChangeMyGarden(plantData: plantData),
@@ -227,20 +256,21 @@ class PlantDetailsScreen extends StatelessWidget {
             return const LoadingIndicator();
           }
           if (state is SimilarPlantsErrorState) {
-            return _buildErrorText(state.message);
+            return _buildErrorText(trMessage(state.message));
           }
           if (state is SimilarPlantsSuccessState) {
             return Column(
               children: [
                 HorizontalProductsHeader(
-                  text: "Similar Plants",
+                  text: 'plant.similar'.tr(),
                   onPressedOnSeeMore: () {
                     Navigator.push(
                         context,
                         MaterialPageRoute<void>(
-                            settings: const RouteSettings(name: 'SimilarPlants'),
+                            settings:
+                                const RouteSettings(name: 'SimilarPlants'),
                             builder: (context) => VerticalPlantCardListScreen(
-                                  title: "Similar Plants",
+                                  title: 'plant.similar'.tr(),
                                   plants: state.similarPlants,
                                   plantsQueryParameters: plantQueryParameters,
                                 )));
@@ -291,50 +321,56 @@ class PlantDetailsScreen extends StatelessWidget {
 
   Widget _buildGeneralInfo(PlantDetailsModel plantDetails) {
     return _buildInfoColumn([
-      _buildInfoRow("Family", plantDetails.family),
-      _buildInfoRow("Origin", plantDetails.origin?.join('\n')),
-      _buildInfoRow("Type", plantDetails.type),
-      _buildInfoRow("Cycle", plantDetails.cycle),
-      _buildInfoRow("Tropical", plantDetails.tropical == true ? "Yes" : "No"),
-      _buildInfoRow("Maintenance", plantDetails.maintenance),
+      _buildInfoRow('details.family'.tr(), plantDetails.family),
+      _buildInfoRow('details.origin'.tr(), plantDetails.origin?.join('\n')),
+      _buildInfoRow('details.type'.tr(), plantDetails.type),
+      _buildInfoRow('details.cycle'.tr(), plantDetails.cycle),
+      _buildInfoRow('details.tropical'.tr(),
+          plantDetails.tropical == true ? 'common.yes'.tr() : 'common.no'.tr()),
+      _buildInfoRow('details.maintenance'.tr(), plantDetails.maintenance),
       (plantDetails.dimensions != null && plantDetails.dimensions!.type != null)
           ? _buildInfoRow(
               plantDetails.dimensions!.type!,
-              "Up to ${plantDetails.dimensions!.maxValue} ${plantDetails.dimensions!.unit ?? ''}"
-                  .trim())
+              'details.up_to'.tr(args: [
+                '${plantDetails.dimensions!.maxValue}',
+                plantDetails.dimensions!.unit ?? ''
+              ]).trim())
           : const SizedBox.shrink(),
     ]);
   }
 
   Widget _buildWateringAndSunlightInfo(PlantDetailsModel plantDetails) {
     return _buildInfoColumn([
-      _buildInfoRow("Watering", plantDetails.watering),
-      _buildInfoRow("Watering Period", plantDetails.wateringPeriod),
+      _buildInfoRow('details.watering'.tr(), plantDetails.watering),
+      _buildInfoRow(
+          'details.watering_period'.tr(), plantDetails.wateringPeriod),
       if (plantDetails.wateringGeneralBenchmark?.value != null)
-        _buildInfoRow("Watering General Benchmark",
+        _buildInfoRow('details.watering_benchmark'.tr(),
             "${plantDetails.wateringGeneralBenchmark?.value} ${plantDetails.wateringGeneralBenchmark?.unit}"),
       if (plantDetails.depthWaterRequirement != null)
-        _buildInfoRow("Depth Water Requirement",
+        _buildInfoRow('details.depth_water'.tr(),
             "${plantDetails.depthWaterRequirement?.value} ${plantDetails.depthWaterRequirement?.unit}"),
       if (plantDetails.volumeWaterRequirement?.value != null)
-        _buildInfoRow("Volume Water Requirement",
+        _buildInfoRow('details.volume_water'.tr(),
             plantDetails.volumeWaterRequirement?.value),
-      _buildInfoRow("Sunlight", plantDetails.sunlight?.join('\n')),
-      _buildInfoRow("Soil", plantDetails.soil?.join('\n')),
+      _buildInfoRow('details.sunlight'.tr(), plantDetails.sunlight?.join('\n')),
+      _buildInfoRow('details.soil'.tr(), plantDetails.soil?.join('\n')),
     ]);
   }
 
   Widget _buildCareGuides(PlantDetailsModel plantDetails) {
     if (plantDetails.careGuides?.data == null) {
-      return _buildInfoRow("Care Guides", "No care guides available");
+      return _buildInfoRow(
+          'details.care_guides'.tr(), 'details.no_care_guides'.tr());
     }
     return _buildInfoColumn([
-      _buildInfoRow("Care Level", plantDetails.careLevel),
+      _buildInfoRow('details.care_level'.tr(), plantDetails.careLevel),
+      _buildInfoRow('details.pest_susceptibility'.tr(),
+          plantDetails.pestSusceptibility?.join('\n')),
       _buildInfoRow(
-          "Pest Susceptibility", plantDetails.pestSusceptibility?.join('\n')),
-      _buildInfoRow("Pruning Month", plantDetails.pruningMonth?.join('\n')),
+          'details.pruning_month'.tr(), plantDetails.pruningMonth?.join('\n')),
       if (plantDetails.pruningCount?.amount != null)
-        _buildInfoRow("Pruning Count",
+        _buildInfoRow('details.pruning_count'.tr(),
             "${plantDetails.pruningCount?.amount} ${plantDetails.pruningCount?.interval}"),
       ...?plantDetails.careGuides!.data!.section?.map((section) =>
           _buildInfoRow(section.type ?? "", section.description ?? "")),
@@ -343,42 +379,72 @@ class PlantDetailsScreen extends StatelessWidget {
 
   Widget _buildAdditionalDetails(PlantDetailsModel plantDetails) {
     return _buildInfoColumn([
-      _buildInfoRow("Growth Rate", plantDetails.growthRate),
-      _buildInfoRow("Attracts", "${plantDetails.attracts?.join('\n')}"),
-      _buildInfoRow("Propagation", plantDetails.propagation?.join('\n')),
-      _buildInfoRow("Fruit", plantDetails.fruits == true ? "Yes" : "No"),
+      _buildInfoRow('details.growth_rate'.tr(), plantDetails.growthRate),
+      _buildInfoRow(
+          'details.attracts'.tr(), "${plantDetails.attracts?.join('\n')}"),
+      _buildInfoRow(
+          'details.propagation'.tr(), plantDetails.propagation?.join('\n')),
+      _buildInfoRow('details.fruit'.tr(),
+          plantDetails.fruits == true ? 'common.yes'.tr() : 'common.no'.tr()),
       if (plantDetails.fruits == true)
         _buildInfoRow(
-            "Edible Fruit", plantDetails.edibleFruit == true ? "Yes" : "No"),
-      _buildInfoRow("Fruit Color", plantDetails.fruitColor?.join('\n')),
-      _buildInfoRow("Harvest Season", plantDetails.harvestSeason),
-      _buildInfoRow("Cones", plantDetails.cones == true ? "Yes" : "No"),
-      _buildInfoRow("Leaf", plantDetails.leaf == true ? "Yes" : "No"),
+            'details.edible_fruit'.tr(),
+            plantDetails.edibleFruit == true
+                ? 'common.yes'.tr()
+                : 'common.no'.tr()),
+      _buildInfoRow(
+          'details.fruit_color'.tr(), plantDetails.fruitColor?.join('\n')),
+      _buildInfoRow('details.harvest_season'.tr(), plantDetails.harvestSeason),
+      _buildInfoRow('details.cones'.tr(),
+          plantDetails.cones == true ? 'common.yes'.tr() : 'common.no'.tr()),
+      _buildInfoRow('details.leaf'.tr(),
+          plantDetails.leaf == true ? 'common.yes'.tr() : 'common.no'.tr()),
       if (plantDetails.leaf == true)
         _buildInfoRow(
-            "Edible Leaf", plantDetails.edibleLeaf == true ? "Yes" : "No"),
-      _buildInfoRow("Leaf Color", plantDetails.leafColor?.join('\n')),
-      _buildInfoRow("Flowers", plantDetails.flowers == true ? "Yes" : "No"),
-      _buildInfoRow("Flowering Season", plantDetails.floweringSeason),
-      _buildInfoRow("Flower Color", plantDetails.flowerColor),
+            'details.edible_leaf'.tr(),
+            plantDetails.edibleLeaf == true
+                ? 'common.yes'.tr()
+                : 'common.no'.tr()),
+      _buildInfoRow(
+          'details.leaf_color'.tr(), plantDetails.leafColor?.join('\n')),
+      _buildInfoRow('details.flowers'.tr(),
+          plantDetails.flowers == true ? 'common.yes'.tr() : 'common.no'.tr()),
+      _buildInfoRow(
+          'details.flowering_season'.tr(), plantDetails.floweringSeason),
+      _buildInfoRow('details.flower_color'.tr(), plantDetails.flowerColor),
     ]);
   }
 
   Widget _buildOtherCharacteristics(PlantDetailsModel plantDetails) {
     return _buildInfoColumn([
-      _buildInfoRow("Thorny", plantDetails.thorny == true ? "Yes" : "No"),
-      _buildInfoRow("Indoor", plantDetails.indoor == true ? "Yes" : "No"),
-      _buildInfoRow("Seed", _yesNo(plantDetails.seeds)),
-      _buildInfoRow("Medicinal", plantDetails.medicinal == true ? "Yes" : "No"),
+      _buildInfoRow('details.thorny'.tr(),
+          plantDetails.thorny == true ? 'common.yes'.tr() : 'common.no'.tr()),
+      _buildInfoRow('details.indoor'.tr(),
+          plantDetails.indoor == true ? 'common.yes'.tr() : 'common.no'.tr()),
+      _buildInfoRow('details.seed'.tr(), _yesNo(plantDetails.seeds)),
       _buildInfoRow(
-          "Poisonous To Humans", _yesNo(plantDetails.poisonousToHumans)),
-      _buildInfoRow("Poisonous To Pets", _yesNo(plantDetails.poisonousToPets)),
-      _buildInfoRow("Cuisine", plantDetails.cuisine == true ? "Yes" : "No"),
-      _buildInfoRow("Invasive", plantDetails.invasive == true ? "Yes" : "No"),
-      _buildInfoRow("Drought Tolerant",
-          plantDetails.droughtTolerant == true ? "Yes" : "No"),
+          'details.medicinal'.tr(),
+          plantDetails.medicinal == true
+              ? 'common.yes'.tr()
+              : 'common.no'.tr()),
+      _buildInfoRow('details.poisonous_humans'.tr(),
+          _yesNo(plantDetails.poisonousToHumans)),
       _buildInfoRow(
-          "Salt Tolerant", plantDetails.saltTolerant == true ? "Yes" : "No"),
+          'details.poisonous_pets'.tr(), _yesNo(plantDetails.poisonousToPets)),
+      _buildInfoRow('details.cuisine'.tr(),
+          plantDetails.cuisine == true ? 'common.yes'.tr() : 'common.no'.tr()),
+      _buildInfoRow('details.invasive'.tr(),
+          plantDetails.invasive == true ? 'common.yes'.tr() : 'common.no'.tr()),
+      _buildInfoRow(
+          'details.drought_tolerant'.tr(),
+          plantDetails.droughtTolerant == true
+              ? 'common.yes'.tr()
+              : 'common.no'.tr()),
+      _buildInfoRow(
+          'details.salt_tolerant'.tr(),
+          plantDetails.saltTolerant == true
+              ? 'common.yes'.tr()
+              : 'common.no'.tr()),
     ]);
   }
 
@@ -433,7 +499,9 @@ class ChangeMyGarden extends StatelessWidget {
         context.select((MyGardenCubit c) => c.state.contains(plantData.id));
 
     return PButton(
-      title: "${isInGarden ? "Remove from" : "Add to"} my Garden",
+      title: isInGarden
+          ? 'plant.remove_garden_button'.tr()
+          : 'plant.add_garden_button'.tr(),
       style: isInGarden ? PStyle.tertiary : PStyle.primary,
       leftIcon: isInGarden ? Icons.eco_outlined : Icons.eco,
       textColor: isInGarden ? Constants.brand600 : null,

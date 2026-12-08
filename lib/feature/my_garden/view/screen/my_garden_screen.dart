@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../plant_collection/view/plant_collection_screen.dart';
@@ -8,11 +9,11 @@ class MyGardenScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const PlantCollectionScreen<MyGardenCubit>(
-      title: 'My Garden',
+    return PlantCollectionScreen<MyGardenCubit>(
+      title: 'nav.my_garden'.tr(),
       emptyIcon: Icons.eco,
-      emptyTitle: 'No plants in your garden yet',
-      emptySubtitle: 'Start adding plants to build your garden!',
+      emptyTitle: 'collections.garden_empty'.tr(),
+      emptySubtitle: 'collections.garden_empty_subtitle'.tr(),
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:greener/core/localization/app_locales.dart';
 import 'package:greener/core/constants/constants.dart';
 import 'package:greener/core/widgets/p_image.dart';
 import 'package:greener/core/widgets/p_text.dart';
@@ -288,6 +289,8 @@ class ToastersUtil {
       String? status,
       BuildContext? context,
       int dismissDuration = 2}) async {
+    // Failure messages may be translation keys (see Failure).
+    msg = trMessage(msg);
     // Check if we should show this toast (deduplication)
     if (!_shouldShowToast(msg)) return;
 
