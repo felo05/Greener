@@ -9,7 +9,6 @@ import '../../../core/services/force_update_service/force_update_screen.dart';
 import '../../../core/services/force_update_service/i_force_update_service.dart';
 import '../../authentication/login/login_screen.dart';
 import '../../home/main_screen.dart';
-import '../../onboarding/view/screen/onboarding_screen.dart';
 import '../viewmodel/splash_cubit.dart';
 
 /// The first screen: shows the logo while [SplashCubit] runs the startup
@@ -23,7 +22,6 @@ class SplashScreen extends StatelessWidget {
       create: (_) => SplashCubit(
         forceUpdateService: sl(),
         authRepository: sl(),
-        storageService: sl(),
         crashlytics: sl(),
       )..start(),
       child: BlocListener<SplashCubit, SplashState>(
@@ -62,7 +60,6 @@ class SplashScreen extends StatelessWidget {
       switch (destination) {
         SplashDestination.forceUpdate =>
           ForceUpdateScreen(sl<IForceUpdateService>()),
-        SplashDestination.onboarding => const OnboardingScreen(),
         SplashDestination.main => const MainScreen(),
         SplashDestination.login => const LoginScreen(),
       };

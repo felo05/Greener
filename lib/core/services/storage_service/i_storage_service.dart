@@ -16,9 +16,6 @@ abstract class IStorageService {
   Future<void> setId(String id);
   Future<void> removeId();
 
-  bool isFirstTime();
-  Future<void> inFirstTime();
-
   /// Saved reminder times (minutes after midnight), or null for the defaults.
   (int, int)? getReminderTimes();
   Future<void> setReminderTimes((int, int) minutes);

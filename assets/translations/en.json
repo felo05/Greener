@@ -27,16 +27,6 @@
     "my_garden": "My Garden",
     "profile": "Profile"
   },
-  "onboarding": {
-    "title_1": "Welcome to Greener",
-    "title_2": "Grow Together",
-    "body_1": "Discover a world of sustainable living. Greener helps you make eco-friendly choices every day, for a better tomorrow.",
-    "body_2": "Join our community and grow together. Track your progress, share your journey, and inspire others to live greener.",
-    "next": "Next",
-    "get_started": "Get Started",
-    "skip": "Skip Intro",
-    "go_back": "Go Back"
-  },
   "auth": {
     "welcome_back": "Welcome back",
     "login_subtitle": "Log in to your account",

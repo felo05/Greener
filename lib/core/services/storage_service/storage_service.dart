@@ -14,7 +14,6 @@ class StorageService implements IStorageService {
   static final StorageService instance = StorageService._privateConstructor();
 
   static const String boxKey = "BoxKey";
-  static const String onboardKey = "OnboardKey";
   static const String userKey = "UserKey";
   static const String idKey = "IdKey";
   static const String searchHistoryKey = "SearchHistoryKey";
@@ -76,12 +75,6 @@ class StorageService implements IStorageService {
   @override
   Future<void> setSearchHistory(List<String> queries) =>
       _box.put(searchHistoryKey, queries);
-
-  @override
-  Future<void> inFirstTime() => _box.put(onboardKey, true);
-
-  @override
-  bool isFirstTime() => !_box.containsKey(onboardKey);
 
   @override
   Future<void> setId(String id) => _box.put(idKey, id);

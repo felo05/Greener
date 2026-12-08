@@ -93,8 +93,7 @@ lib/
     ├── search/
     ├── profile/
     ├── settings/        # language, reminder times, delete account
-    ├── splash/
-    └── onboarding/
+    └── splash/
 ```
 
 Each feature follows the same flow:

@@ -274,11 +274,6 @@ class InMemoryStorage implements IStorageService {
   Future<void> removeId() async => id = null;
 
   @override
-  bool isFirstTime() => false;
-  @override
-  Future<void> inFirstTime() async {}
-
-  @override
   (int, int)? getReminderTimes() => reminderTimes;
   @override
   Future<void> setReminderTimes((int, int) minutes) async =>

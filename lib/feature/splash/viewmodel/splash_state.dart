@@ -1,7 +1,7 @@
 part of 'splash_cubit.dart';
 
 /// Where the app goes once the startup checks are done.
-enum SplashDestination { forceUpdate, onboarding, main, login }
+enum SplashDestination { forceUpdate, main, login }
 
 @immutable
 sealed class SplashState extends Equatable {
