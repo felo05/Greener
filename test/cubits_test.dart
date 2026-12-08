@@ -23,7 +23,7 @@ import 'package:greener/feature/search/repository/i_search_repository.dart';
 import 'package:greener/feature/search/model/faq_model.dart';
 import 'package:greener/feature/search/model/search_results.dart';
 import 'package:greener/feature/search/model/search_topic.dart';
-import 'package:greener/feature/ai/viewmodel/disease_analysis_cubit.dart';
+import 'package:greener/feature/ai/viewmodel/plant_chat_cubit.dart';
 import 'package:greener/feature/search/viewmodel/search_cubit.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -41,6 +41,8 @@ class _MockNotifications extends Mock implements INotificationService {}
 
 class _MockAi extends Mock implements IAiService {}
 
+class _MockChat extends Mock implements IPlantChat {}
+
 SearchPage _page(List<int> ids, {required bool last}) => SearchPage(
       PlantResults([for (final id in ids) PlantData(id: id)]),
       isLastPage: last,
@@ -51,6 +53,7 @@ void main() {
     registerFallbackValue(const PlantData());
     registerFallbackValue(Uint8List(0));
     registerFallbackValue(SearchTopic.plants);
+    registerFallbackValue(PlantPhotoTask.diagnose);
   });
 
   group('PlantCollectionCubit', () {
@@ -462,15 +465,24 @@ void main() {
     });
   });
 
-  group('DiseaseAnalysisCubit', () {
+  group('PlantChatCubit', () {
     late _MockAi ai;
-    late DiseaseAnalysisCubit cubit;
+    late _MockChat chat;
+    late PlantChatCubit cubit;
     late Directory dir;
     late String photo;
 
+    void replyToText(Either<Failure, PlantChatReply> reply) =>
+        when(() => chat.send(any(),
+                image: any(named: 'image'),
+                languageCode: any(named: 'languageCode')))
+            .thenAnswer((_) async => reply);
+
     setUp(() {
       ai = _MockAi();
-      cubit = DiseaseAnalysisCubit(ai);
+      chat = _MockChat();
+      when(() => ai.startPlantChat()).thenReturn(chat);
+      cubit = PlantChatCubit(ai);
       dir = Directory.systemTemp.createTempSync('greener_test');
       photo = '${dir.path}/leaf.jpg';
       File(photo).writeAsBytesSync([1, 2, 3]);
@@ -480,63 +492,103 @@ void main() {
       dir.deleteSync(recursive: true);
     });
 
-    test('sends the photo and holds the report', () async {
-      when(() => ai.analyzePlantDisease(any(),
+    test('a question and its answer are added to the chat', () async {
+      replyToText(const Right(PlantChatReply('Twice a week.')));
+
+      await cubit.ask('  How often to water?  ', languageCode: 'ar');
+
+      expect(cubit.state.messages, const [
+        ChatMessage.user('How often to water?'),
+        ChatMessage.assistant('Twice a week.'),
+      ]);
+      expect(cubit.state.sending, isFalse);
+      verify(() => chat.send('How often to water?', languageCode: 'ar'))
+          .called(1);
+    });
+
+    test('a blank question sends nothing', () async {
+      await cubit.ask('   ');
+
+      expect(cubit.state.messages, isEmpty);
+      verifyNever(() => chat.send(any(),
+          image: any(named: 'image'),
+          languageCode: any(named: 'languageCode')));
+    });
+
+    test('an off-topic message gets the off-topic reply', () async {
+      replyToText(const Right(PlantChatReply.offTopic()));
+
+      await cubit.ask('Write me a poem about cars');
+
+      expect(cubit.state.messages.last, const ChatMessage.offTopic());
+    });
+
+    test('a failure shows an error, and retry sends the question again',
+        () async {
+      replyToText(const Left(ServerFailure('errors.ai_busy')));
+      await cubit.ask('Why yellow leaves?');
+      expect(cubit.state.messages, const [
+        ChatMessage.user('Why yellow leaves?'),
+        ChatMessage.error('errors.ai_busy'),
+      ]);
+
+      replyToText(const Right(PlantChatReply('Overwatering.')));
+      await cubit.retry();
+
+      expect(cubit.state.messages, const [
+        ChatMessage.user('Why yellow leaves?'),
+        ChatMessage.assistant('Overwatering.'),
+      ]);
+    });
+
+    test('a photo task sends the photo with that task', () async {
+      when(() => chat.sendPhotoTask(any(), any(),
               languageCode: any(named: 'languageCode')))
-          .thenAnswer((_) async => const Right('# Rust'));
+          .thenAnswer((_) async => const Right(PlantChatReply('# Monstera')));
 
-      await cubit.analyze(photo);
+      await cubit.askAboutPhoto(photo,
+          text: 'Identify a plant', task: PlantPhotoTask.identify);
 
-      expect(cubit.state, DiseaseAnalysisDone(photo, '# Rust'));
-      final sent = verify(() => ai.analyzePlantDisease(captureAny(),
+      expect(cubit.state.messages, [
+        ChatMessage.user('Identify a plant', imagePath: photo),
+        const ChatMessage.assistant('# Monstera'),
+      ]);
+      final sent = verify(() => chat.sendPhotoTask(
+              captureAny(), PlantPhotoTask.identify,
               languageCode: any(named: 'languageCode'))).captured.single
           as Uint8List;
       expect(sent, [1, 2, 3]);
     });
 
-    test('an AI failure becomes a failed state with its message', () async {
-      when(() => ai.analyzePlantDisease(any(),
-              languageCode: any(named: 'languageCode')))
-          .thenAnswer((_) async => const Left(ServerFailure('busy')));
+    test('a photo without a task is sent with the question', () async {
+      replyToText(const Right(PlantChatReply('A fern.')));
 
-      await cubit.analyze(photo);
+      await cubit.askAboutPhoto(photo, text: 'What is this?');
 
-      expect(cubit.state, DiseaseAnalysisFailed(photo, 'busy'));
+      verify(() => chat.send('What is this?',
+          image: any(named: 'image', that: equals([1, 2, 3])),
+          languageCode: any(named: 'languageCode'))).called(1);
     });
 
     test('a missing photo fails without calling the AI', () async {
-      await cubit.analyze('${dir.path}/missing.jpg');
+      await cubit.askAboutPhoto('${dir.path}/missing.jpg',
+          text: 'Diagnose', task: PlantPhotoTask.diagnose);
 
-      expect(cubit.state, isA<DiseaseAnalysisFailed>());
-      verifyNever(() => ai.analyzePlantDisease(any(),
+      expect(cubit.state.messages.last,
+          const ChatMessage.error('errors.read_photo_failed'));
+      verifyNever(() => chat.sendPhotoTask(any(), any(),
           languageCode: any(named: 'languageCode')));
     });
 
-    test('identify asks the AI to identify the plant, not diagnose it',
+    test('a new chat empties the messages and starts a fresh AI chat',
         () async {
-      when(() =>
-              ai.identifyPlant(any(), languageCode: any(named: 'languageCode')))
-          .thenAnswer((_) async => const Right('# Monstera'));
+      replyToText(const Right(PlantChatReply('Yes.')));
+      await cubit.ask('Is basil easy?');
 
-      await cubit.analyze(photo,
-          task: PlantPhotoTask.identify, languageCode: 'ar');
+      cubit.clear();
 
-      expect(cubit.state,
-          DiseaseAnalysisDone(photo, '# Monstera', PlantPhotoTask.identify));
-      verify(() => ai.identifyPlant(any(), languageCode: 'ar')).called(1);
-      verifyNever(() => ai.analyzePlantDisease(any(),
-          languageCode: any(named: 'languageCode')));
-    });
-
-    test('an identify failure keeps its task', () async {
-      when(() =>
-              ai.identifyPlant(any(), languageCode: any(named: 'languageCode')))
-          .thenAnswer((_) async => const Left(ServerFailure('busy')));
-
-      await cubit.analyze(photo, task: PlantPhotoTask.identify);
-
-      expect(cubit.state,
-          DiseaseAnalysisFailed(photo, 'busy', PlantPhotoTask.identify));
+      expect(cubit.state, const PlantChatState());
+      verify(() => ai.startPlantChat()).called(2);
     });
   });
 }
