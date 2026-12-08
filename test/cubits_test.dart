@@ -436,7 +436,7 @@ void main() {
       crashlytics = FakeCrashlytics();
       when(() => notifications.initialize()).thenAnswer((_) async {});
       when(() => notifications.requestPermissions()).thenAnswer((_) async {});
-      when(() => notifications.startDailyNotifications())
+      when(() => notifications.scheduleReminders())
           .thenAnswer((_) async {});
       cubit = SessionCubit(
         authRepository: _MockAuthRepo(),
@@ -452,7 +452,7 @@ void main() {
       await cubit.start();
 
       expect(cubit.state, const SessionStarted());
-      verify(() => notifications.startDailyNotifications()).called(1);
+      verify(() => notifications.scheduleReminders()).called(1);
     });
 
     test('a notification failure is reported, not thrown', () async {

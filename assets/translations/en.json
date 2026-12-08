@@ -235,7 +235,7 @@
     "title": "Settings",
     "language": "Language",
     "reminders": "Watering reminders",
-    "reminders_hint": "Daily reminders for the plants in your garden",
+    "reminders_hint": "On each plant's watering days. The evening reminder is for plants watered twice a day",
     "morning": "Morning reminder",
     "evening": "Evening reminder",
     "reminder_saved": "Reminder time updated",

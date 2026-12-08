@@ -9,8 +9,12 @@ import 'i_notification_service.dart';
 import '../crashlytics_service/i_crashlytics_service.dart';
 import '../storage_service/i_storage_service.dart';
 
-/// Schedules the two daily plant-care reminders (8 AM and 8 PM unless the
-/// user picks other times in Settings).
+/// Schedules watering reminders that follow each plant's watering period.
+///
+/// A plant watered n times a week gets n evenly spread weekdays (at least
+/// one, at most every day). Each weekday has one notification, at the morning
+/// time, listing the plants due that day; it repeats every week. Plants
+/// watered twice a day or more are also listed in a daily evening reminder.
 ///
 /// Replaces the old static `NotificationHelper`; obtain it through
 /// `sl<INotificationService>()` or constructor injection.
@@ -26,10 +30,17 @@ class NotificationService implements INotificationService {
   final Map<int, Map<String, dynamic>> _reminders = {};
   bool _initialized = false;
 
-  /// Two notifications that repeat every day at the same local time until
-  /// cancelled (no 30-day horizon any more).
+  /// Weekly notifications use `base + weekday` (Monday = 1 .. Sunday = 7).
+  /// Older builds used `base` for a daily reminder.
   static const int _morningId = 1000;
   static const int _eveningId = 2000;
+
+  /// Used when a plant's watering period is missing or unreadable; matches
+  /// the AI service's default schedule.
+  static const int _defaultWateringsPerWeek = 2;
+
+  /// Plants watered at least this often also get the evening reminder.
+  static const int _twiceDailyPerWeek = 14;
 
   /// Older builds scheduled one-off notifications with ids base+0..29;
   /// cancel those too so upgraded installs don't get duplicates.
@@ -122,7 +133,7 @@ class NotificationService implements INotificationService {
     }
     // Before initialize() the data is only stored; initialize() loads it and
     // MainScreen starts the schedule.
-    if (added && _initialized) await startDailyNotifications();
+    if (added && _initialized) await scheduleReminders();
   }
 
   @override
@@ -130,9 +141,9 @@ class NotificationService implements INotificationService {
     _reminders.remove(plantId);
     await _storageService.removeNotificationData(plantId);
     if (_reminders.isEmpty) {
-      await cancelDailyNotifications();
+      await cancelReminders();
     } else {
-      await startDailyNotifications();
+      await scheduleReminders();
     }
   }
 
@@ -147,21 +158,22 @@ class NotificationService implements INotificationService {
   @override
   Future<void> setReminderTimes(ReminderTimes times) async {
     await _storageService.setReminderTimes((times.morning, times.evening));
-    await startDailyNotifications();
+    await scheduleReminders();
   }
 
   @override
-  Future<void> startDailyNotifications() async {
+  Future<void> scheduleReminders() async {
     if (!_initialized) return; // plugin not ready yet
-    await cancelDailyNotifications();
+    await cancelReminders();
     if (_reminders.isEmpty) return;
-    await _scheduleDaily();
+    await _scheduleWeekly();
   }
 
   @override
-  Future<void> cancelDailyNotifications() async {
+  Future<void> cancelReminders() async {
     if (!_initialized) return;
-    // Includes the current repeating ids (offset 0) and legacy one-offs.
+    // Covers the weekday ids (base + 1..7), the old daily ids (base) and the
+    // legacy one-offs (base + 0..29).
     for (int i = 0; i < _legacyScheduledDays; i++) {
       await _plugin.cancel(id: _morningId + i);
       await _plugin.cancel(id: _eveningId + i);
@@ -170,15 +182,16 @@ class NotificationService implements INotificationService {
 
   @override
   Future<void> clearAll() async {
-    await cancelDailyNotifications();
+    await cancelReminders();
     _reminders.clear();
     await _storageService.clearNotificationData();
   }
 
   /// In the app's language (scheduling again after a language change
   /// updates it).
-  String _buildBody() => buildReminderBody(
-        _reminders.values,
+  String _buildBody(Iterable<Map<String, dynamic>> reminders) =>
+      buildReminderBody(
+        reminders,
         line: (name, sunlight, watering) => 'notifications.line'.tr(namedArgs: {
           'name': name ?? 'notifications.unknown'.tr(),
           'sunlight': sunlight,
@@ -216,53 +229,109 @@ class NotificationService implements INotificationService {
         _ => 'notifications.good_evening'.tr(),
       };
 
-  Future<void> _scheduleDaily() async {
-    final body = _buildBody();
-    final times = reminderTimes;
-    final details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        _channelId,
-        _channelName,
-        channelDescription: _channelDescription,
-        importance: Importance.high,
-        priority: Priority.high,
-        // Show every plant line, not just the first one.
-        styleInformation: BigTextStyleInformation(body),
-      ),
-      iOS: const DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-      ),
-    );
-
-    await _plugin.zonedSchedule(
-      id: _morningId,
-      title: _titleFor(times.morning),
-      body: body,
-      scheduledDate: _nextInstanceOf(times.morning),
-      notificationDetails: details,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time, // repeat daily
-    );
-    await _plugin.zonedSchedule(
-      id: _eveningId,
-      title: _titleFor(times.evening),
-      body: body,
-      scheduledDate: _nextInstanceOf(times.evening),
-      notificationDetails: details,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time, // repeat daily
-    );
+  /// How many times a week the plant in [data] needs water, from its
+  /// `average_watering_period` (`times per day` or `times per week`).
+  @visibleForTesting
+  static double wateringsPerWeek(Map<String, dynamic> data) {
+    final period = data['average_watering_period'];
+    if (period is Map) {
+      final value = period['value'];
+      if (value is num && value > 0) {
+        switch (period['unit']) {
+          case 'times per day':
+            return value * 7.0;
+          case 'times per week':
+            return value.toDouble();
+        }
+      }
+    }
+    return _defaultWateringsPerWeek.toDouble();
   }
 
-  /// Next local occurrence of [minutes] after midnight (today if still
-  /// ahead, else tomorrow).
-  tz.TZDateTime _nextInstanceOf(int minutes) {
+  /// [perWeek] waterings spread evenly over the week, as weekdays
+  /// (Monday = 1). Less than weekly still gets one day; more than daily gets
+  /// every day.
+  @visibleForTesting
+  static List<int> wateringDays(double perWeek) {
+    final n = perWeek.round().clamp(1, DateTime.daysPerWeek);
+    return [
+      for (var i = 0; i < n; i++) (i * DateTime.daysPerWeek / n).round() + 1,
+    ];
+  }
+
+  /// The plants to list in each weekday's morning and evening reminder.
+  /// Weekdays without plants are left out.
+  @visibleForTesting
+  static ({
+    Map<int, List<Map<String, dynamic>>> morning,
+    Map<int, List<Map<String, dynamic>>> evening,
+  }) planReminders(Iterable<Map<String, dynamic>> reminders) {
+    final morning = <int, List<Map<String, dynamic>>>{};
+    final evening = <int, List<Map<String, dynamic>>>{};
+    for (final data in reminders) {
+      final perWeek = wateringsPerWeek(data);
+      for (final day in wateringDays(perWeek)) {
+        morning.putIfAbsent(day, () => []).add(data);
+      }
+      if (perWeek >= _twiceDailyPerWeek) {
+        for (var day = DateTime.monday; day <= DateTime.sunday; day++) {
+          evening.putIfAbsent(day, () => []).add(data);
+        }
+      }
+    }
+    return (morning: morning, evening: evening);
+  }
+
+  Future<void> _scheduleWeekly() async {
+    final times = reminderTimes;
+    final plan = planReminders(_reminders.values);
+    for (final (baseId, minutes, byDay) in [
+      (_morningId, times.morning, plan.morning),
+      (_eveningId, times.evening, plan.evening),
+    ]) {
+      for (final MapEntry(key: weekday, value: plants) in byDay.entries) {
+        final body = _buildBody(plants);
+        await _plugin.zonedSchedule(
+          id: baseId + weekday,
+          title: _titleFor(minutes),
+          body: body,
+          scheduledDate: _nextInstanceOf(minutes, weekday),
+          notificationDetails: _details(body),
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          // Repeats every week on this weekday.
+          matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+        );
+      }
+    }
+  }
+
+  static NotificationDetails _details(String body) => NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          _channelName,
+          channelDescription: _channelDescription,
+          importance: Importance.high,
+          priority: Priority.high,
+          // Show every plant line, not just the first one.
+          styleInformation: BigTextStyleInformation(body),
+        ),
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+      );
+
+  /// Next local occurrence of [minutes] after midnight on [weekday]
+  /// (Monday = 1): today if it is that day and the time is still ahead.
+  tz.TZDateTime _nextInstanceOf(int minutes, int weekday) {
     final now = tz.TZDateTime.now(tz.local);
     var date = tz.TZDateTime(
         tz.local, now.year, now.month, now.day, minutes ~/ 60, minutes % 60);
-    if (!date.isAfter(now)) date = date.add(const Duration(days: 1));
+    while (date.weekday != weekday || !date.isAfter(now)) {
+      date = tz.TZDateTime(tz.local, date.year, date.month, date.day + 1,
+          minutes ~/ 60, minutes % 60);
+    }
     return date;
   }
 }

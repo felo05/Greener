@@ -36,7 +36,7 @@ class SessionCubit extends Cubit<SessionState> {
       await _notifications.initialize();
       await _notifications.requestPermissions();
       if (_notifications.hasReminders) {
-        await _notifications.startDailyNotifications();
+        await _notifications.scheduleReminders();
       }
     } catch (e, stack) {
       await _crashlytics.recordNonFatal(e, stack,

@@ -54,7 +54,7 @@ class _LanguageSection extends StatelessWidget {
     // Screens already open switch too, keeping their state.
     rebuildAllWidgets();
     // The reminders' and shortcuts' text is in the app's language.
-    await sl<INotificationService>().startDailyNotifications();
+    await sl<INotificationService>().scheduleReminders();
     await sl<AppShortcutsService>().updateShortcuts();
   }
 

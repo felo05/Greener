@@ -81,6 +81,51 @@ void main() {
     );
   });
 
+  group('watering days', () {
+    Map<String, dynamic> plant(Object? value, Object? unit) => {
+          'average_watering_period': {'value': value, 'unit': unit},
+        };
+
+    test('reads the watering period, falling back to twice a week', () {
+      expect(
+          NotificationService.wateringsPerWeek(plant(3, 'times per week')), 3);
+      expect(
+          NotificationService.wateringsPerWeek(plant(2, 'times per day')), 14);
+      expect(
+          NotificationService.wateringsPerWeek(plant(0, 'times per week')), 2);
+      expect(
+          NotificationService.wateringsPerWeek(plant('2', 'times per day')), 2);
+      expect(
+          NotificationService.wateringsPerWeek(plant(1, 'per fortnight')), 2);
+      expect(NotificationService.wateringsPerWeek({}), 2);
+    });
+
+    test('spreads waterings evenly over the week', () {
+      expect(NotificationService.wateringDays(1), [DateTime.monday]);
+      expect(NotificationService.wateringDays(2),
+          [DateTime.monday, DateTime.friday]);
+      expect(NotificationService.wateringDays(3),
+          [DateTime.monday, DateTime.wednesday, DateTime.saturday]);
+      expect(NotificationService.wateringDays(7), [1, 2, 3, 4, 5, 6, 7]);
+      // Less than weekly still reminds once; more than daily caps at daily.
+      expect(NotificationService.wateringDays(0.2), [DateTime.monday]);
+      expect(NotificationService.wateringDays(21), [1, 2, 3, 4, 5, 6, 7]);
+    });
+
+    test('only plants watered twice a day get the evening reminder', () {
+      final plan = NotificationService.planReminders([
+        {'id': 1, ...plant(2, 'times per day')},
+        {'id': 2, ...plant(1, 'times per day')},
+        {'id': 3, ...plant(1, 'times per week')},
+      ]);
+
+      expect(plan.morning[DateTime.monday]!.map((p) => p['id']), [1, 2, 3]);
+      expect(plan.morning[DateTime.sunday]!.map((p) => p['id']), [1, 2]);
+      expect(plan.evening.keys, [1, 2, 3, 4, 5, 6, 7]);
+      expect(plan.evening.values.every((p) => p.single['id'] == 1), isTrue);
+    });
+  });
+
   group('PlantDetailsRepository', () {
     late _MockApi api;
     late PlantDetailsRepository repo;

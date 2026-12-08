@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-/// The two daily reminder times, in minutes after local midnight.
+/// When reminders fire, in minutes after local midnight: [morning] on each
+/// plant's watering days, [evening] also for plants watered twice a day.
 class ReminderTimes extends Equatable {
   const ReminderTimes({required this.morning, required this.evening});
 
@@ -38,15 +39,17 @@ abstract class INotificationService {
   /// Removes reminder data for a plant and reschedules (or cancels) notifications.
   Future<void> removePlantReminder(int plantId);
 
-  /// When the two daily reminders fire. Saved on the device.
+  /// When the reminders fire. Saved on the device.
   ReminderTimes get reminderTimes;
 
   /// Saves new reminder times and reschedules the reminders.
   Future<void> setReminderTimes(ReminderTimes times);
 
-  Future<void> startDailyNotifications();
+  /// Schedules each plant's reminders on its watering days, replacing what
+  /// was scheduled before.
+  Future<void> scheduleReminders();
 
-  Future<void> cancelDailyNotifications();
+  Future<void> cancelReminders();
 
   /// Cancels all notifications and forgets all reminder data (used on logout).
   Future<void> clearAll();
