@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -14,6 +15,7 @@ import '../../../../core/widgets/custom_app_bar.dart';
 import '../../../../core/widgets/p_alert_dialog.dart';
 import '../../../../core/widgets/p_button.dart';
 import '../../../../core/widgets/p_text.dart';
+import '../../../settings/view/settings_screen.dart';
 import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -43,9 +45,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final session = context.read<SessionCubit>();
     await PAlertDialog.showConfirmation(
       context: context,
-      title: 'Logout',
-      body: 'Are you sure you want to logout?',
-      confirmText: 'Yes',
+      title: 'common.logout'.tr(),
+      body: 'profile.logout_confirm'.tr(),
+      confirmText: 'common.yes'.tr(),
       onConfirm: () async {
         Navigator.of(context).pop();
         // MyApp clears the user's data and opens the login screen.
@@ -58,7 +60,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final user = _user;
     return Scaffold(
-      appBar: const CustomAppBar(title: "My Profile"),
+      appBar: CustomAppBar(title: 'profile.title'.tr()),
       body: PFillScrollView(
         child: Column(
           children: [
@@ -93,7 +95,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           PText(
-                            title: user.name ?? 'User',
+                            title: user.name ?? 'common.user'.tr(),
                             size: PSize.textXL,
                             fontWeight: FontWeight.w700,
                             fontColor: Constants.white,
@@ -119,7 +121,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _formWidth(Padding(
               padding: EdgeInsets.all(12.0.r),
               child: PButton(
-                title: "Edit Profile",
+                title: 'profile.edit'.tr(),
                 leftIcon: Icons.edit,
                 style: PStyle.primary,
                 isFitWidth: true,
@@ -129,11 +131,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onPressed: _openEditProfile,
               ),
             )),
+            _formWidth(Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12.0.r),
+              child: PButton(
+                title: 'profile.settings'.tr(),
+                leftIcon: Icons.settings_outlined,
+                style: PStyle.tertiary,
+                isFitWidth: true,
+                height: 52.h,
+                buttonSizeStyle: PButtonSizeStyle.button2XL,
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    settings: const RouteSettings(name: 'Settings'),
+                    builder: (_) => const SettingsScreen(),
+                  ),
+                ),
+              ),
+            )),
             const Spacer(),
             _formWidth(Padding(
               padding: EdgeInsets.all(12.0.r),
               child: PButton(
-                title: "Logout",
+                title: 'common.logout'.tr(),
                 style: PStyle.secondaryError,
                 isFitWidth: true,
                 height: 52.h,

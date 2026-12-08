@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/services/crashlytics_service/i_crashlytics_service.dart';
 import '../../../core/services/notification_service/i_notification_service.dart';
+import '../../../core/utils/failure.dart';
 import '../repository/authentication_repository.dart';
 
 part 'session_state.dart';
@@ -41,6 +42,19 @@ class SessionCubit extends Cubit<SessionState> {
       await _crashlytics.recordNonFatal(e, stack,
           reason: 'Could not set up the watering reminders');
     }
+  }
+
+  /// See [IAuthenticationRepository.deleteNeedsPassword].
+  bool get deleteNeedsPassword => _authRepository.deleteNeedsPassword;
+
+  /// Deletes the account and ends the session. Returns the failure, or null
+  /// once the account is gone.
+  Future<Failure?> deleteAccount({String? password}) async {
+    final result = await _authRepository.deleteAccount(password: password);
+    return result.fold((failure) => failure, (_) {
+      if (!isClosed) emit(const SessionSignedOut());
+      return null;
+    });
   }
 
   /// Signs out. Local data is cleared even if the remote sign-out fails, so

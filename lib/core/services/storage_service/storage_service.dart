@@ -17,6 +17,8 @@ class StorageService implements IStorageService {
   static const String onboardKey = "OnboardKey";
   static const String userKey = "UserKey";
   static const String idKey = "IdKey";
+  static const String searchHistoryKey = "SearchHistoryKey";
+  static const String reminderTimesKey = "ReminderTimesKey";
   static const String notificationsBoxKey = "notificationsBoxKey";
 
   Box<dynamic> get _box => Hive.box<dynamic>(boxKey);
@@ -51,6 +53,29 @@ class StorageService implements IStorageService {
         .map((entry) => <String, dynamic>{'id': entry.key, 'data': entry.value})
         .toList();
   }
+
+  @override
+  (int, int)? getReminderTimes() {
+    final value = _box.get(reminderTimesKey);
+    if (value is List && value.length == 2 && value.every((v) => v is int)) {
+      return (value[0] as int, value[1] as int);
+    }
+    return null;
+  }
+
+  @override
+  Future<void> setReminderTimes((int, int) minutes) =>
+      _box.put(reminderTimesKey, [minutes.$1, minutes.$2]);
+
+  @override
+  List<String> getSearchHistory() {
+    final value = _box.get(searchHistoryKey);
+    return value is List ? value.whereType<String>().toList() : const [];
+  }
+
+  @override
+  Future<void> setSearchHistory(List<String> queries) =>
+      _box.put(searchHistoryKey, queries);
 
   @override
   Future<void> inFirstTime() => _box.put(onboardKey, true);

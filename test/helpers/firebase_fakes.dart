@@ -100,8 +100,7 @@ class _FakeCollection extends Fake implements CollectionReference<_Json> {
   final bool _descending;
 
   @override
-  DocumentReference<_Json> doc([String? path]) =>
-      _FakeDoc(_db, '$_path/$path');
+  DocumentReference<_Json> doc([String? path]) => _FakeDoc(_db, '$_path/$path');
 
   @override
   Query<_Json> orderBy(Object field, {bool descending = false}) =>
@@ -113,8 +112,10 @@ class _FakeCollection extends Fake implements CollectionReference<_Json> {
     final prefix = '$_path/';
     var docs = [
       for (final MapEntry(:key, :value) in _db.data.entries)
-        if (key.startsWith(prefix) && !key.substring(prefix.length).contains('/'))
-          _FakeQueryDoc(key.substring(prefix.length), {...value}),
+        if (key.startsWith(prefix) &&
+            !key.substring(prefix.length).contains('/'))
+          _FakeQueryDoc(key.substring(prefix.length), {...value},
+              reference: _FakeDoc(_db, key)),
     ];
     final field = _orderBy;
     if (field != null) {
@@ -174,8 +175,10 @@ class _FakeBatch extends Fake implements WriteBatch {
   @override
   void update<T>(DocumentReference<T> document, T data) {
     final path = document.path;
-    _writes.add(
-        (path, () => _db._update(path, Map<Object, Object?>.from(data as Map))));
+    _writes.add((
+      path,
+      () => _db._update(path, Map<Object, Object?>.from(data as Map))
+    ));
   }
 
   @override
@@ -220,7 +223,10 @@ class _FakeSnapshot extends Fake implements DocumentSnapshot<_Json> {
 }
 
 class _FakeQueryDoc extends Fake implements QueryDocumentSnapshot<_Json> {
-  _FakeQueryDoc(this.id, this._doc);
+  _FakeQueryDoc(this.id, this._doc, {required this.reference});
+
+  @override
+  final DocumentReference<_Json> reference;
 
   @override
   final String id;
@@ -247,6 +253,8 @@ class InMemoryStorage implements IStorageService {
   String? id;
   UserModel? user;
   final Map<int, Map<String, dynamic>> notifications = {};
+  List<String> searchHistory = [];
+  (int, int)? reminderTimes;
 
   @override
   Future<void> initialize() async {}
@@ -271,6 +279,18 @@ class InMemoryStorage implements IStorageService {
   Future<void> inFirstTime() async {}
 
   @override
+  (int, int)? getReminderTimes() => reminderTimes;
+  @override
+  Future<void> setReminderTimes((int, int) minutes) async =>
+      reminderTimes = minutes;
+
+  @override
+  List<String> getSearchHistory() => List.of(searchHistory);
+  @override
+  Future<void> setSearchHistory(List<String> queries) async =>
+      searchHistory = List.of(queries);
+
+  @override
   List<Map<String, dynamic>> getNotificationData() => [
         for (final e in notifications.entries) {'id': e.key, 'data': e.value}
       ];
@@ -281,8 +301,7 @@ class InMemoryStorage implements IStorageService {
   }
 
   @override
-  Future<void> removeNotificationData(int id) async =>
-      notifications.remove(id);
+  Future<void> removeNotificationData(int id) async => notifications.remove(id);
   @override
   Future<void> clearNotificationData() async => notifications.clear();
 }

@@ -14,22 +14,24 @@ class DiseaseAnalysisCubit extends Cubit<DiseaseAnalysisState> {
 
   final IAiService _aiService;
 
-  /// Analyzes the image at [imagePath]. Ignored while one is in progress.
-  Future<void> analyze(String imagePath) async {
+  /// Analyzes the image at [imagePath], answering in the language with
+  /// [languageCode]. Ignored while one is in progress.
+  Future<void> analyze(String imagePath, {String languageCode = 'en'}) async {
     if (state is DiseaseAnalysisInProgress) return;
     emit(const DiseaseAnalysisInProgress());
 
     final DiseaseAnalysisState next;
     try {
       final image = await File(imagePath).readAsBytes();
-      final result = await _aiService.analyzePlantDisease(image);
+      final result = await _aiService.analyzePlantDisease(image,
+          languageCode: languageCode);
       next = result.fold(
         (failure) => DiseaseAnalysisFailed(imagePath, failure.message),
         (report) => DiseaseAnalysisDone(imagePath, report),
       );
     } on FileSystemException {
       if (!isClosed) {
-        emit(DiseaseAnalysisFailed(imagePath, 'Could not read the photo'));
+        emit(DiseaseAnalysisFailed(imagePath, 'errors.read_photo_failed'));
       }
       return;
     }

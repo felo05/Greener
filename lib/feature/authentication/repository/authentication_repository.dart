@@ -21,6 +21,18 @@ abstract class IAuthenticationRepository {
 
   Future<Either<Failure, Unit>> sendPasswordResetEmail(String email);
 
+  /// Whether [deleteAccount] needs the password (email sign-in). If not, the
+  /// user confirms by signing in with Google again.
+  bool get deleteNeedsPassword;
+
+  /// Deletes the signed-in user's account for good: their favorites, garden,
+  /// profile and profile picture, then the Firebase account itself, and the
+  /// data kept on this device.
+  ///
+  /// Firebase only deletes an account after a recent sign-in, so this first
+  /// confirms who the user is with [password] or a new Google sign-in.
+  Future<Either<Failure, Unit>> deleteAccount({String? password});
+
   /// Decides at startup whether a user is logged in, using Firebase Auth's
   /// persisted session as the source of truth (not the locally stored id).
   /// Clears stale local data when Firebase has no session.

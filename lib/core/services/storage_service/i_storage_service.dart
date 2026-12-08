@@ -19,6 +19,14 @@ abstract class IStorageService {
   bool isFirstTime();
   Future<void> inFirstTime();
 
+  /// Saved reminder times (minutes after midnight), or null for the defaults.
+  (int, int)? getReminderTimes();
+  Future<void> setReminderTimes((int, int) minutes);
+
+  /// Recent search queries, newest first.
+  List<String> getSearchHistory();
+  Future<void> setSearchHistory(List<String> queries);
+
   List<Map<String, dynamic>> getNotificationData();
 
   /// Saves reminder data keyed by its int `id`; entries without one are ignored.

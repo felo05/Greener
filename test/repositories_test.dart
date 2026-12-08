@@ -114,8 +114,8 @@ void main() {
           'users/u1': {'name': 'Ann', 'email': 'a@b.c'},
         });
         final u = user('u1');
-        when(() => auth.signInWithEmailAndPassword(
-                email: 'a@b.c', password: 'pw'))
+        when(() =>
+                auth.signInWithEmailAndPassword(email: 'a@b.c', password: 'pw'))
             .thenAnswer((_) async => credential(u));
 
         final result = await repo.logInWithEmailAndPassword('a@b.c', 'pw');
@@ -145,15 +145,15 @@ void main() {
 
         final result = await repo.logInWithEmailAndPassword('a@b.c', 'pw');
 
-        expect(_left(result).message, 'User data not found');
+        expect(_left(result).message, 'errors.user_data_not_found');
         expect(storage.id, isNull);
       });
     });
 
     test('signUp creates one complete user document', () async {
       when(() => auth.createUserWithEmailAndPassword(
-              email: 'n@b.c', password: 'pw'))
-          .thenAnswer((_) async => credential(user('new')));
+          email: 'n@b.c',
+          password: 'pw')).thenAnswer((_) async => credential(user('new')));
       when(() => auth.currentUser).thenReturn(user('new'));
 
       final result = await repo.signUpWithEmailAndPassword(
@@ -172,8 +172,8 @@ void main() {
 
     test('signUp uploads the photo under the new uid', () async {
       when(() => auth.createUserWithEmailAndPassword(
-              email: 'n@b.c', password: 'pw'))
-          .thenAnswer((_) async => credential(user('new')));
+          email: 'n@b.c',
+          password: 'pw')).thenAnswer((_) async => credential(user('new')));
       when(() => auth.currentUser).thenReturn(user('new'));
       final photo = File('photo.jpg');
       when(() => api.uploadProfileImage(userId: 'new', image: photo))
@@ -248,8 +248,8 @@ void main() {
       });
 
       test('initializes Google Sign-In only once', () async {
-        when(() => auth.signInWithCredential(any())).thenAnswer(
-            (_) async => credential(user('g1'), isNewUser: true));
+        when(() => auth.signInWithCredential(any()))
+            .thenAnswer((_) async => credential(user('g1'), isNewUser: true));
 
         await repo.authenticateWithGoogle();
         await repo.authenticateWithGoogle();
@@ -265,8 +265,8 @@ void main() {
       storage
         ..id = 'u1'
         ..user = UserModel(name: 'Ann');
-      when(() => auth.signOut()).thenThrow(FirebaseAuthException(
-          code: 'network-request-failed'));
+      when(() => auth.signOut())
+          .thenThrow(FirebaseAuthException(code: 'network-request-failed'));
 
       final result = await repo.logout();
 
@@ -404,8 +404,8 @@ void main() {
       expect(result.isLeft(), isTrue);
       verify(() => api.deleteProfileImage(
           userId: 'u1', imageUrl: 'https://storage/new.jpg')).called(1);
-      verifyNever(() => api.deleteProfileImage(
-          userId: 'u1', imageUrl: 'old.jpg'));
+      verifyNever(
+          () => api.deleteProfileImage(userId: 'u1', imageUrl: 'old.jpg'));
     });
 
     test('a failed clean-up does not fail the update', () async {
@@ -440,10 +440,11 @@ void main() {
 
     test('an upload failure leaves Firestore and local data unchanged',
         () async {
-      when(() => api.uploadProfileImage(
-              userId: any(named: 'userId'), image: any(named: 'image')))
-          .thenThrow(FirebaseException(
-              plugin: 'firebase_storage', code: 'unauthorized'));
+      when(() =>
+          api.uploadProfileImage(
+              userId: any(named: 'userId'),
+              image: any(named: 'image'))).thenThrow(
+          FirebaseException(plugin: 'firebase_storage', code: 'unauthorized'));
 
       final result = await repo.updateProfile(
           newName: 'Anna', newImage: File('photo.jpg'));

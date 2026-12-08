@@ -14,6 +14,7 @@ import '../../../core/services/notification_service/i_notification_service.dart'
 import '../../../core/services/api_service/i_api_service.dart';
 import '../../../core/services/storage_service/i_storage_service.dart';
 import '../model/user_model.dart';
+import '../../plant_collection/model/plant_collection.dart';
 import '../../../core/services/crashlytics_service/report_failure.dart';
 
 class AuthenticationRepository implements IAuthenticationRepository {
@@ -82,7 +83,7 @@ class AuthenticationRepository implements IAuthenticationRepository {
         googleUser = await _googleSignIn.authenticate();
       } on GoogleSignInException catch (e, stack) {
         if (e.code == GoogleSignInExceptionCode.canceled) {
-          return const Left(CancelledFailure('Sign-in cancelled by user'));
+          return const Left(CancelledFailure('errors.sign_in_cancelled'));
         }
         await _crashlytics.recordNonFatal(e, stack,
             reason: 'Google sign-in failed (${e.code.name})');
@@ -91,7 +92,7 @@ class AuthenticationRepository implements IAuthenticationRepository {
 
       final googleAuth = googleUser.authentication;
       if (googleAuth.idToken == null) {
-        return const Left(AuthFailure('No ID token received from Google'));
+        return const Left(AuthFailure('errors.no_google_token'));
       }
 
       final credential = GoogleAuthProvider.credential(
@@ -103,14 +104,14 @@ class AuthenticationRepository implements IAuthenticationRepository {
       final user = userCredential.user;
 
       if (user == null) {
-        return const Left(AuthFailure('Authentication failed'));
+        return const Left(AuthFailure('errors.auth_failed'));
       }
 
       if (!(userCredential.additionalUserInfo?.isNewUser ?? false)) {
         final doc = await _users.doc(user.uid).get();
         final userData = doc.data();
         if (!doc.exists || userData == null) {
-          return const Left(AuthFailure('User document not found'));
+          return const Left(AuthFailure('errors.user_doc_not_found'));
         }
 
         await _saveUserLocally(user.uid, UserModel.fromJson(userData));
@@ -129,7 +130,7 @@ class AuthenticationRepository implements IAuthenticationRepository {
     } catch (e, stack) {
       return Left(await _crashlytics.reportFailure(e, stack,
           reason: 'Google sign-in failed',
-          fallbackMessage: 'Authentication error'));
+          fallbackMessage: 'errors.auth_failed'));
     }
   }
 
@@ -141,7 +142,7 @@ class AuthenticationRepository implements IAuthenticationRepository {
           email: email, password: password);
       final response = (await _users.doc(credential.user?.uid).get()).data();
       if (response == null) {
-        return const Left(AuthFailure('User data not found'));
+        return const Left(AuthFailure('errors.user_data_not_found'));
       }
       await _saveUserLocally(
           credential.user!.uid, UserModel.fromJson(response));
@@ -184,7 +185,7 @@ class AuthenticationRepository implements IAuthenticationRepository {
       return const Right(unit);
     } catch (e, stack) {
       return Left(await _crashlytics.reportFailure(e, stack,
-          reason: 'Logout failed', fallbackMessage: 'Logout failed'));
+          reason: 'Logout failed', fallbackMessage: 'errors.logout_failed'));
     } finally {
       // Always clear local state, even if a remote sign-out failed.
       await _clearLocalSession();
@@ -199,7 +200,103 @@ class AuthenticationRepository implements IAuthenticationRepository {
     } catch (e, stack) {
       return Left(await _crashlytics.reportFailure(e, stack,
           reason: 'Password reset email failed',
-          fallbackMessage: 'Could not send the reset email'));
+          fallbackMessage: 'errors.reset_email_failed'));
+    }
+  }
+
+  @override
+  bool get deleteNeedsPassword =>
+      _firebaseAuth.currentUser?.providerData
+          .any((info) => info.providerId == EmailAuthProvider.PROVIDER_ID) ??
+      false;
+
+  @override
+  Future<Either<Failure, Unit>> deleteAccount({String? password}) async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) return const Left(AuthFailure('errors.not_logged_in'));
+    try {
+      final failure = await _reauthenticate(user, password);
+      if (failure != null) return Left(failure);
+      // Data first: once the account is gone, the rules refuse these writes.
+      await _deleteUserData(user.uid);
+      await user.delete();
+    } catch (e, stack) {
+      return Left(await _crashlytics.reportFailure(e, stack,
+          reason: 'Account deletion failed',
+          fallbackMessage: 'errors.delete_account_failed'));
+    }
+    try {
+      await _ensureGoogleInitialized();
+      await _googleSignIn.signOut();
+    } catch (_) {
+      // The account is already gone; a stale Google session is harmless.
+    }
+    await _clearLocalSession();
+    await _storageService.setSearchHistory(const []);
+    return const Right(unit);
+  }
+
+  /// Signs the user in again, as Firebase requires before a deletion.
+  /// Returns a failure for a missing password or a cancelled Google sign-in.
+  Future<Failure?> _reauthenticate(User user, String? password) async {
+    if (deleteNeedsPassword) {
+      final email = user.email;
+      if (email == null || password == null || password.isEmpty) {
+        return const AuthFailure('errors.wrong_password');
+      }
+      await user.reauthenticateWithCredential(
+          EmailAuthProvider.credential(email: email, password: password));
+      return null;
+    }
+
+    await _ensureGoogleInitialized();
+    final GoogleSignInAccount account;
+    try {
+      account = await _googleSignIn.authenticate();
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        return const CancelledFailure('errors.sign_in_cancelled');
+      }
+      rethrow;
+    }
+    final idToken = account.authentication.idToken;
+    if (idToken == null) return const AuthFailure('errors.no_google_token');
+    await user.reauthenticateWithCredential(
+        GoogleAuthProvider.credential(idToken: idToken));
+    return null;
+  }
+
+  /// The profile document, every favorites and garden entry, and the
+  /// profile picture. The shared `plant/` care schedules aren't personal and
+  /// stay.
+  Future<void> _deleteUserData(String uid) async {
+    final userDoc = _users.doc(uid);
+    final image = (await userDoc.get()).data()?['image'];
+
+    final refs = <DocumentReference<Map<String, dynamic>>>[];
+    for (final collection in PlantCollection.values) {
+      final entries = await userDoc.collection(collection.path).get();
+      refs.addAll(entries.docs.map((doc) => doc.reference));
+    }
+    refs.add(userDoc);
+    // A batch takes at most 500 writes.
+    for (var i = 0; i < refs.length; i += 500) {
+      final batch = _fireStore.batch();
+      for (final ref in refs.skip(i).take(500)) {
+        batch.delete(ref);
+      }
+      await batch.commit();
+    }
+
+    if (image is String) {
+      try {
+        await _apiService.deleteProfileImage(userId: uid, imageUrl: image);
+      } catch (e, stack) {
+        // Not worth keeping the account for: the file is unreachable
+        // without the profile that linked to it.
+        await _crashlytics.recordNonFatal(e, stack,
+            reason: 'Could not delete the profile picture');
+      }
     }
   }
 

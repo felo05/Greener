@@ -36,6 +36,16 @@ class GeminiAiService implements IAiService {
       "3- Recommend effective prevention methods to protect similar plants from this issue.\n"
       "4- Provide detailed treatment options, including organic and chemical solutions, to restore plant health.";
 
+  /// The diagnosis request, asking for the answer in the app's language.
+  @visibleForTesting
+  static String diseasePrompt(String languageCode) {
+    final language = switch (languageCode) {
+      'ar' => 'Arabic',
+      _ => 'English',
+    };
+    return '$_diseasePrompt\nWrite the whole answer in $language.';
+  }
+
   /// Structured output: the model must return JSON matching this schema, so
   /// there's no need to strip code fences or prose from the reply.
   late final GenerativeModel _careModel = _ai.generativeModel(
@@ -76,31 +86,30 @@ class GeminiAiService implements IAiService {
   }
 
   @override
-  Future<Either<Failure, String>> analyzePlantDisease(Uint8List image) async {
+  Future<Either<Failure, String>> analyzePlantDisease(Uint8List image,
+      {String languageCode = 'en'}) async {
     try {
       final response = await _diseaseModel.generateContent([
         Content.multi([
           InlineDataPart(imageMimeType(image), image),
-          const TextPart(_diseasePrompt),
+          TextPart(diseasePrompt(languageCode)),
         ]),
       ]);
       final output = response.text;
       if (output == null || output.trim().isEmpty) {
-        return const Left(ServerFailure('No response from the AI service'));
+        return const Left(ServerFailure('errors.ai_no_response'));
       }
       return Right(output);
     } on QuotaExceeded {
-      return const Left(
-          ServerFailure('The AI service is busy, please try again later'));
+      return const Left(ServerFailure('errors.ai_busy'));
     } on FirebaseAIException catch (e, stack) {
       await _crashlytics.recordNonFatal(e, stack,
           reason: 'Disease analysis failed');
-      return const Left(
-          ServerFailure('Could not analyze the image, please try again'));
+      return const Left(ServerFailure('errors.ai_failed'));
     } catch (e, stack) {
       return Left(await _crashlytics.reportFailure(e, stack,
           reason: 'Disease analysis failed',
-          fallbackMessage: 'Could not analyze the image, please try again'));
+          fallbackMessage: 'errors.ai_failed'));
     }
   }
 

@@ -13,6 +13,8 @@ abstract class IAiService {
   Future<Map<String, dynamic>> getPlantCareSchedule(String? plantName);
 
   /// Markdown diagnosis (disease, cause, prevention, treatment) for a photo of
-  /// a diseased plant.
-  Future<Either<Failure, String>> analyzePlantDisease(Uint8List image);
+  /// a diseased plant, written in the language with [languageCode] ('en',
+  /// 'ar').
+  Future<Either<Failure, String>> analyzePlantDisease(Uint8List image,
+      {String languageCode = 'en'});
 }

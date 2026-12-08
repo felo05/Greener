@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -8,7 +9,8 @@ import 'i_notification_service.dart';
 import '../crashlytics_service/i_crashlytics_service.dart';
 import '../storage_service/i_storage_service.dart';
 
-/// Schedules the 8 AM / 8 PM plant-care reminders.
+/// Schedules the two daily plant-care reminders (8 AM and 8 PM unless the
+/// user picks other times in Settings).
 ///
 /// Replaces the old static `NotificationHelper`; obtain it through
 /// `sl<INotificationService>()` or constructor injection.
@@ -28,8 +30,6 @@ class NotificationService implements INotificationService {
   /// cancelled (no 30-day horizon any more).
   static const int _morningId = 1000;
   static const int _eveningId = 2000;
-  static const int _morningHour = 8;
-  static const int _eveningHour = 20;
 
   /// Older builds scheduled one-off notifications with ids base+0..29;
   /// cancel those too so upgraded installs don't get duplicates.
@@ -137,6 +137,20 @@ class NotificationService implements INotificationService {
   }
 
   @override
+  ReminderTimes get reminderTimes {
+    final saved = _storageService.getReminderTimes();
+    return saved == null
+        ? ReminderTimes.defaults
+        : ReminderTimes(morning: saved.$1, evening: saved.$2);
+  }
+
+  @override
+  Future<void> setReminderTimes(ReminderTimes times) async {
+    await _storageService.setReminderTimes((times.morning, times.evening));
+    await startDailyNotifications();
+  }
+
+  @override
   Future<void> startDailyNotifications() async {
     if (!_initialized) return; // plugin not ready yet
     await cancelDailyNotifications();
@@ -161,25 +175,50 @@ class NotificationService implements INotificationService {
     await _storageService.clearNotificationData();
   }
 
-  String _buildBody() => buildReminderBody(_reminders.values);
+  /// In the app's language (scheduling again after a language change
+  /// updates it).
+  String _buildBody() => buildReminderBody(
+        _reminders.values,
+        line: (name, sunlight, watering) => 'notifications.line'.tr(namedArgs: {
+          'name': name ?? 'notifications.unknown'.tr(),
+          'sunlight': sunlight,
+          'watering': watering ?? 'notifications.unknown'.tr(),
+        }),
+      );
 
-  /// One line per plant, e.g.
+  /// One line per plant, by default
   /// `Plant: Rose, Sunlight: 6 hours/day, Watering: 2 times per week`.
   @visibleForTesting
-  static String buildReminderBody(Iterable<Map<String, dynamic>> reminders) {
+  static String buildReminderBody(
+    Iterable<Map<String, dynamic>> reminders, {
+    String Function(String? name, String sunlight, String? watering)? line,
+  }) {
+    final format = line ?? _englishLine;
     return reminders.map((data) {
       final watering = data['average_watering_period'];
-      final wateringText = watering is Map
-          ? '${watering['value']} ${watering['unit']}'
-          : 'unknown';
-      return 'Plant: ${data['common_name'] ?? 'Unknown'}, '
-          'Sunlight: ${data['sunlight_duration'] ?? '?'} hours/day, '
-          'Watering: $wateringText';
+      return format(
+        data['common_name'] as String?,
+        '${data['sunlight_duration'] ?? '?'}',
+        watering is Map ? '${watering['value']} ${watering['unit']}' : null,
+      );
     }).join('\n');
   }
 
+  static String _englishLine(String? name, String sunlight, String? watering) =>
+      'Plant: ${name ?? 'Unknown'}, '
+      'Sunlight: $sunlight hours/day, '
+      'Watering: ${watering ?? 'unknown'}';
+
+  /// Greeting for a reminder at [minutes] after midnight.
+  static String _titleFor(int minutes) => switch (minutes ~/ 60) {
+        < 12 => 'notifications.good_morning'.tr(),
+        < 18 => 'notifications.good_afternoon'.tr(),
+        _ => 'notifications.good_evening'.tr(),
+      };
+
   Future<void> _scheduleDaily() async {
     final body = _buildBody();
+    final times = reminderTimes;
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
         _channelId,
@@ -199,28 +238,30 @@ class NotificationService implements INotificationService {
 
     await _plugin.zonedSchedule(
       id: _morningId,
-      title: 'Good Morning!',
+      title: _titleFor(times.morning),
       body: body,
-      scheduledDate: _nextInstanceOf(_morningHour),
+      scheduledDate: _nextInstanceOf(times.morning),
       notificationDetails: details,
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time, // repeat daily
     );
     await _plugin.zonedSchedule(
       id: _eveningId,
-      title: 'Good Evening!',
+      title: _titleFor(times.evening),
       body: body,
-      scheduledDate: _nextInstanceOf(_eveningHour),
+      scheduledDate: _nextInstanceOf(times.evening),
       notificationDetails: details,
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time, // repeat daily
     );
   }
 
-  /// Next local occurrence of [hour]:00 (today if still ahead, else tomorrow).
-  tz.TZDateTime _nextInstanceOf(int hour) {
+  /// Next local occurrence of [minutes] after midnight (today if still
+  /// ahead, else tomorrow).
+  tz.TZDateTime _nextInstanceOf(int minutes) {
     final now = tz.TZDateTime.now(tz.local);
-    var date = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour);
+    var date = tz.TZDateTime(
+        tz.local, now.year, now.month, now.day, minutes ~/ 60, minutes % 60);
     if (!date.isAfter(now)) date = date.add(const Duration(days: 1));
     return date;
   }

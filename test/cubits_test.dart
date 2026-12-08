@@ -111,7 +111,8 @@ void main() {
 
     test('add is optimistic and keeps the stored entry', () async {
       await loadWith([fern]);
-      const stored = PlantData(id: 2, commonName: 'Mint', notification: {'x': 1});
+      const stored =
+          PlantData(id: 2, commonName: 'Mint', notification: {'x': 1});
       when(() => repo.add(mint)).thenAnswer((_) async => const Right(stored));
 
       await cubit.add(mint);
@@ -141,7 +142,8 @@ void main() {
 
       await cubit.remove(mint);
 
-      expect(cubit.state, PlantCollectionActionFailed(const [mint, fern], 'boom'));
+      expect(
+          cubit.state, PlantCollectionActionFailed(const [mint, fern], 'boom'));
     });
 
     test('toggle adds or removes', () async {
@@ -229,7 +231,8 @@ void main() {
       expect(cubit.hasReachedMax, isTrue);
     });
 
-    test('a failed next page keeps results and reports loadMoreError', () async {
+    test('a failed next page keeps results and reports loadMoreError',
+        () async {
       stubPage(1, Right(_page([1], last: false)));
       stubPage(2, const Left(NetworkFailure()));
 
@@ -271,6 +274,54 @@ void main() {
       expect(cubit.state, isA<SearchInitial>());
       verifyNever(() => repo.search(any(), any(), any(),
           cancelToken: any(named: 'cancelToken')));
+    });
+
+    group('refresh', () {
+      test('replaces the results with a fresh first page', () async {
+        stubPage(1, Right(_page([1], last: false)));
+        stubPage(2, Right(_page([2], last: true)));
+        await cubit.initiateSearch('rose');
+        await cubit.loadMoreResults();
+        stubPage(1, Right(_page([5, 6], last: false)));
+
+        final states = <SearchState>[];
+        final sub = cubit.stream.listen(states.add);
+        final error = await cubit.refresh();
+        await sub.cancel();
+
+        expect(error, isNull);
+        expect(plantIds(), [5, 6]);
+        expect(cubit.hasReachedMax, isFalse);
+        expect(states.whereType<SearchLoadingState>(), isEmpty,
+            reason: 'results stay on screen while refreshing');
+      });
+
+      test('a failure keeps the results and returns the message', () async {
+        stubPage(1, Right(_page([1], last: true)));
+        await cubit.initiateSearch('rose');
+        stubPage(1, const Left(NetworkFailure('offline')));
+
+        final error = await cubit.refresh();
+
+        expect(error, 'offline');
+        expect(plantIds(), [1]);
+      });
+
+      test('recovers from the error state', () async {
+        stubPage(1, const Left(NetworkFailure()));
+        await cubit.initiateSearch('rose');
+        expect(cubit.state, isA<SearchErrorState>());
+        stubPage(1, Right(_page([1], last: true)));
+
+        await cubit.refresh();
+
+        expect(plantIds(), [1]);
+      });
+
+      test('does nothing without a query', () async {
+        expect(await cubit.refresh(), isNull);
+        expect(cubit.state, isA<SearchInitial>());
+      });
     });
 
     test('passes a cancel token and cancels it on close', () async {
@@ -430,20 +481,22 @@ void main() {
     });
 
     test('sends the photo and holds the report', () async {
-      when(() => ai.analyzePlantDisease(any()))
+      when(() => ai.analyzePlantDisease(any(),
+              languageCode: any(named: 'languageCode')))
           .thenAnswer((_) async => const Right('# Rust'));
 
       await cubit.analyze(photo);
 
       expect(cubit.state, DiseaseAnalysisDone(photo, '# Rust'));
-      final sent = verify(() => ai.analyzePlantDisease(captureAny()))
-          .captured
-          .single as Uint8List;
+      final sent = verify(() => ai.analyzePlantDisease(captureAny(),
+              languageCode: any(named: 'languageCode'))).captured.single
+          as Uint8List;
       expect(sent, [1, 2, 3]);
     });
 
     test('an AI failure becomes a failed state with its message', () async {
-      when(() => ai.analyzePlantDisease(any()))
+      when(() => ai.analyzePlantDisease(any(),
+              languageCode: any(named: 'languageCode')))
           .thenAnswer((_) async => const Left(ServerFailure('busy')));
 
       await cubit.analyze(photo);
@@ -455,7 +508,8 @@ void main() {
       await cubit.analyze('${dir.path}/missing.jpg');
 
       expect(cubit.state, isA<DiseaseAnalysisFailed>());
-      verifyNever(() => ai.analyzePlantDisease(any()));
+      verifyNever(() => ai.analyzePlantDisease(any(),
+          languageCode: any(named: 'languageCode')));
     });
   });
 }
